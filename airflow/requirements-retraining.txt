@@ -1,0 +1,7 @@
+# Install the CPU PyTorch wheel separately, as shown in Dockerfile.retraining.
+pandas==2.3.3
+scikit-learn==1.7.2
+joblib==1.5.3
+PyMySQL[rsa]==1.1.2
+lightgbm==4.6.0
+mlflow==3.6.0

@@ -1,0 +1,74 @@
+"""Compare models on identical, chronologically held-out transactions."""
+
+import json
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import average_precision_score, confusion_matrix, precision_recall_curve
+
+
+def checked_scores(values):
+    scores = np.asarray(values, dtype=np.float64)
+    if scores.ndim != 1 or not (np.isfinite(scores) & (scores >= 0) & (scores <= 1)).all():
+        raise ValueError('Risk scores must be finite numbers between zero and one')
+    return scores
+
+
+def pick_threshold(labels, scores):
+    precision, recall, thresholds = precision_recall_curve(labels, checked_scores(scores))
+    best = np.argmax(np.where(recall[:-1] >= 0.70, precision[:-1], -1))
+    return float(thresholds[best])
+
+
+def evaluate(labels, scores, threshold):
+    labels = np.asarray(labels)
+    scores = checked_scores(scores)
+    threshold = float(checked_scores([threshold])[0])
+    tn, fp, fn, tp = map(int, confusion_matrix(labels, scores >= threshold, labels=[0, 1]).ravel())
+    bands = {}
+    for name, mask in (
+        ('below_71', scores < 0.71),
+        ('pass_71_to_below_81', (scores >= 0.71) & (scores < 0.81)),
+        ('block_81_or_above', scores >= 0.81),
+    ):
+        bands[name] = {'normal': int((mask & (labels == 0)).sum()), 'fraud': int((mask & (labels == 1)).sum())}
+    return {'pr_auc': float(average_precision_score(labels, scores)), 'threshold': threshold,
+            'precision': tp / max(1, tp + fp), 'recall': tp / (tp + fn), 'f1': 2 * tp / (2 * tp + fp + fn),
+            'fpr': fp / (fp + tn), 'tn': tn, 'fp': fp, 'fn': fn, 'tp': tp, 'policy_bands': bands}
+
+
+def compare_reference(snapshot, validation, candidate, independent_threshold, as_of_day):
+    from fraudops_retraining_candidate import sha256
+
+    score_path = snapshot / 'reference_scores.csv'
+    meta_path = snapshot / 'reference.json'
+    if not score_path.exists() and not meta_path.exists():
+        return {'status': 'not_evaluated', 'reason': 'reference_scores_missing'}
+    if not independent_threshold:
+        raise ValueError('Reference comparison requires a separate calibration.csv')
+    meta = json.loads(meta_path.read_text(encoding='utf-8-sig'))
+    if meta['validation_sha256'] != sha256(snapshot / 'validation.csv') or meta['as_of_day'] != as_of_day:
+        raise ValueError('Reference was scored on a different validation snapshot')
+    kind = meta['kind']
+    version = str(meta['model_version'])
+    if kind not in ('offline_baseline', 'mlflow_lightgbm') or not version:
+        raise ValueError('Invalid reference model kind or version')
+    if kind == 'mlflow_lightgbm' and not (version.isascii() and version.isdecimal() and int(version) > 0):
+        raise ValueError('MLflow reference requires a positive numeric model version')
+    scores = pd.read_csv(score_path, dtype={'TransactionID': 'string'}).set_index('TransactionID', verify_integrity=True)
+    if set(scores.index) != set(validation.TransactionID):
+        raise ValueError('Reference scores must cover exactly the same evaluation transaction IDs')
+    reference = evaluate(validation.isFraud, scores.loc[validation.TransactionID, 'risk_score'], meta['threshold'])
+    checks = {
+        'ap_gain_at_least_0_005': candidate['pr_auc'] - reference['pr_auc'] >= 0.005,
+        'recall_at_least_0_70': candidate['recall'] >= 0.70,
+        'precision_drop_at_most_0_02': reference['precision'] - candidate['precision'] <= 0.02,
+    }
+    if kind == 'offline_baseline':
+        status = 'offline_comparison_only'
+    elif all(checks.values()):
+        status = 'serving_review_required'
+    else:
+        status = 'rejected_metrics'
+    return {'status': status, 'source': kind, 'reference_version': version,
+            'reference_metrics': reference, 'checks': checks}

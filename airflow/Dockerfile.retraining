@@ -1,0 +1,15 @@
+FROM apache/airflow:slim-3.1.8-python3.12
+
+USER root
+RUN apt-get update \
+    && apt-get install --no-install-recommends --yes libgomp1 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+USER airflow
+
+ENV OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONUNBUFFERED=1
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.1+cpu'
+COPY --chown=airflow:root requirements-retraining.txt /tmp/requirements-retraining.txt
+RUN pip install --no-cache-dir 'apache-airflow==3.1.8' -r /tmp/requirements-retraining.txt \
+    && pip check
+COPY --chown=airflow:root dags/fraudops_retraining*.py /opt/airflow/dags/
