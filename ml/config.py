@@ -9,7 +9,10 @@ SILVER_DIR = ROOT / "data" / "silver"
 GOLD_DIR = ROOT / "data" / "gold"
 ARTIFACT_DIR = ROOT / "artifacts"
 
-MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", f"sqlite:///{ROOT / 'mlflow.db'}")
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", f"sqlite:///{ROOT / 'mlflow' / 'mlflow.db'}")
+# 로컬(sqlite) 추적일 때 모델 파일 위치. MLflow 서버를 쓰면 서버 설정을 따른다 (None).
+MLFLOW_ARTIFACT_LOCATION = os.getenv("MLFLOW_ARTIFACT_LOCATION") or (
+    (ROOT / "mlflow" / "artifacts").as_uri() if MLFLOW_TRACKING_URI.startswith("sqlite") else None)
 EXPERIMENT_NAME = "fraudops-initial-training"
 REGISTERED_MODEL_NAME = "fraud-model"
 
@@ -27,16 +30,28 @@ SPLITS = {             # 이름: (시작일, 끝일) 포함 구간, day = Transa
 # 실측 결측률 99% 초과 칸 → Silver 에서 제거
 DROP_COLS = ["id_07", "id_08", "id_21", "id_22", "id_23", "id_24", "id_25", "id_26", "id_27"]
 
-# 임계값: valid 에서 Recall >= 이 값을 지키며 Precision 최대
+# 후보 모델 비교용 임계값: valid 에서 Recall >= 이 값을 지키며 Precision 최대 (모델 간 공정 비교에만 사용)
 MIN_RECALL = 0.70
-# 판정 단계 (인터페이스 정의서와 동일. block 은 학습 후 임계값으로 대체)
-REVIEW_THRESHOLD = 0.30
 
-# 03 재학습 승인 기준 (신경호님과 합의 후 확정)
+# 서버(백엔드) 점수 정책. 결정권은 백엔드에 있고, ML 은 원 확률 0~1 만 넘긴다.
+# 여기 값은 평가·재학습 승인 때 같은 기준으로 재기 위한 사본이다. 백엔드 정책이 바뀌면 같이 고친다.
+# 비교: 원점수 x 100 >= 경계 (예: 0.81 -> 81점 이상 즉시 차단)
+POLICY_VERSION = "backend-draft-2026-12-11"
+POLICY_BANDS = {                # 구간 이름: 시작 점수(포함)
+    "normal": 0.00,             # 0~51 미만: 정상 진행
+    "risk_signal": 0.51,        # 51~71 미만: 정상 진행 + 위험 신호 기록
+    "step_up_auth": 0.71,       # 71~81 미만: PASS 추가 인증
+    "block": 0.81,              # 81 이상: 즉시 차단
+}
+
+# 03 재학습 실행 조건 (제안값, 신경호님과 합의 후 확정)
 RETRAIN_MIN_NEW_LABELS = 10_000
 RETRAIN_MIN_NEW_FRAUD = 300
-APPROVE_MIN_PR_AUC_GAIN = 0.005
-APPROVE_MIN_RECALL = 0.70
-APPROVE_MAX_PRECISION_DROP = 0.02
+
+# 03 재학습 승인 기준: 고정 valid 에서 서버 정책 구간으로 champion 과 비교 (제안값)
+APPROVE_MIN_PR_AUC_GAIN = 0.005       # 전체 순위 성능은 확실히 좋아질 것
+APPROVE_MAX_RECALL_DROP = 0.00        # 81점 이상(차단)·71점 이상(인증 이상)의 Recall 이 떨어지면 안 됨
+APPROVE_MAX_PRECISION_DROP = 0.02     # 81점 이상 차단의 Precision 하락 허용 폭
+APPROVE_MAX_BLOCK_RATE_CHANGE = 0.30  # 81점 이상 비율이 champion 대비 ±30% 넘게 변하면 보류 (점수 분포 이동 감지)
 
 LABEL_MATURITY_DAYS = 120  # isFraud 확정까지 최대 기간

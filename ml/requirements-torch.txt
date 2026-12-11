@@ -1,0 +1,2 @@
+# PyTorch MLP 후보 비교용 (선택). CPU 휠: pip install -r requirements-torch.txt --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0

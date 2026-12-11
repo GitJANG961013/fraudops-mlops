@@ -1,8 +1,10 @@
-pandas>=2.2
-numpy>=1.26
-pyarrow>=15
-scikit-learn>=1.4
-lightgbm>=4.3
-mlflow>=2.14
-matplotlib>=3.8
-torch>=2.2
+# 학습·서빙 공통 (검증 버전 고정: Python 3.13)
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+scikit-learn==1.10.0
+scipy==1.18.1
+lightgbm==4.7.0
+mlflow==3.18.1
+matplotlib==3.11.2
+# PyTorch MLP 후보는 선택: requirements-torch.txt (CPU 휠)

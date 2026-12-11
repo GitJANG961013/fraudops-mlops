@@ -1,0 +1,29 @@
+[
+ {
+  "name": "request_with_identity",
+  "desc": "신원 정보 있는 정상 거래",
+  "TransactionID": 3350152,
+  "isFraud_for_reference": 0,
+  "n_fields": 341,
+  "expected_score": 0.0011193219261604415,
+  "points": 0
+ },
+ {
+  "name": "request_no_identity",
+  "desc": "신원 정보 없는 정상 거래 (결측 처리 확인)",
+  "TransactionID": 3418703,
+  "isFraud_for_reference": 0,
+  "n_fields": 227,
+  "expected_score": 0.0003661218258590588,
+  "points": 0
+ },
+ {
+  "name": "request_high_risk",
+  "desc": "신원 정보 있는 사기 거래 (81점 이상 차단 확인)",
+  "TransactionID": 3343244,
+  "isFraud_for_reference": 1,
+  "n_fields": 300,
+  "expected_score": 0.9997110153040163,
+  "points": 99
+ }
+]

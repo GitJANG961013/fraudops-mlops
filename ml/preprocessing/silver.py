@@ -18,25 +18,32 @@ def downcast(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def build(tx: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
-    tx = tx.drop(columns=["_ingested_at", "_source_file"], errors="ignore")
-    ident = unify_identity_columns(ident.drop(columns=["_ingested_at", "_source_file"], errors="ignore"))
-    df = tx.merge(ident, on="TransactionID", how="left", indicator=True)
-    df["has_identity"] = (df.pop("_merge") == "both").astype("int8")
+def clean(df: pd.DataFrame) -> pd.DataFrame:
+    """행 단위 정제. 학습(대량)과 서빙(거래 1건)이 같은 함수를 쓴다. 이미 정제된 값이 와도 결과가 같다."""
+    df = unify_identity_columns(df)
     df = df.drop(columns=[c for c in DROP_COLS if c in df.columns])
-    assert not df["TransactionID"].duplicated().any(), "TransactionID 중복"
-
     df["day"] = (df["TransactionDT"] // DAY).astype("int16")
     df["hour"] = ((df["TransactionDT"] // 3600) % 24).astype("int8")
     df["dow"] = (df["day"] % 7).astype("int8")
 
     # 이메일 도메인 소문자 정리
     for c in ["P_emaildomain", "R_emaildomain"]:
-        df[c] = df[c].str.lower()
+        if c in df and df[c].notna().any():
+            df[c] = df[c].str.lower()
     # M1~M9: T/F → 1/0 (결측 유지)
     for c in [f"M{i}" for i in range(1, 10)]:
-        if c in df:
+        if c in df and not pd.api.types.is_numeric_dtype(df[c]):
             df[c] = df[c].map({"T": 1, "F": 0, "M0": 0, "M1": 1, "M2": 2}).astype("float32")
+    return df
+
+
+def build(tx: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
+    tx = tx.drop(columns=["_ingested_at", "_source_file"], errors="ignore")
+    ident = unify_identity_columns(ident.drop(columns=["_ingested_at", "_source_file"], errors="ignore"))
+    df = tx.merge(ident, on="TransactionID", how="left", indicator=True)
+    df["has_identity"] = (df.pop("_merge") == "both").astype("int8")
+    assert not df["TransactionID"].duplicated().any(), "TransactionID 중복"
+    df = clean(df)
 
     # 학습 데이터는 라벨이 이미 확정. 운영 데이터는 pending 으로 들어온다.
     if "isFraud" in df:

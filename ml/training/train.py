@@ -14,10 +14,14 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from config import (ARTIFACT_DIR, EXPERIMENT_NAME, GOLD_DIR, MLFLOW_TRACKING_URI, REGISTERED_MODEL_NAME,
-                     REVIEW_THRESHOLD, SEED, SPLITS)
-from training.evaluate import metrics, pick_threshold
-from training.torch_model import TorchMLPClassifier
+from config import (ARTIFACT_DIR, EXPERIMENT_NAME, GOLD_DIR, MLFLOW_ARTIFACT_LOCATION, MLFLOW_TRACKING_URI, POLICY_BANDS, POLICY_VERSION,
+                     REGISTERED_MODEL_NAME, SEED, SPLITS)
+from training.evaluate import metrics, pick_threshold, policy_metrics
+
+try:  # PyTorch 는 선택 의존성. 없으면 MLP 후보만 건너뛴다 (학습 이미지 기본값: 미포함)
+    from training.torch_model import TorchMLPClassifier
+except ImportError:
+    TorchMLPClassifier = None
 
 
 def load(name):
@@ -28,7 +32,7 @@ def load(name):
 
 
 def candidates(pos_weight: float) -> dict:
-    return {
+    c = {
         "logistic_regression": make_pipeline(
             SimpleImputer(strategy="median"), StandardScaler(),
             LogisticRegression(class_weight="balanced", max_iter=300, random_state=SEED)),
@@ -42,13 +46,19 @@ def candidates(pos_weight: float) -> dict:
             n_estimators=800, learning_rate=0.05, num_leaves=127, max_depth=-1,
             subsample=0.8, subsample_freq=1, colsample_bytree=0.5, min_child_samples=50,
             scale_pos_weight=pos_weight, random_state=SEED, n_jobs=-1, verbose=-1),
-        "pytorch_mlp": TorchMLPClassifier(hidden=(256, 128), dropout=0.2, lr=1e-3, epochs=8,
-                                          batch_size=2048, pos_weight=pos_weight, seed=SEED),
     }
+    if TorchMLPClassifier is not None:
+        c["pytorch_mlp"] = TorchMLPClassifier(hidden=(256, 128), dropout=0.2, lr=1e-3, epochs=8,
+                                              batch_size=2048, pos_weight=pos_weight, seed=SEED)
+    else:
+        print("[train] torch 미설치 → pytorch_mlp 후보 생략")
+    return c
 
 
 def main():
     mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    if mlflow.get_experiment_by_name(EXPERIMENT_NAME) is None:
+        mlflow.create_experiment(EXPERIMENT_NAME, artifact_location=MLFLOW_ARTIFACT_LOCATION)
     mlflow.set_experiment(EXPERIMENT_NAME)
     Xtr, ytr = load("train")
     Xva, yva = load("valid")
@@ -68,8 +78,10 @@ def main():
             mlflow.log_params({"model": name, "n_features": Xtr.shape[1], "scale_pos_weight": round(pos_weight, 2),
                                **{f"split_{k}": f"{a}-{b}" for k, (a, b) in SPLITS.items()}})
             mlflow.log_metrics({f"valid_{k}": v for k, v in m.items()})
+            pm = policy_metrics(yva, p)  # 서버 정책 구간(51/71/81) 기준 운영 성능
+            mlflow.log_metrics({f"valid_policy_{a}_{b}": pm[a][b] for a in ["at_block", "at_step_up"] for b in ["rate", "precision", "recall"]})
             mlflow.log_artifact(str(ARTIFACT_DIR / "feature_list.json"))
-            results[name] = {"metrics": m, "run_id": run.info.run_id, "model": model}
+            results[name] = {"metrics": m, "policy": pm, "run_id": run.info.run_id, "model": model}
             preds[name] = p
             print(f"[{name}] " + " ".join(f"{k}={v:.4f}" for k, v in m.items()))
 
@@ -79,7 +91,10 @@ def main():
 
     meta = {
         "model_name": REGISTERED_MODEL_NAME, "algorithm": best,
-        "threshold_block": bm["metrics"]["threshold"], "threshold_review": REVIEW_THRESHOLD,
+        "score_output": "원 확률 0~1. 판정 구간은 서버(백엔드) 정책이 결정",
+        "policy_version": POLICY_VERSION, "policy_bands": POLICY_BANDS,
+        "valid_policy_metrics": bm["policy"],
+        "compare_threshold": bm["metrics"]["threshold"],  # 후보 비교용 (Recall 0.70). 서빙 판정에 쓰지 않음
         "valid_metrics": bm["metrics"], "splits": SPLITS,
         "feature_list": "feature_list.json", "fixed_validation_set": "valid (day 102-130)",
     }
@@ -95,6 +110,7 @@ def main():
                                              registered_model_name=REGISTERED_MODEL_NAME)
         else:
             info = mlflow.sklearn.log_model(bm["model"], name="model", signature=sig,
+                                            serialization_format="cloudpickle",  # MLflow 3 기본 skops 는 Pipeline·Torch 래퍼 저장 실패
                                             registered_model_name=REGISTERED_MODEL_NAME)
         mlflow.log_artifact(str(ARTIFACT_DIR / "meta.json"))
         mlflow.log_artifact(str(ARTIFACT_DIR / "model_comparison.csv"))

@@ -1,0 +1,10 @@
+data
+artifacts
+mlruns
+mlflow
+mlflow.db
+docs
+__pycache__
+**/__pycache__
+*.pyc
+.venv

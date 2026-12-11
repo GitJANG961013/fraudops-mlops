@@ -15,7 +15,7 @@ from matplotlib import font_manager
 from sklearn.metrics import confusion_matrix, precision_recall_curve
 
 from config import ARTIFACT_DIR, MLFLOW_TRACKING_URI, REGISTERED_MODEL_NAME, SPLITS
-from training.evaluate import metrics
+from training.evaluate import metrics, policy_metrics
 from training.train import load
 
 for f in ["Malgun Gothic", "AppleGothic", "NanumGothic", "Noto Sans CJK KR", "WenQuanYi Zen Hei"]:  # 한글 폰트 (있는 것 사용)
@@ -33,7 +33,7 @@ def main():
     meta = json.load(open(ARTIFACT_DIR / "meta.json"))
     comp = pd.read_csv(ARTIFACT_DIR / "model_comparison.csv", index_col=0)
     preds = pd.read_parquet(ARTIFACT_DIR / "valid_predictions.parquet")
-    best, thr = meta["algorithm"], meta["threshold_block"]
+    best, thr = meta["algorithm"], meta["compare_threshold"]  # 후보 비교용 임계값 (Recall 0.70)
     y = preds["y"].values
 
     # 1) 모델별 지표 막대
@@ -94,10 +94,12 @@ def main():
         plt.title(f"피처 중요도 상위 20 · {LABEL[best]} (gain 비율)"); plt.grid(axis="x", alpha=.3)
         plt.tight_layout(); plt.savefig(fig_dir / "05_feature_importance.png", dpi=150); plt.close()
 
-    by_split = {}
+    by_split, policy_by_split = {}, {}
     for split in ["train", "valid", "sim", "final"]:
         X, ys = load(split)
-        by_split[split] = metrics(ys, model.predict_proba(X)[:, 1], thr)
+        ps = model.predict_proba(X)[:, 1]
+        by_split[split] = metrics(ys, ps, thr)
+        policy_by_split[split] = policy_metrics(ys, ps)
     bs = pd.DataFrame(by_split).T
     ax = bs[["pr_auc", "precision", "recall", "f1"]].plot(marker="o", figsize=(7, 4))
     ax.set_xticks(range(4)); ax.set_xticklabels([f"{k}\n{SPLITS[k][0]}~{SPLITS[k][1]}일" for k in bs.index])
@@ -109,7 +111,9 @@ def main():
     cm_d = {"tn": int(cm[0, 0]), "fp": int(cm[0, 1]), "fn": int(cm[1, 0]), "tp": int(cm[1, 1])}
     out = {
         "model_name": REGISTERED_MODEL_NAME, "model_version": meta.get("model_version"), "alias": "champion",
-        "algorithm": best, "threshold_block": thr, "threshold_review": meta["threshold_review"],
+        "algorithm": best, "compare_threshold": thr,
+        "policy_version": meta["policy_version"], "policy_bands": meta["policy_bands"],
+        "policy_by_split": policy_by_split,  # 서버 정책 구간(51/71/81) 기준 운영 성능 → 대시보드 기본 표시
         "candidates": comp[cols + ["threshold", "fit_seconds"]].round(4).to_dict(orient="index"),
         "champion_by_split": bs.round(4).to_dict(orient="index"),
         "confusion_matrix_valid": cm_d,
