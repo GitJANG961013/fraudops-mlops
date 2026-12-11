@@ -1,0 +1,22 @@
+{
+  "fraudops_20261211_sample_submission.tsv": {
+    "sha256": "a5f1876d984024eab28440f7d0cd71424988ed7bfdaae9736fbb04ba2bb57e8f",
+    "bytes": 6080292
+  },
+  "fraudops_20261211_test_identity.tsv": {
+    "sha256": "598741af265d9b8e281d75ed1814ea1bd0757b9a24e5d1eb47cbc4172dc1cdc2",
+    "bytes": 30007667
+  },
+  "fraudops_20261211_test_transaction.tsv": {
+    "sha256": "3bbc6b4456ae46348bb0182dfeeae04c6ae07334e8a9bfc136d3a026ce5fdecc",
+    "bytes": 760173407
+  },
+  "fraudops_20261211_train_identity.tsv": {
+    "sha256": "2bd904892652ce88e247759b36814c83ef45e1afcf38025f13ac3b291dabced0",
+    "bytes": 30737630
+  },
+  "fraudops_20261211_train_transaction.tsv": {
+    "sha256": "17a089bbe79f5516c60a9859ec111daf76d6c186c0926c1337debea0612860a0",
+    "bytes": 874475360
+  }
+}

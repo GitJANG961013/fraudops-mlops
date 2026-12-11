@@ -1,0 +1,281 @@
+import os
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+from sqlalchemy import (
+    JSON, Column, DateTime, ForeignKey, Integer, MetaData, Numeric, String,
+    Table, UniqueConstraint, create_engine, func, insert, select, update,
+)
+from sqlalchemy.engine import URL
+from sqlalchemy.exc import IntegrityError
+
+schema = MetaData()
+transactions = Table(
+    "transactions", schema,
+    Column("transaction_id", Integer, primary_key=True),
+    Column("idempotency_key", String(128), unique=True),
+    Column("amount", Numeric(20, 6)),
+    Column("currency", String(3)),
+    Column("model_features", JSON),
+)
+predictions = Table(
+    "predictions", schema,
+    Column("prediction_id", Integer, primary_key=True),
+    Column("transaction_id", ForeignKey("transactions.transaction_id")),
+    Column("risk_score", Numeric(10, 9)),
+    Column("model_version", String(128)),
+    Column("prediction_status", String(32)),
+)
+decisions = Table(
+    "decisions", schema,
+    Column("decision_id", Integer, primary_key=True),
+    Column("prediction_id", ForeignKey("predictions.prediction_id")),
+    Column("response_status", String(32)),
+    Column("policy_version", String(128)),
+    Column("reason", String),
+    Column("decided_at", DateTime, nullable=False),
+)
+challenges = Table(
+    "pass_challenges", schema,
+    Column("challenge_id", String(32), primary_key=True),
+    Column("prediction_id", ForeignKey("predictions.prediction_id")),
+    Column("attempt", Integer),
+    Column("status", String(16)),
+    Column("expires_at", DateTime),
+    Column("resolved_at", DateTime),
+    UniqueConstraint("prediction_id", "attempt"),
+)
+alert_reads = Table(
+    "admin_alert_reads", schema,
+    Column("alert_id", ForeignKey("decisions.decision_id"), primary_key=True),
+    Column("read_at", DateTime, nullable=False),
+)
+fraud_labels = Table(
+    "fraud_labels", schema,
+    Column("transaction_id", ForeignKey("transactions.transaction_id"), primary_key=True),
+    Column("is_fraud", Integer, nullable=False),
+    Column("labeled_at", DateTime, nullable=False),
+)
+HIGH_RISK_ALERT = (decisions.c.response_status == "BLOCKED") & (decisions.c.reason == "HIGH_RISK")
+
+
+class TransactionMissing(Exception):
+    pass
+
+
+class TransactionConflict(Exception):
+    pass
+
+
+class AlertMissing(Exception):
+    pass
+
+
+def mysql_engine():
+    url = URL.create(
+        "mysql+pymysql",
+        username=os.getenv("FRAUDOPS_DB_USER", "fraudops"),
+        password=os.getenv("FRAUDOPS_DB_PASSWORD"),
+        host=os.getenv("FRAUDOPS_DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("FRAUDOPS_DB_PORT", "3306")),
+        database="fraudops",
+        query={"charset": "utf8mb4"},
+    )
+    return create_engine(url, pool_pre_ping=True, connect_args={
+        "connect_timeout": 3, "read_timeout": 5, "write_timeout": 5,
+        "init_command": "SET time_zone = '+00:00'",
+    })
+
+
+class Store:
+    def __init__(self, engine, clock=None):
+        self.engine = engine
+        self.clock = clock or (lambda: datetime.now(UTC).replace(tzinfo=None))
+
+    def _snapshot(self, db, transaction_id):
+        prediction = db.execute(
+            select(predictions).where(predictions.c.transaction_id == transaction_id)
+            .order_by(predictions.c.prediction_id.desc()).limit(1)
+        ).mappings().one_or_none()
+        if prediction is None:
+            raise TransactionMissing()
+        decision = db.execute(
+            select(decisions).where(decisions.c.prediction_id == prediction.prediction_id)
+            .order_by(decisions.c.decision_id.desc()).limit(1)
+        ).mappings().one()
+        attempts = db.execute(
+            select(challenges).where(challenges.c.prediction_id == prediction.prediction_id)
+            .order_by(challenges.c.attempt)
+        ).mappings().all()
+        return prediction, decision, attempts
+
+    def _decide(self, db, prediction_id, status, reason, policy):
+        db.execute(insert(decisions).values(
+            prediction_id=prediction_id, response_status=status, reason=reason, policy_version=policy,
+            decided_at=self.clock(),
+        ))
+
+    def _issue(self, db, prediction_id, attempt, expires_at):
+        db.execute(insert(challenges).values(
+            challenge_id=uuid4().hex, prediction_id=prediction_id, attempt=attempt,
+            status="PENDING", expires_at=expires_at,
+        ))
+
+    def _locked(self, db, transaction_id):
+        row = db.execute(
+            select(transactions.c.transaction_id)
+            .where(transactions.c.transaction_id == transaction_id).with_for_update()
+        ).one_or_none()
+        if row is None:
+            raise TransactionMissing()
+        return self._snapshot(db, transaction_id)
+
+    def _expire(self, db, prediction, decision, attempts, now):
+        if not attempts or decision.response_status not in {"AUTH_REQUIRED", "AUTH_RETRY_AVAILABLE"}:
+            return
+        latest = attempts[-1]
+        if latest.expires_at > now:
+            return
+        if latest.status == "PENDING":
+            db.execute(update(challenges).where(challenges.c.challenge_id == latest.challenge_id)
+                       .values(status="EXPIRED", resolved_at=now))
+        can_retry = len(attempts) == 1 and now < attempts[0].expires_at + timedelta(minutes=3)
+        status = "AUTH_RETRY_AVAILABLE" if can_retry else "BLOCKED"
+        if status != decision.response_status:
+            self._decide(db, prediction.prediction_id, status, "PASS_EXPIRED", decision.policy_version)
+
+    def get(self, transaction_id):
+        with self.engine.begin() as db:
+            self._expire(db, *self._locked(db, transaction_id), self.clock())
+            return self._snapshot(db, transaction_id)
+
+    def find(self, key, payload):
+        with self.engine.connect() as db:
+            row = db.execute(select(transactions).where(transactions.c.idempotency_key == key)).mappings().one_or_none()
+            if row is None:
+                return None
+            if (row.amount, row.currency, row.model_features) != payload:
+                raise TransactionConflict("Idempotency key already used for another request")
+            return row.transaction_id
+
+    def create(self, key, payload, score, status, reason, policy):
+        amount, currency, features = payload
+        try:
+            with self.engine.begin() as db:
+                transaction_id = db.execute(insert(transactions).values(
+                    idempotency_key=key, amount=amount, currency=currency, model_features=features,
+                )).inserted_primary_key[0]
+                prediction_id = db.execute(insert(predictions).values(
+                    transaction_id=transaction_id, risk_score=score.value, model_version=score.version,
+                    prediction_status=score.reason,
+                )).inserted_primary_key[0]
+                self._decide(db, prediction_id, status, reason, policy)
+                if status == "AUTH_REQUIRED":
+                    self._issue(db, prediction_id, 1, self.clock() + timedelta(minutes=3))
+                return transaction_id
+        except IntegrityError:
+            existing = self.find(key, payload)
+            if existing is None:
+                raise
+            return existing
+
+    def retry(self, transaction_id):
+        with self.engine.begin() as db:
+            now = self.clock()
+            self._expire(db, *self._locked(db, transaction_id), now)
+            prediction, decision, attempts = self._snapshot(db, transaction_id)
+            if decision.response_status == "AUTH_RETRY_AVAILABLE":
+                expires_at = min(now + timedelta(minutes=3), attempts[0].expires_at + timedelta(minutes=3))
+                self._issue(db, prediction.prediction_id, 2, expires_at)
+                self._decide(db, prediction.prediction_id, "AUTH_REQUIRED", "PASS_RETRY", decision.policy_version)
+            return self._snapshot(db, transaction_id)
+
+    def complete(self, transaction_id, challenge_id, outcome):
+        with self.engine.begin() as db:
+            prediction, decision, attempts = self._locked(db, transaction_id)
+            if not attempts or attempts[-1].challenge_id != challenge_id:
+                raise TransactionMissing()
+            now = self.clock()
+            self._expire(db, prediction, decision, attempts, now)
+            prediction, decision, attempts = self._snapshot(db, transaction_id)
+            challenge = attempts[-1]
+            if challenge.status == "PENDING" and decision.response_status == "AUTH_REQUIRED":
+                result = outcome.upper()
+                state = {"verified": "PROCEED", "failed": "BLOCKED", "unavailable": "HELD"}[outcome]
+                db.execute(update(challenges).where(challenges.c.challenge_id == challenge_id)
+                           .values(status=result, resolved_at=now))
+                self._decide(db, prediction.prediction_id, state, "PASS_" + result, decision.policy_version)
+            return self._snapshot(db, transaction_id)
+
+    def list_ids(self, limit, before_id):
+        query = select(transactions.c.transaction_id).where(
+            select(predictions.c.prediction_id)
+            .where(predictions.c.transaction_id == transactions.c.transaction_id).exists()
+        )
+        if before_id is not None:
+            query = query.where(transactions.c.transaction_id < before_id)
+        with self.engine.connect() as db:
+            return db.execute(query.order_by(transactions.c.transaction_id.desc()).limit(limit)).scalars().all()
+
+    def _alert_query(self):
+        return (
+            select(
+                decisions.c.decision_id.label("alert_id"), predictions.c.transaction_id,
+                predictions.c.risk_score, decisions.c.reason, decisions.c.response_status.label("status"),
+                decisions.c.decided_at.label("created_at"), alert_reads.c.read_at,
+            )
+            .select_from(decisions.join(predictions).outerjoin(alert_reads))
+            .where(HIGH_RISK_ALERT)
+        )
+
+    def list_alerts(self, limit, before_id, unread_only):
+        query = self._alert_query()
+        if unread_only:
+            query = query.where(alert_reads.c.read_at.is_(None))
+        if before_id is not None:
+            query = query.where(decisions.c.decision_id < before_id)
+        with self.engine.connect() as db:
+            return db.execute(query.order_by(decisions.c.decision_id.desc()).limit(limit)).mappings().all()
+
+    def read_alert(self, alert_id):
+        query = self._alert_query().where(decisions.c.decision_id == alert_id)
+        try:
+            with self.engine.begin() as db:
+                alert = db.execute(query).mappings().one_or_none()
+                if alert is None:
+                    raise AlertMissing()
+                if alert.read_at is not None:
+                    return alert
+                db.execute(insert(alert_reads).values(alert_id=alert_id, read_at=self.clock()))
+                return db.execute(query).mappings().one()
+        except IntegrityError:
+            # Another request may have marked this alert as read after our SELECT.
+            with self.engine.connect() as db:
+                alert = db.execute(query).mappings().one_or_none()
+            if alert is None or alert.read_at is None:
+                raise
+            return alert
+
+    def dashboard(self, start_utc, end_utc):
+        decisions_today = (decisions.c.decided_at >= start_utc) & (decisions.c.decided_at < end_utc)
+        risk_count = select(func.count(predictions.c.transaction_id.distinct())).select_from(
+            decisions.join(predictions)
+        ).where(decisions_today, decisions.c.reason.in_(("RISK_SIGNAL", "PASS_REQUIRED", "HIGH_RISK")))
+        confirmed_count = select(func.count(fraud_labels.c.labeled_at)).where(
+            fraud_labels.c.is_fraud == 1, fraud_labels.c.labeled_at >= start_utc,
+            fraud_labels.c.labeled_at < end_utc,
+        )
+        blocked_count = select(func.count(predictions.c.transaction_id.distinct())).select_from(
+            decisions.join(predictions)
+        ).where(decisions_today, HIGH_RISK_ALERT)
+        unread_count = select(func.count()).select_from(decisions.outerjoin(alert_reads)).where(
+            HIGH_RISK_ALERT, alert_reads.c.read_at.is_(None),
+        )
+        query = select(
+            risk_count.scalar_subquery().label("risk_detected_count"),
+            confirmed_count.scalar_subquery().label("confirmed_fraud_count"),
+            blocked_count.scalar_subquery().label("high_risk_blocked_count"),
+            unread_count.scalar_subquery().label("unread_alert_count"),
+        )
+        with self.engine.connect() as db:
+            return dict(db.execute(query).mappings().one())
