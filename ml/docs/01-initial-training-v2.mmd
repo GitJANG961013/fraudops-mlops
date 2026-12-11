@@ -1,0 +1,37 @@
+flowchart TB
+    RAW("IEEE-CIS 거래 + 신원 CSV<br/>59만 건 · 1~182일차")
+    subgraph MED["메달리온 · 공용 features.py"]
+        BR("🥉 Bronze<br/>원본 그대로 보관")
+        SI("🥈 Silver<br/>병합 · id 이름 통일 · 99% 결측 9칸 제거<br/>has_identity · label_status")
+        GO("🥇 Gold<br/>피처 생성 · 인코딩 · 4구간 분할")
+        BR --> SI --> GO
+    end
+    RAW --> BR
+    GO --> SP("시간순 4구간 분할 (기획안 60/15/15/10)<br/>학습 1~101일 · 검증 102~130일<br/>시뮬레이션 131~161일 · 최종 테스트 162~182일")
+    SP --> LR("Logistic Regression<br/>기준선")
+    SP --> DT("Decision Tree<br/>기획안")
+    SP --> RF("Random Forest<br/>기획안")
+    SP --> LGB("LightGBM<br/>추가 · 결측 직접 처리")
+    SP --> NN("PyTorch MLP<br/>추가 · 교보재 비교")
+    LR --> CMP("검증셋 102~130일 비교<br/>1차 PR-AUC → 임계값 결정<br/>→ Precision · Recall · F1")
+    DT --> CMP
+    RF --> CMP
+    LGB --> CMP
+    NN --> CMP
+    CMP --> REG("최초 모델 선정 · MLflow v1 등록<br/>alias champion · meta.json 임계값")
+    REG --> OUT1("장기욱님<br/>전처리 포함 모델 · 입출력 명세")
+    REG --> OUT2("신경호님 · 03 재학습 연결<br/>학습 코드 · 고정 검증셋 · 승인 기준")
+    SP -.->|"isFraud 숨긴 채 리플레이"| SIM("02 운영 시뮬레이션")
+    SP -.->|"학습·튜닝 제외"| FIN("최종 테스트<br/>마지막 보고에만 사용")
+
+    classDef base fill:#ffffff,stroke:#b8c4d9,stroke-width:1.5px,color:#1f2328;
+    classDef prep fill:#e6eefc,stroke:#b8c4d9,stroke-width:1.5px,color:#1f2328;
+    classDef reg fill:#e3f4ec,stroke:#b8c4d9,stroke-width:1.5px,color:#1f2328;
+    classDef link fill:#fff0dc,stroke:#e0b36b,stroke-width:1.5px,color:#1f2328;
+    classDef new fill:#fdf2fa,stroke:#c46aa8,stroke-width:2px,color:#1f2328;
+    class RAW,LR,DT,RF,OUT1,FIN base;
+    class CMP prep;
+    class REG reg;
+    class OUT2,SIM link;
+    class BR,SI,GO,SP,LGB,NN new;
+    style MED fill:#fbfcff,stroke:#c46aa8,stroke-width:1.5px,stroke-dasharray:5 4

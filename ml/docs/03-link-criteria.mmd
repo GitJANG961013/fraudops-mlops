@@ -1,0 +1,15 @@
+flowchart TB
+    LBL("fraud_labels 확정분만<br/>confirmed 0 · 1 (pending 제외)") --> Q1{"신규 확정 라벨<br/>1만 건 이상 · 사기 300건 이상?"}
+    Q1 -->|"아니오"| KEEP("재학습 건너뜀<br/>기존 모델 유지")
+    Q1 -->|"예"| TR("01과 같은 features.py로 후보 학습<br/>학습 1~101일 + 확정 시뮬레이션 라벨")
+    TR --> EV("고정 검증셋 102~130일에서<br/>champion vs 후보 비교")
+    EV --> Q2{"PR-AUC +0.005 이상<br/>AND Recall ≥ 0.70<br/>AND Precision 하락 ≤ 0.02?"}
+    Q2 -->|"예"| OK("MLflow 등록 · challenger<br/>→ 배포 호출 (04)")
+    Q2 -->|"아니오"| KEEP
+
+    classDef base fill:#ffffff,stroke:#b8c4d9,stroke-width:1.5px,color:#1f2328;
+    classDef dec fill:#fff0dc,stroke:#b8c4d9,stroke-width:1.5px,color:#1f2328;
+    classDef reg fill:#e6eefc,stroke:#b8c4d9,stroke-width:1.5px,color:#1f2328;
+    class LBL,TR,EV,KEEP base;
+    class Q1,Q2 dec;
+    class OK reg;

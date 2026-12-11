@@ -1,0 +1,13 @@
+# 데이터·산출물은 커밋하지 않음 (Kaggle 규칙 + 용량)
+data/raw/*
+data/bronze/*
+data/silver/*
+data/gold/*
+!data/*/.gitkeep
+artifacts/*
+!artifacts/.gitkeep
+mlruns/
+mlflow.db
+*.csv
+*.csv.gz
+*.parquet
