@@ -11,7 +11,7 @@
 | 모델 | MLflow `fraud-model` 버전 1 (@champion), run `298ae926020949f791d59daf51068a9e`, LightGBM, 피처 470개 |
 | 전처리 산출물 | `feature_builder.pkl` SHA-256 `5e8dc3544916ac52c46c1d395a745b8276545d2ba5d3731106f59ed7fd433fec` |
 | 학습 실행 | v1: 2026-12-11, 깨끗한 이미지(`fraudops-training:v1`)에서 재실행 결과 동일 (PR-AUC 소수 4자리 일치) |
-| 비교 실행 | 2026-12-14 11:21~12:50 KST, 클라우드 4코어. 코드 `ml/experiments/retrain_evidence/`, 결과 `results/results.json`, 결과서 `docs/evaluation/04-retrain-model-evidence.md` |
+| 비교 실행 | 2026-12-14 11:21~12:50 KST, 클라우드 4코어. 코드 `ml/experiments/retrain_evidence/`, 결과 `results/results.json`, 결과서 `docs/evaluation/02-retrain-model-evidence.md` |
 | 점수 정책 | 원점수 × 100 → 81점 이상 즉시 차단 / 71~81점 본인 확인(PASS) / 71점 미만 통과 (백엔드 정책 초안 2026-12-11) |
 
 ---
@@ -93,7 +93,7 @@
 | 81점+ 재현율 / 정밀도 | 36.9% / 82.7% | 42.4% / 87.3% | +5.5%p / +4.6%p |
 | `approve()` | 기준 | **통과 (3/3)** | 교체 |
 
-다른 후보(XGBoost 튜닝 0.595 통과, PyTorch MLP 0.515·랜덤포레스트 0.509·경호 ③ 0.254 불합격 등) 전체 표: `docs/evaluation/04-retrain-model-evidence.md`
+다른 후보(XGBoost 튜닝 0.595 통과, PyTorch MLP 0.515·랜덤포레스트 0.509·경호 ③ 0.254 불합격 등) 전체 표: `docs/evaluation/02-retrain-model-evidence.md`
 
 ### 3-3. 비용표
 건당 비용 단가는 팀 합의 전이라 **건수와 금액**으로 적는다. 단가가 정해지면 `비용 = 놓친 사기 금액 + 막힌 정상 건수 × 단가A + 본인 확인 건수 × 단가B`로 계산한다.

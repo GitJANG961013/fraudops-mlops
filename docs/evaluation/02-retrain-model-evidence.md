@@ -1,6 +1,6 @@
-# 재학습 모델 선정 근거 (04)
+# 재학습 모델 선정 근거 (02)
 
-작성 서정길 · 2026-12-14 · IEEE-CIS 원본으로 직접 실행 · PDF: [04-retrain-model-evidence.pdf](04-retrain-model-evidence.pdf) · 코드: [`ml/experiments/retrain_evidence/`](../../ml/experiments/retrain_evidence/)
+작성 서정길 · 2026-12-14 · IEEE-CIS 원본으로 직접 실행 · PDF: [02-retrain-model-evidence.pdf](02-retrain-model-evidence.pdf) · 코드: [`ml/experiments/retrain_evidence/`](../../ml/experiments/retrain_evidence/)
 
 > **무엇을 확인했나**: 현재 v1을 다시 학습하면 나아지는지, 어떤 모델이 재학습 후보로 맞는지 11개 구성을 같은 162~182일 거래 58,731건으로 채점했다.
 > **결과**: LightGBM과 XGBoost를 같은 예산으로 튜닝하면 둘 다 v1을 이기고 `approve()`를 통과한다. LightGBM 튜닝이 AP 0.607로 가장 높고(XGBoost 0.595, v1 0.529), 막힌 정상 결제도 가장 적다(136건, v1 170건). PyTorch MLP·랜덤포레스트·mlcamp 방식 모델·경호 ③(원천 6피처)은 불합격.

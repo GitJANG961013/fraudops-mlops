@@ -1,6 +1,6 @@
 # 재학습 후보 비교 실험 (2026-12-14, 서정길)
 
-결과서: [`docs/evaluation/04-retrain-model-evidence.md`](../../../docs/evaluation/04-retrain-model-evidence.md) · PDF [`04-retrain-model-evidence.pdf`](../../../docs/evaluation/04-retrain-model-evidence.pdf)
+결과서: [`docs/evaluation/02-retrain-model-evidence.md`](../../../docs/evaluation/02-retrain-model-evidence.md) · PDF [`02-retrain-model-evidence.pdf`](../../../docs/evaluation/02-retrain-model-evidence.pdf)
 
 ## 무엇을 하는 실험인가
 현재 운영 모델 v1(MLflow `fraud-model` 버전 1, LightGBM, 1~101일 학습)과 재학습 후보들을

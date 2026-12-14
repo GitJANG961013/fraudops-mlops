@@ -13,7 +13,7 @@
 | 순서 | 경로 | 내용 |
 |---|---|---|
 | 1 | `ml/docs/03-retraining-shared-components.md` | ml 공용 부품 사용 규칙 (import 방법, 부품 목록, 재학습 순서, 금지 사항) |
-| 2 | `docs/evaluation/04-retrain-model-evidence.md` (+ PDF) | 어떤 모델을 왜 후보로 정했는지, 실험 결과 |
+| 2 | `docs/evaluation/02-retrain-model-evidence.md` (+ PDF) | 어떤 모델을 왜 후보로 정했는지, 실험 결과 |
 | 3 | `ml/experiments/retrain_evidence/` | 위 결과를 만든 코드. **특히 `run_tune.py`의 학습·평가 흐름을 재학습 DAG의 기준 구현으로 쓴다** |
 | 4 | `ml/experiments/retrain_evidence/results/results.json` | 기대 수치 (검증 기준) |
 | 5 | `ml/training/evaluate.py` | `policy_metrics`, `approve`, `should_retrain` |
