@@ -1,0 +1,207 @@
+{
+  "reference_sha256": "2de8a143681731010c247bd6c5113d18322221bf15f34f2467b1a079396e07d0",
+  "bundle_sha256": "1c5ed802184d573ff8860a1bb5396199f0b58b382dc0818b2d78228161f7b9d7",
+  "feature_builder_sha256": "5e8dc3544916ac52c46c1d395a745b8276545d2ba5d3731106f59ed7fd433fec",
+  "checked_rows": 58731,
+  "checked_fraud": 2209,
+  "labels_days_ids_match": true,
+  "reference_version": "1",
+  "reference_run_id": "298ae926020949f791d59daf51068a9e",
+  "results": {
+    "team_versions": {
+      "evaluation_rows": 58731,
+      "reference": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.5287495872671786,
+          "at_block": {
+            "rate": 0.016771381382915326,
+            "precision": 0.8274111675126904,
+            "recall": 0.3689452240832956
+          },
+          "at_step_up": {
+            "rate": 0.019274318503005226,
+            "precision": 0.7729681978798587,
+            "recall": 0.3961068356722499
+          },
+          "bands": {
+            "normal": {
+              "n": 57200,
+              "share": 0.9739319950281793,
+              "fraud_rate": 0.02097902097902098,
+              "fraud_captured": 0.5432322317790855
+            },
+            "risk_signal": {
+              "n": 399,
+              "share": 0.006793686468815447,
+              "fraud_rate": 0.3358395989974937,
+              "fraud_captured": 0.06066093254866455
+            },
+            "step_up_auth": {
+              "n": 147,
+              "share": 0.0025029371200899013,
+              "fraud_rate": 0.40816326530612246,
+              "fraud_captured": 0.027161611588954276
+            },
+            "block": {
+              "n": 985,
+              "share": 0.016771381382915326,
+              "fraud_rate": 0.8274111675126904,
+              "fraud_captured": 0.3689452240832956
+            }
+          }
+        },
+        "fraud_below_71": 1334,
+        "normal_blocked": 170,
+        "pass_requests": 147
+      },
+      "candidate": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.6067205479945337,
+          "at_block": {
+            "rate": 0.018167577599564114,
+            "precision": 0.8687910028116214,
+            "recall": 0.4196468990493436
+          },
+          "at_step_up": {
+            "rate": 0.020295925490797024,
+            "precision": 0.8406040268456376,
+            "recall": 0.45359891353553644
+          },
+          "bands": {
+            "normal": {
+              "n": 57261,
+              "share": 0.974970628799101,
+              "fraud_rate": 0.019192818847033756,
+              "fraud_captured": 0.49751018560434584
+            },
+            "risk_signal": {
+              "n": 278,
+              "share": 0.00473344571010199,
+              "fraud_rate": 0.38848920863309355,
+              "fraud_captured": 0.0488909008601177
+            },
+            "step_up_auth": {
+              "n": 125,
+              "share": 0.0021283478912329096,
+              "fraud_rate": 0.6,
+              "fraud_captured": 0.033952014486192846
+            },
+            "block": {
+              "n": 1067,
+              "share": 0.018167577599564114,
+              "fraud_rate": 0.8687910028116214,
+              "fraud_captured": 0.4196468990493436
+            }
+          }
+        },
+        "fraud_below_71": 1207,
+        "normal_blocked": 140,
+        "pass_requests": 125
+      },
+      "approved": true,
+      "reason": "OK PR-AUC +0.005 \uc774\uc0c1 (\uc2e4\uc81c +0.0780) / OK 81\uc810+ Recall \uc720\uc9c0 (\uc2e4\uc81c +0.0507) / OK 71\uc810+ Recall \uc720\uc9c0 (\uc2e4\uc81c +0.0575) / OK 81\uc810+ Precision \ud558\ub77d <= 0.02 (\uc2e4\uc81c -0.0414) / OK 81\uc810+ \ube44\uc728 \ubcc0\ud654 <= 30% (\uc2e4\uc81c 8.3%)",
+      "status": "serving_review_required",
+      "candidate_scores_sha256": "c81bfbd10ee78bef499d2bdfda9d9de96996492f111365a7d5fba7ccedc719a0"
+    },
+    "airflow_image": {
+      "evaluation_rows": 58731,
+      "reference": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.5287495872671786,
+          "at_block": {
+            "rate": 0.016771381382915326,
+            "precision": 0.8274111675126904,
+            "recall": 0.3689452240832956
+          },
+          "at_step_up": {
+            "rate": 0.019274318503005226,
+            "precision": 0.7729681978798587,
+            "recall": 0.3961068356722499
+          },
+          "bands": {
+            "normal": {
+              "n": 57200,
+              "share": 0.9739319950281793,
+              "fraud_rate": 0.02097902097902098,
+              "fraud_captured": 0.5432322317790855
+            },
+            "risk_signal": {
+              "n": 399,
+              "share": 0.006793686468815447,
+              "fraud_rate": 0.3358395989974937,
+              "fraud_captured": 0.06066093254866455
+            },
+            "step_up_auth": {
+              "n": 147,
+              "share": 0.0025029371200899013,
+              "fraud_rate": 0.40816326530612246,
+              "fraud_captured": 0.027161611588954276
+            },
+            "block": {
+              "n": 985,
+              "share": 0.016771381382915326,
+              "fraud_rate": 0.8274111675126904,
+              "fraud_captured": 0.3689452240832956
+            }
+          }
+        },
+        "fraud_below_71": 1334,
+        "normal_blocked": 170,
+        "pass_requests": 147
+      },
+      "candidate": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.6133181520998695,
+          "at_block": {
+            "rate": 0.016124363623980523,
+            "precision": 0.8986272439281943,
+            "recall": 0.3852421910366682
+          },
+          "at_step_up": {
+            "rate": 0.01798028298513562,
+            "precision": 0.8816287878787878,
+            "recall": 0.4214576731552739
+          },
+          "bands": {
+            "normal": {
+              "n": 57473,
+              "share": 0.978580306822632,
+              "fraud_rate": 0.02039218415603849,
+              "fraud_captured": 0.5305568130375735
+            },
+            "risk_signal": {
+              "n": 202,
+              "share": 0.0034394101922323814,
+              "fraud_rate": 0.5247524752475248,
+              "fraud_captured": 0.04798551380715256
+            },
+            "step_up_auth": {
+              "n": 109,
+              "share": 0.001855919361155097,
+              "fraud_rate": 0.7339449541284404,
+              "fraud_captured": 0.0362154821186057
+            },
+            "block": {
+              "n": 947,
+              "share": 0.016124363623980523,
+              "fraud_rate": 0.8986272439281943,
+              "fraud_captured": 0.3852421910366682
+            }
+          }
+        },
+        "fraud_below_71": 1278,
+        "normal_blocked": 96,
+        "pass_requests": 109
+      },
+      "approved": true,
+      "reason": "OK PR-AUC +0.005 \uc774\uc0c1 (\uc2e4\uc81c +0.0846) / OK 81\uc810+ Recall \uc720\uc9c0 (\uc2e4\uc81c +0.0163) / OK 71\uc810+ Recall \uc720\uc9c0 (\uc2e4\uc81c +0.0254) / OK 81\uc810+ Precision \ud558\ub77d <= 0.02 (\uc2e4\uc81c -0.0712) / OK 81\uc810+ \ube44\uc728 \ubcc0\ud654 <= 30% (\uc2e4\uc81c 3.9%)",
+      "status": "serving_review_required",
+      "candidate_scores_sha256": "29a40cfee3f3542edbf964bc81c2ea5ee880332e55694d1bfb5bb67806617169"
+    }
+  },
+  "scope": "Offline comparison of saved candidate scores with delivered v1 export; bundle scoring and production deployment pending"
+}

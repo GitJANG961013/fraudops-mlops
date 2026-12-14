@@ -40,3 +40,45 @@ v1 열은 정길님의 기존 보고서 값을 참고용으로 옮겼다. 로컬
 격리된 로컬 SQLite MLflow와 합성 거래에서 기준 버전으로 40건 점수 산출, 공용 기준 통과 후 `challenger` 등록, 기동 표본 5건의 점수 일치, 재시도 시 동일 숫자 버전 사용과 기존 `champion` 유지를 확인했다. [격리된 등록 검증 결과](kyeongho-retraining-evidence/local-registry-check.json)
 
 팀 운영 v1의 모델·동일 버전 전처리 파일 또는 동일 평가 거래의 v1 원점수 파일을 받아야 실제 비교가 가능하다. 공유 MLflow 서버를 정한 뒤 후보 등록과 FastAPI 숫자 버전 대조를 수행한다. 실제 경보 발송, 장애·재시도·최종 통보·정상 재개, 드리프트 시연은 별도 운영 검증으로 남긴다.
+
+## v1 원점수 전달 후 직접 비교 완료
+
+정길님이 전달한 v1 CSV·모델 ZIP·ZIP 내부 feature_builder의 SHA-256이 안내문과 일치했다. CSV의 58,731건(사기 2,209건)은 로컬 평가셋과 TransactionID 집합·일차·정답이 모두 일치했다. v1 숫자 버전은 1, run ID는 298ae926020949f791d59daf51068a9e다.
+
+기존 저장 후보 점수와 전달받은 v1 원점수에 공용 policy_metrics·approve를 적용했다. 두 환경 후보 모두 5개 승인 조건을 통과하여 serving_review_required다. 아래는 시드 42 단일 실행 결과다.
+
+| 지표 | 전달받은 v1 | 팀 실험 라이브러리 후보 | Airflow 이미지 후보 |
+| --- | ---: | ---: | ---: |
+| AP | 0.528750 | 0.606721 | 0.613318 |
+| 71점 미만 사기 | 1,334 | 1,207 | 1,278 |
+| 81점 이상 정상 차단 | 170 | 140 | 96 |
+| 추가 인증 요청 | 147 | 125 | 109 |
+| 공용 승인 조건 | 기준 | 5개 통과 | 5개 통과 |
+
+앞의 not_evaluated는 v1 전달 전 실행 당시 상태다. 이번 후속 비교로 오프라인 승인 근거를 확보했다. DAG 전체 재실행과 후보 등록, 실제 FastAPI 교체·복구 검증은 후속 단계다. ZIP의 실제 모델을 로드해 전체 거래 점수를 다시 산출하는 검증은 이번 실행에 포함하지 않았다. 기존 백테스트 구간을 활용한 해석상 제약도 유지한다.
+
+- [후속 비교 결과와 파일 해시·조건별 사유](kyeongho-retraining-evidence/delivered-v1-comparison.json)
+- [실행한 비교 코드](kyeongho-retraining-evidence/compare_delivered_v1.py)
+
+재현은 fraudops-retraining:team-20261214 컨테이너에서 --network none으로 실행했다. 저장소를 /repo, 기존 백테스트 디렉터리를 /handoff, 전달 파일 위치를 /downloads에 읽기 전용 마운트하고 결과 디렉터리를 /results에 마운트한다. 실행 명령은 python /handoff/compare_delivered_v1.py다. /handoff에는 team-gold-matched/validation.parquet, matched-run/candidate_scores.csv, runs/8cc5dace69e9ef2f1370a242/candidate_scores.csv가 필요하다. 거래별 원점수 CSV와 모델 ZIP은 로컬에서 관리한다.
+
+## v1 연결 DAG 전체 실행 완료
+
+2026-12-14 15:43~15:47 KST, 격리된 로컬 Airflow의 dags test에서 학습 → 후보 저장·재로드 → v1 비교 → 공용 승인 판정을 실행했고 DAG·태스크 모두 success였다. Run ID는 manual__2026-12-14T06:43:50.346397+00:00이다. 신규 확정 128,631건(사기 5,013건), 학습 484,847건, 평가 58,731건이다. 데모 기준일은 302일차다.
+
+| 항목 | v1 | 이번 DAG 후보 |
+| --- | ---: | ---: |
+| AP | 0.528750 | 0.613254 |
+| 71점 미만 사기 | 1,334 | 1,274 |
+| 81점 이상 정상 차단 | 170 | 97 |
+| PASS 요청 | 147 | 118 |
+| 판정 | 기준 | 5개 조건 통과, serving_review_required |
+
+이번 결과는 이전 Airflow 후보 AP 0.613318 및 팀 실험 라이브러리 재현 AP 0.606721과 구분해 기록한다. 실행 간 소폭 차이의 원인을 이번 작업에서 특정하지 않았다. 후속 서빙에서는 이번 후보 모델과 전처리를 고정해 전달하고 해당 점수로 대조해야 한다. 공유 Registry 등록과 실제 API 교체는 미실행 상태다.
+
+- [전체 결과 JSON](kyeongho-retraining-evidence/result-v1-dag.json)
+- [전체 실행 로그](kyeongho-retraining-evidence/airflow-v1-dag.txt)
+- [실행 스크립트](kyeongho-retraining-evidence/run_v1_dag.py)
+- [오늘 체크리스트와 팀원 요청문](kyeongho-day03-handoff.md)
+
+기존 team-gold 스냅샷과 전달 CSV를 준비한 뒤 run_v1_dag.py를 /handoff에 두고, 저장소 dags를 /opt/airflow/dags, 공용 ml을 /team/ml, 전달 파일 폴더를 /downloads, 결과 위치를 /results로 마운트한 fraudops-retraining:team-20261214에서 python /handoff/run_v1_dag.py로 실행한다. 실행 스크립트는 reference.json을 포함한 별도 스냅샷을 생성하고 Airflow 메타 DB를 초기화한 뒤 수동 테스트한다. 원본 CSV와 모델 ZIP은 제출 파일에 포함하지 않는다.
