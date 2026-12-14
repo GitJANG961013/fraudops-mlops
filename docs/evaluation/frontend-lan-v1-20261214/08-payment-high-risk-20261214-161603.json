@@ -1,0 +1,15 @@
+{
+    "sent_at":  "2026-12-14T16:16:03.8655674+09:00",
+    "sample":  "high-risk",
+    "source_transaction_id":  3343244,
+    "api":  "http://<팀 LAN 테스트 서버>:8000/transactions",
+    "response":  {
+                     "transaction_id":  5,
+                     "risk_score":  99.9711015,
+                     "status":  "BLOCKED",
+                     "reason":  "HIGH_RISK",
+                     "model_version":  "1",
+                     "policy_version":  "draft-v1-block-81",
+                     "authentication":  null
+                 }
+}

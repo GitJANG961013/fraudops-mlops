@@ -1,0 +1,15 @@
+{
+    "sent_at":  "2026-12-14T16:16:03.6973632+09:00",
+    "sample":  "normal",
+    "source_transaction_id":  3350152,
+    "api":  "http://<팀 LAN 테스트 서버>:8000/transactions",
+    "response":  {
+                     "transaction_id":  4,
+                     "risk_score":  0.1119321,
+                     "status":  "PROCEED",
+                     "reason":  "LOW_RISK",
+                     "model_version":  "1",
+                     "policy_version":  "draft-v1-block-81",
+                     "authentication":  null
+                 }
+}
