@@ -20,7 +20,7 @@
 | 비교 지표 | Precision · Recall · F1 | **PR-AUC로 1차 비교 → 임계값 결정 → P · R · F1** | P · R · F1은 임계값에 따라 바뀜. 임계값과 무관한 PR-AUC로 먼저 줄 세움 |
 | 03 연결 | 없음 | **고정 검증셋 + 재학습 실행 조건 + 승인 기준 함수 제공** | 신경호님이 같은 기준으로 비교하도록 |
 
-![01 수정 흐름도](img/01-initial-training-v2.png)
+![01 수정 흐름도](../../ml/docs/img/01-initial-training-v2.png)
 
 **분할 (실측)**
 
@@ -59,19 +59,19 @@
 - 검증셋 기준 LightGBM은 사기 3,591건 중 2,514건을 잡고, 정상 85,366건 중 3,495건(4.1%)을 잘못 차단했다.
 - PyTorch MLP는 RF와 거의 같은 수준이다. 표 데이터에서는 결측을 채워야 하는 신경망이 트리 부스팅보다 불리하다는 점을 실측으로 확인했다.
 
-![모델 비교](img/01_model_comparison.png)
+![모델 비교](../../ml/docs/img/01_model_comparison.png)
 
-![PR 곡선](img/02_pr_curve.png)
+![PR 곡선](../../ml/docs/img/02_pr_curve.png)
 
 ---
 
 ## 3. 선정 모델(LightGBM) 상세
 
-![혼동행렬](img/03_confusion_matrix.png)
+![혼동행렬](../../ml/docs/img/03_confusion_matrix.png)
 
-![점수 분포](img/04_score_distribution.png)
+![점수 분포](../../ml/docs/img/04_score_distribution.png)
 
-![피처 중요도](img/05_feature_importance.png)
+![피처 중요도](../../ml/docs/img/05_feature_importance.png)
 
 - 중요도 1위는 **`uid_C14_mean`(추정 고객별 C14 평균)**이다. 고객 단위 집계 피처가 효과적이라는 1위 팀의 분석과 같은 결과다.
 - 상위권에 V308·V258(Vesta 가공), card1 빈도, 고객별 금액 평균·표준편차가 있다.
@@ -80,7 +80,7 @@
 
 ## 4. 구간별 성능과 한계 (재학습이 필요한 근거)
 
-![구간별 성능](img/06_metrics_by_split.png)
+![구간별 성능](../../ml/docs/img/06_metrics_by_split.png)
 
 | 구간 | PR-AUC | Precision | Recall | F1 |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@
 
 ## 5. 03 재학습 연결 기준 (제안, 신경호님과 합의 필요)
 
-![03 연결 기준](img/03-link-criteria.png)
+![03 연결 기준](../../ml/docs/img/03-link-criteria.png)
 
 | 항목 | 제안 값 | 코드 위치 |
 |---|---|---|
