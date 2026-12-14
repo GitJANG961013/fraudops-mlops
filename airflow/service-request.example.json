@@ -1,0 +1,9 @@
+{
+  "service_request": {
+    "request_id": "backend-review-4-001",
+    "selected_transaction_ids": [4],
+    "reason": "관리자 검토 거래 재학습 요청",
+    "as_of_time": "2026-12-14T09:00:00Z"
+  },
+  "candidate_model": "lightgbm"
+}

@@ -1,0 +1,113 @@
+# 관리자 선택 거래 재학습 — 백엔드 인수인계
+
+담당 신경호(kyeongho) · 2026-12-14
+
+## 변경 내용
+
+기존 DAG fraudops_retraining에 service_request 경로를 추가했다. transactions.transaction_id를 서비스 ID로 받고 transactions와 fraud_labels를 조인한다. 선택 거래의 제외 사유와 별개로 학습 범위 전체의 신규 확정 건수·부족 건수를 계산한다. 기준 부족 시 학습을 생략하고, 충분할 때 공용 전처리·LightGBM 학습·기존 모델과 비교·approve() 판정을 수행한다. 이 경로는 비교 결과까지 반환하며 운영 모델 교체는 백엔드 검증 후 진행한다.
+
+기존 파일 기반 실행과 임시 admin_request 경로도 유지한다. 실제 서비스 연결에는 아래 service_request를 사용한다.
+
+## 백엔드가 전달할 JSON
+
+브라우저 요청은 아래 형태로 정리됐으며, request_id와 as_of_time은 백엔드가 생성한다. 요청자 인증은 백엔드 로그인 세션에서 처리한다.
+
+```json
+{"selected_transaction_ids": [4], "reason": "관리자 검토 거래 재학습 요청"}
+```
+
+Airflow DAG Run을 만들 때 conf에 다음을 넣는다. 예시 시각은 실제 요청 기준 UTC로 바꿔야 한다.
+
+```json
+{
+  "service_request": {
+    "request_id": "backend-review-4-001",
+    "selected_transaction_ids": [4],
+    "reason": "관리자 검토 거래 재학습 요청",
+    "as_of_time": "2026-12-14T09:00:00Z"
+  },
+  "candidate_model": "lightgbm"
+}
+```
+
+service_request에는 위 4개 필드가 필요하며, 거래 ID는 양의 정수 목록이다. 중복 ID는 한 번만 계산한다. 백엔드에서 동일 키·동일 내용은 같은 request_id, 다른 내용은 409를 반환하는 정책과 연결한다. Airflow도 같은 request_id의 내용 변경을 거절하고 완료 요청을 재사용한다. 다시 평가할 때는 새 요청 ID를 사용한다.
+
+## 환경 변수
+
+DB 연결과 배포 설정은 백엔드 담당자가 주입한다. 계정은 SELECT 권한으로 제공하며 비밀번호를 Git에 넣지 않는다.
+
+| 이름 | 용도 |
+| --- | --- |
+| FRAUDOPS_DB_HOST | Airflow에서 접근할 MySQL 호스트 |
+| FRAUDOPS_DB_PORT | 포트. 생략 시 3306 |
+| FRAUDOPS_DB_NAME | DB명. 생략 시 fraudops |
+| FRAUDOPS_DB_USER / FRAUDOPS_DB_PASSWORD | 읽기 전용 계정 |
+| FRAUDOPS_RETRAIN_OUTPUT | 요청·상태·스냅샷·결과 영속 저장 경로 |
+| FRAUDOPS_ML_SOURCE | 컨테이너에서 공용 ml/을 읽을 경로 |
+| FRAUDOPS_TRAIN_START | 학습 시작 UTC 시각. 포함 |
+| FRAUDOPS_TRAIN_END | 학습 종료 UTC 시각. 제외, 선택 구간 시작 |
+| FRAUDOPS_CALIBRATION_END | 선택 종료 UTC 시각. 제외, 평가 구간 시작 |
+| FRAUDOPS_EVALUATION_END | 평가 종료 UTC 시각. 제외 |
+| FRAUDOPS_NEW_LABELS_AFTER | 마지막 운영 모델의 학습에 반영한 라벨 기준 UTC 시각. 이 시각 이후 확보된 라벨을 신규로 계산 |
+| FRAUDOPS_LABEL_SOURCES | 허용할 label_source 값의 JSON 배열. 예시는 ["실제합의한출처"]이며 운영 값을 확인해서 지정 |
+| FRAUDOPS_INPUT_SCHEMA | 공용 입력 타입을 맞추는 신뢰된 input_schema.json 경로. 실제 학습 조건 충족 시 필요 |
+| FRAUDOPS_REFERENCE_VERSION | 비교할 운영 모델의 숫자 버전. 실제 학습·비교 시 필요 |
+| FRAUDOPS_MODEL_ARTIFACTS | 해당 버전의 전처리·샘플 패키지가 있는 상위 디렉터리 |
+| MLFLOW_TRACKING_URI | 공유 Registry 주소. 실제 모델 비교에 사용 |
+| FRAUDOPS_REFERENCE_MODEL_URI | 선택 사항. 신뢰된 로컬 기준 모델 경로를 직접 사용할 때 지정 |
+
+분할 경계는 UTC 자정이고 학습 시작 < 학습 종료 < 선택 종료 < 평가 종료 ≤ as_of_time 순서다. 신규 라벨 마감은 자정이 아니어도 되며 labeled_at의 정확한 시각으로 비교한다. 서비스 거래의 학습·평가 구간은 created_at으로 나누고, 모델 입력의 상대 TransactionDT와 파생 피처는 공용 서빙 전처리 규칙을 유지한다. 범위 설정은 정길님과 합의한 운영 구간을 사용한다.
+
+## 결과 JSON과 조회
+
+아래는 형식을 설명하기 위한 예시다. 건수는 실제 DB 측정값이 아니다.
+
+```json
+{
+  "request_id": "backend-review-4-001",
+  "dag_run_ids": ["호출한 DAG Run ID"],
+  "state": "skipped",
+  "reason": "skipped_insufficient_labels",
+  "evidence_source": "mysql",
+  "counts": {"new_confirmed": 0, "new_fraud": 0, "train_rows": 0},
+  "required": {"new_confirmed": 10000, "new_fraud": 300},
+  "missing": {"new_confirmed": 10000, "new_fraud": 300},
+  "selection": {
+    "selected_count": 1,
+    "included_transaction_ids": [],
+    "excluded_transactions": [{"transaction_id": 4, "reason": "label_pending"}]
+  },
+  "status_path": "/output/service-requests/<request-id-hash>/status.json"
+}
+```
+
+실제 status_path는 FRAUDOPS_RETRAIN_OUTPUT/service-requests/<request_id SHA-256 앞 24자>/status.json이다. 위 예시의 경로 문자열은 자리표시자다. 결과 파일의 source_sha256은 이번 실행이 읽은 DB 스냅샷 해시다. 재시도는 처음 저장한 DB 스냅샷을 재사용해 요청 중간의 데이터 변경이 결과에 섞이지 않게 한다.
+
+state는 running/completed/skipped/failed다. completed는 학습 처리가 끝났다는 뜻이며, 운영 배포를 의미하지 않는다. 조건 미달이면 skipped_insufficient_labels, 건수는 충족했지만 선택 거래가 전부 제외되면 no_eligible_selected_transactions다. 성공한 학습에는 result_path와 comparison이 추가되며 comparison의 approved·reason·reference·candidate에서 승인·지표를 확인한다.
+
+제외 사유는 label_pending, invalid_label, label_after_cutoff, invalid_timestamp, untrusted_label_source, outside_data_range, invalid_or_missing_input, duplicate_source_transaction, held_out_transaction, transaction_not_found다. 필수 입력 TransactionDT·card1과 금액의 유효성, 입력에 라벨이 섞였는지도 확인한다. 선택·평가 구간 거래는 학습 포함 목록에서 제외한다.
+
+백엔드는 Airflow에서 DAG Run ID로 train_candidate 태스크 상태와 return_value XCom을 조회한다. 태스크 완료 반환에는 status_path가 있으며, 실행 중에는 요청 ID로 같은 경로의 status.json을 읽을 수 있다. 요청 접수·대기 상태는 Airflow Run 상태로 확인한다. HTTP 결과 API는 백엔드에서 이 결과와 연결한다. 여러 워커와 백엔드가 읽을 공유 영속 볼륨이 필요하다.
+
+## 실행 방법
+
+현재 코드를 dags에, 공용 ml/을 FRAUDOPS_ML_SOURCE에 배치하고 requirements-retraining.txt를 설치한다. Dockerfile.retraining의 COPY 패턴은 신규 service/admin 모듈도 포함한다. 이번 검증은 기존 이미지에 현재 코드를 마운트했으며 새 이미지 빌드는 미실행이다.
+
+PowerShell에서 환경 변수와 입력 JSON을 준비한 후 실행한다.
+
+```powershell
+$conf = Get-Content ./airflow/service-request.example.json -Raw
+airflow dags test fraudops_retraining 2026-12-14 --conf $conf
+```
+
+운영에서는 같은 conf로 fraudops_retraining DAG를 트리거한다. 백엔드가 받은 실제 DAG Run ID를 요청 ID에 연결한다. 로컬 직접 검증이 필요하면 service_request 내부 객체만 request-4.json에 저장한 뒤 다음을 실행할 수도 있다. 직접 실행은 DB 조회·동일 처리 함수를 사용하지만 Airflow DAG 실행 증빙과는 구분한다.
+
+```text
+python airflow/dags/fraudops_retraining_service.py --request-file request-4.json --output <결과경로> --run-id verify-transaction-4
+```
+
+## 거래 4번 증빙 상태
+
+기욱님은 실제 DB에 정답이 없음을 확인했다고 전달했다. 경호 환경에는 실제 DB 접속 변수가 주입되지 않아 독립적인 실제 거래 4번 조회는 아직 실행하지 못했다. 위 명령으로 실행한 status.json과 DAG Run ID가 실제 증빙이다. label_pending 제외와 전체 확정 부족 시 missing 값을 확인해 평가 폴더에 추가해야 한다.
+
+현재는 미확정 서비스 ID 4를 구성한 모의 데이터에서 검증했다. evidence_source=injected_fixture로 명시했으며 실제 DB 측정값과 구분했다. [검증 결과](../docs/evaluation/kyeongho-service-retraining.md)

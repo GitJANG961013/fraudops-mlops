@@ -1,0 +1,31 @@
+test_candidate_comparison_is_preserved_without_overriding_approval (test_fraudops_retraining_admin.AdminRequestTests.test_candidate_comparison_is_preserved_without_overriding_approval) ... ok
+test_concurrent_request_cannot_train_under_same_lock (test_fraudops_retraining_admin.AdminRequestTests.test_concurrent_request_cannot_train_under_same_lock) ... ok
+test_duplicate_request_reuses_execution_and_conflicts_are_rejected (test_fraudops_retraining_admin.AdminRequestTests.test_duplicate_request_reuses_execution_and_conflicts_are_rejected) ... ok
+test_failure_is_recorded_and_retry_can_finish (test_fraudops_retraining_admin.AdminRequestTests.test_failure_is_recorded_and_retry_can_finish) ... ok
+test_input_change_under_same_request_is_rejected (test_fraudops_retraining_admin.AdminRequestTests.test_input_change_under_same_request_is_rejected) ... ok
+test_no_eligible_selection_does_not_train (test_fraudops_retraining_admin.AdminRequestTests.test_no_eligible_selection_does_not_train) ... ok
+test_request_validation (test_fraudops_retraining_admin.AdminRequestTests.test_request_validation) ... ok
+test_selected_rows_do_not_bypass_existing_minimums (test_fraudops_retraining_admin.AdminRequestTests.test_selected_rows_do_not_bypass_existing_minimums) ... ok
+test_selection_excludes_pending_future_heldout_and_missing (test_fraudops_retraining_admin.AdminRequestTests.test_selection_excludes_pending_future_heldout_and_missing) ... ok
+test_candidate_scores_reload_and_repeat_uses_same_artifact (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_candidate_scores_reload_and_repeat_uses_same_artifact) ... /home/airflow/.local/lib/python3.12/site-packages/joblib/numpy_pickle.py:207: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+  array.shape = self.shape
+/home/airflow/.local/lib/python3.12/site-packages/joblib/numpy_pickle.py:207: DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+  array.shape = self.shape
+ok
+test_earlier_validation_window_is_rejected (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_earlier_validation_window_is_rejected) ... ok
+test_mysql_snapshot_keeps_only_trusted_labels_and_counts_join_exclusions (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_mysql_snapshot_keeps_only_trusted_labels_and_counts_join_exclusions) ... ok
+test_overlap_is_rejected (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_overlap_is_rejected) ... ok
+test_pending_zero_and_future_confirmed_excluded (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_pending_zero_and_future_confirmed_excluded) ... ok
+test_policy_bands_use_exact_raw_boundaries (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_policy_bands_use_exact_raw_boundaries) ... ok
+test_skipped_run_does_not_create_model_files (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_skipped_run_does_not_create_model_files) ... ok
+test_feature_list_rejects_label_and_management_fields (test_fraudops_retraining_team.TeamRetrainingTest.test_feature_list_rejects_label_and_management_fields) ... ok
+test_fit_only_uses_mature_training_rows_and_excludes_metadata (test_fraudops_retraining_team.TeamRetrainingTest.test_fit_only_uses_mature_training_rows_and_excludes_metadata) ... ok
+test_gold_candidate_waits_for_v1_and_then_uses_team_approval (test_fraudops_retraining_team.TeamRetrainingTest.test_gold_candidate_waits_for_v1_and_then_uses_team_approval) ... ok
+test_policy_counts_use_team_bands_and_match_scores_by_id (test_fraudops_retraining_team.TeamRetrainingTest.test_policy_counts_use_team_bands_and_match_scores_by_id) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 2.356s
+
+OK

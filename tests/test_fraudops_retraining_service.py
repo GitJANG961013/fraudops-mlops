@@ -1,0 +1,121 @@
+import json
+import os
+from pathlib import Path
+import pickle
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import pandas as pd
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'airflow'/'dags'))
+from fraudops_retraining_service import assess_rows, prepare_service_snapshot, run_service_request, validate_request
+from fraudops_retraining_team import use_ml_source
+
+
+def fixture():
+    features=json.dumps({'TransactionDT':8640000,'card1':10,'card2':20,'addr1':30,'D1':1,'TransactionAmt':10})
+    rows=[]
+    for i,created,label,source,labeled in [
+        (1,'12-01',0,'review','12-02'),(2,'12-02',1,'review','12-03'),
+        (3,'12-02',1,'review','12-09'),(4,'12-02',None,None,None),
+        (5,'12-04',0,'review','12-05'),(6,'12-02',1,'untrusted','12-03'),
+        (7,'12-02',1,'review','12-03'),(8,'11-30',1,'review','12-03'),
+        (9,'12-03',1,'review','12-03'),(10,'12-05',1,'review','12-06')]:
+        rows.append({'transaction_id':i,'created_at':f'2026-{created}T00:00:00Z','is_fraud':label,
+                     'label_source':source,'labeled_at':f'2026-{labeled}T00:00:00Z' if labeled else None,
+                     'model_features':features if i!=7 else None,'amount':'10',
+                     'source_dataset':'train','source_transaction_id':1 if i==9 else i})
+    return pd.DataFrame(rows)
+
+
+class ServiceRequestTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name)
+        self.settings={'train_start':'2026-12-01T00:00:00Z','train_end':'2026-12-04T00:00:00Z',
+                       'calibration_end':'2026-12-05T00:00:00Z','evaluation_end':'2026-12-06T00:00:00Z',
+                       'new_after':'2026-12-02T12:00:00Z','label_sources':['review']}
+        self.request={'request_id':'backend-4','selected_transaction_ids':[4],
+                      'reason':'review','as_of_time':'2026-12-08T00:00:00Z'}
+        self.env=patch.dict(os.environ,{'FRAUDOPS_ML_SOURCE':str(ROOT/'ml')})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def run_service(self, request=None, loader=None):
+        return run_service_request(request or self.request,self.root,run_id='fixture-run',
+                                   settings=self.settings,row_loader=loader or (lambda *_:fixture()))
+
+    def test_transaction_four_pending_and_full_scope_shortages(self):
+        result=self.run_service()
+        self.assertEqual(result['state'],'skipped')
+        self.assertEqual(result['reason'],'skipped_insufficient_labels')
+        self.assertEqual(result['selection']['excluded_transactions'],[{'transaction_id':4,'reason':'label_pending'}])
+        self.assertEqual(result['counts'],{'new_confirmed':1,'new_fraud':1,'train_rows':2})
+        self.assertEqual(result['missing'],{'new_confirmed':9999,'new_fraud':299})
+        self.assertEqual(result['evidence_source'],'injected_fixture')
+
+    def test_selection_does_not_restrict_global_counts_and_exclusions(self):
+        request={**self.request,'selected_transaction_ids':list(range(1,11))+[99]}
+        selection,counts,_,_=assess_rows(fixture(),request,self.settings)
+        self.assertEqual(selection['included_transaction_ids'],[1,2])
+        reasons={r['transaction_id']:r['reason'] for r in selection['excluded_transactions']}
+        self.assertEqual(reasons[3],'label_after_cutoff')
+        self.assertEqual(reasons[5],'held_out_transaction')
+        self.assertEqual(reasons[6],'untrusted_label_source')
+        self.assertEqual(reasons[7],'invalid_or_missing_input')
+        self.assertEqual(reasons[8],'outside_data_range')
+        self.assertEqual(reasons[9],'duplicate_source_transaction')
+        self.assertEqual(reasons[99],'transaction_not_found')
+        self.assertEqual(counts['new_confirmed'],1)
+
+    def test_same_request_is_reused_and_changed_request_rejected(self):
+        first=self.run_service()
+        with patch('fraudops_retraining_service.query_service_rows',side_effect=AssertionError('must not query')):
+            second=run_service_request(self.request,self.root,run_id='second',settings=self.settings)
+        self.assertEqual(second['state'],first['state'])
+        with self.assertRaisesRegex(ValueError,'different inputs'):
+            self.run_service({**self.request,'reason':'changed'})
+
+    def test_invalid_id_time_and_range_are_rejected(self):
+        for change in [{'selected_transaction_ids':[True]},{'selected_transaction_ids':['4']},
+                       {'selected_transaction_ids':[]},{'as_of_time':'2026-12-08'},
+                       {'as_of_time':'2026-12-03T00:00:00Z'}]:
+            with self.assertRaises(ValueError):
+                validate_request({**self.request,**change},self.settings)
+
+    def test_failed_query_can_be_retried(self):
+        with self.assertRaises(RuntimeError):
+            self.run_service(loader=lambda *_: (_ for _ in ()).throw(RuntimeError('fixture query failure')))
+        status=next(self.root.glob('service-requests/*/status.json'))
+        self.assertEqual(json.loads(status.read_text())['state'],'failed')
+        self.assertEqual(self.run_service()['state'],'skipped')
+
+    def test_db_timestamps_control_splits_and_newness_without_changing_feature_clock(self):
+        use_ml_source(ROOT/'ml')
+        _,counts,rows,records=assess_rows(fixture(),self.request,self.settings)
+        schema=self.root/'schema.json'
+        schema.write_text(json.dumps({c:'float64' for c in ['TransactionDT','TransactionAmt','card1','card2','addr1','D1']}))
+        with patch.dict(os.environ,{'FRAUDOPS_INPUT_SCHEMA':str(schema)}):
+            cutoff=prepare_service_snapshot(rows,records,self.settings,self.request,self.root/'gold','fixture-hash')
+        self.assertEqual(cutoff,7)
+        train=pd.read_parquet(self.root/'gold'/'train.parquet')
+        self.assertEqual(train.TransactionID.tolist(),['1','2'])
+        self.assertEqual(train.is_new.tolist(),[0,1])
+        self.assertEqual(train.day.tolist(),[0,1])
+        with (self.root/'gold'/'feature_builder.pkl').open('rb') as artifact:
+            builder=pickle.load(artifact)
+        self.assertTrue(all(str(key).endswith('_99.0') for key in builder.uid_stats.index))
+        self.assertEqual(counts['new_fraud'],1)
+
+    def test_empty_db_still_returns_shortages_and_missing_transaction(self):
+        result=self.run_service(loader=lambda *_:fixture().iloc[:0])
+        self.assertEqual(result['missing'],{'new_confirmed':10000,'new_fraud':300})
+        self.assertEqual(result['selection']['excluded_transactions'][0]['reason'],'transaction_not_found')
+
+
+if __name__=='__main__':
+    unittest.main()
