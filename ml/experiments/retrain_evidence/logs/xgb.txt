@@ -1,0 +1,3 @@
+xgboost_s42 0.56 {'below71': {'normal': 56066, 'fraud': 1152, 'fraud_amt': 244096.859375}, 'pass71_81': {'normal': 219, 'fraud': 112, 'fraud_amt': 14571.87890625}, 'block81': {'normal': 237, 'fraud': 945, 'fraud_amt': 82577.984375}} False
+xgboost_s11 0.5696 {'below71': {'normal': 56038, 'fraud': 1126, 'fraud_amt': 240137.75}, 'pass71_81': {'normal': 212, 'fraud': 103, 'fraud_amt': 16697.451171875}, 'block81': {'normal': 272, 'fraud': 980, 'fraud_amt': 84411.515625}} False
+xgboost_s101 0.5686 {'below71': {'normal': 55973, 'fraud': 1117, 'fraud_amt': 232880.671875}, 'pass71_81': {'normal': 273, 'fraud': 109, 'fraud_amt': 20067.041015625}, 'block81': {'normal': 276, 'fraud': 983, 'fraud_amt': 88298.984375}} False

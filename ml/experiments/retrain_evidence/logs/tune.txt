@@ -1,0 +1,22 @@
+xgboost {'max_depth': 6, 'min_child_weight': 1, 'colsample_bytree': 0.5} 0.5903
+xgboost {'max_depth': 8, 'min_child_weight': 1, 'colsample_bytree': 0.5} 0.6316
+xgboost {'max_depth': 10, 'min_child_weight': 1, 'colsample_bytree': 0.5} 0.6468
+xgboost {'max_depth': 12, 'min_child_weight': 1, 'colsample_bytree': 0.5} 0.6679
+xgboost {'max_depth': 8, 'min_child_weight': 10, 'colsample_bytree': 0.5} 0.6185
+xgboost {'max_depth': 12, 'min_child_weight': 10, 'colsample_bytree': 0.5} 0.6746
+xgboost {'max_depth': 8, 'min_child_weight': 1, 'colsample_bytree': 0.8} 0.6371
+xgboost {'max_depth': 12, 'min_child_weight': 1, 'colsample_bytree': 0.3} 0.6575
+lightgbm {'num_leaves': 31, 'min_child_samples': 50, 'colsample_bytree': 0.5} 0.5841
+lightgbm {'num_leaves': 63, 'min_child_samples': 50, 'colsample_bytree': 0.5} 0.629
+lightgbm {'num_leaves': 127, 'min_child_samples': 50, 'colsample_bytree': 0.5} 0.6573
+lightgbm {'num_leaves': 255, 'min_child_samples': 50, 'colsample_bytree': 0.5} 0.6814
+lightgbm {'num_leaves': 127, 'min_child_samples': 200, 'colsample_bytree': 0.5} 0.6558
+lightgbm {'num_leaves': 255, 'min_child_samples': 200, 'colsample_bytree': 0.5} 0.6863
+lightgbm {'num_leaves': 127, 'min_child_samples': 50, 'colsample_bytree': 0.8} 0.6711
+lightgbm {'num_leaves': 255, 'min_child_samples': 50, 'colsample_bytree': 0.3} 0.6765
+xgboost tuned 42 0.5983 True
+xgboost tuned 11 0.5924 True
+xgboost tuned 101 0.5936 True
+lightgbm tuned 42 0.6069 True
+lightgbm tuned 11 0.6079 True
+lightgbm tuned 101 0.607 True

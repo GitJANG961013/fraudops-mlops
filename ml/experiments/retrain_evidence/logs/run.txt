@@ -1,0 +1,22 @@
+silver (590540, 430) 11
+v1 valid AP (기대 0.6663): 0.6662632666735017
+v1 AP=0.5287 {'below71': {'normal': 56265, 'fraud': 1334, 'fraud_amt': 261764.3125}, 'pass71_81': {'normal': 87, 'fraud': 60, 'fraud_amt': 6839.33984375}, 'block81': {'normal': 170, 'fraud': 815, 'fraud_amt': 72643.03125}}
+lgbm_retrain_s42 AP=0.5906 {'below71': {'normal': 56156, 'fraud': 1129, 'fraud_amt': 241726.078125}, 'pass71_81': {'normal': 170, 'fraud': 95, 'fraud_amt': 7626.00146484375}, 'block81': {'normal': 196, 'fraud': 985, 'fraud_amt': 91894.6328125}}
+lgbm_retrain_s11 AP=0.5917 {'below71': {'normal': 56168, 'fraud': 1145, 'fraud_amt': 241539.34375}, 'pass71_81': {'normal': 160, 'fraud': 92, 'fraud_amt': 12467.9462890625}, 'block81': {'normal': 194, 'fraud': 972, 'fraud_amt': 87239.421875}}
+lgbm_retrain_s101 AP=0.5815 {'below71': {'normal': 56159, 'fraud': 1152, 'fraud_amt': 236116.71875}, 'pass71_81': {'normal': 156, 'fraud': 99, 'fraud_amt': 15234.3642578125}, 'block81': {'normal': 207, 'fraud': 958, 'fraud_amt': 89895.6328125}}
+lgbm_recent_weight_s42 AP=0.5864 {'below71': {'normal': 56179, 'fraud': 1155, 'fraud_amt': 243213.9375}, 'pass71_81': {'normal': 150, 'fraud': 92, 'fraud_amt': 9669.3955078125}, 'block81': {'normal': 193, 'fraud': 962, 'fraud_amt': 88363.375}}
+lgbm_recent_weight_s11 AP=0.5905 {'below71': {'normal': 56193, 'fraud': 1149, 'fraud_amt': 243476.21875}, 'pass71_81': {'normal': 132, 'fraud': 97, 'fraud_amt': 9312.908203125}, 'block81': {'normal': 197, 'fraud': 963, 'fraud_amt': 88457.59375}}
+lgbm_recent_weight_s101 AP=0.5908 {'below71': {'normal': 56219, 'fraud': 1169, 'fraud_amt': 243868.625}, 'pass71_81': {'normal': 130, 'fraud': 84, 'fraud_amt': 12000.69921875}, 'block81': {'normal': 173, 'fraud': 956, 'fraud_amt': 85377.375}}
+mlp_gold_s42 AP=0.5217 {'below71': {'normal': 53616, 'fraud': 813, 'fraud_amt': 153056.3125}, 'pass71_81': {'normal': 1153, 'fraud': 176, 'fraud_amt': 38674.7421875}, 'block81': {'normal': 1753, 'fraud': 1220, 'fraud_amt': 149515.671875}}
+mlp_gold_s11 AP=0.5106 {'below71': {'normal': 54005, 'fraud': 880, 'fraud_amt': 156349.65625}, 'pass71_81': {'normal': 972, 'fraud': 156, 'fraud_amt': 35101.3203125}, 'block81': {'normal': 1545, 'fraud': 1173, 'fraud_amt': 149795.71875}}
+mlp_gold_s101 AP=0.5119 {'below71': {'normal': 54219, 'fraud': 901, 'fraud_amt': 163936.59375}, 'pass71_81': {'normal': 1054, 'fraud': 189, 'fraud_amt': 40262.828125}, 'block81': {'normal': 1249, 'fraud': 1119, 'fraud_amt': 137047.28125}}
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=300).
+You might also want to scale the data as shown in:
+Please also refer to the documentation for alternative solver options:
+logistic_regression AP=0.1659 {'below71': {'normal': 52144, 'fraud': 1046, 'fraud_amt': 192354.4375}, 'pass71_81': {'normal': 1402, 'fraud': 210, 'fraud_amt': 39396.625}, 'block81': {'normal': 2976, 'fraud': 953, 'fraud_amt': 109495.640625}}
+decision_tree AP=0.3573 {'below71': {'normal': 51097, 'fraud': 888, 'fraud_amt': 155318.828125}, 'pass71_81': {'normal': 2129, 'fraud': 215, 'fraud_amt': 59458.55859375}, 'block81': {'normal': 3296, 'fraud': 1106, 'fraud_amt': 126469.328125}}
+random_forest AP=0.5093 {'below71': {'normal': 56226, 'fraud': 1399, 'fraud_amt': 280665.75}, 'pass71_81': {'normal': 160, 'fraud': 138, 'fraud_amt': 13187.47265625}, 'block81': {'normal': 136, 'fraud': 672, 'fraud_amt': 47393.5}}
+kyungho_cfg3_raw6 AP=0.2545 {'below71': {'normal': 56515, 'fraud': 2128, 'fraud_amt': 337369.875}, 'pass71_81': {'normal': 4, 'fraud': 19, 'fraud_amt': 698.1380615234375}, 'block81': {'normal': 3, 'fraud': 62, 'fraud_amt': 3178.69287109375}}
+done 1127

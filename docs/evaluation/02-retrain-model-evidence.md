@@ -28,7 +28,7 @@
 | 테스트 | 162~182 | 58,731 | 3.76% | 최종 비교 |
 
 - 원본 SHA-256 `3a5c83ab…` (Seo PC 원본과 일치), Silver 590,540행, 새 FeatureBuilder 470피처 (이름·순서 v1과 동일)
-- 가정: 161일까지 라벨 확정 (백테스트). 시드 3개(42·11·101) 평균.
+- 가정: 161일까지 라벨 확정 (백테스트). LightGBM·XGBoost·MLP 계열은 시드 3개(42·11·101) 평균, RF·DT·LR·경호③은 1회 실행. 시드별 값과 조건별 통과·미달은 [02-retrain-seed-results.md](02-retrain-seed-results.md).
 
 ## 결과
 ![AP](../../ml/docs/img/04_ap.png)
