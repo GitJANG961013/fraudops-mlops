@@ -64,3 +64,39 @@ docker load -i fraudops-retraining.tar
 [Airflow Docker 이미지 빌드 안내](https://airflow.apache.org/docs/docker-stack/build.html)
 
 [2026-12-11 검증 기록](retraining-verification.md)
+
+## 팀 Gold 준비 경로
+
+`fraudops_retraining_demo.py`에 `--team-ml-source`를 넘기면 팀의 `silver.build()`와 `FeatureBuilder`를 사용합니다. 이 옵션을 생략하면 위의 기존 6개 피처 데모를 재현합니다. 아래는 학습 생략 검증에 사용한 인자입니다. 컨테이너에 저장소의 `ml/`을 `/team/ml`로, IEEE-CIS ZIP을 `/ieee.zip`으로 각각 읽기 전용 마운트합니다.
+
+```text
+python /opt/airflow/dags/fraudops_retraining_demo.py /ieee.zip /handoff/gold-skip --team-ml-source /team/ml --days 1 2 3 4 --as-of-day 122 --previous-label-cutoff 122
+```
+
+`--days`는 학습 시작일·학습 종료일·선택 종료일·평가 종료일입니다. DAG에서는 같은 `as_of_day`로 실행합니다. 이전 라벨 마감일을 현재와 같게 두면 새로 확보한 라벨이 0건이므로 모델 학습이 생략됩니다. 팀 Gold에서는 학습 시점 정보로만 새 전처리기를 적합하고, 집계 범위·라벨 제외 건수·피처 목록을 남깁니다. 데이터와 전처리 산출물은 로컬 스냅샷에 둡니다.
+
+정책 비교 명령은 확정 라벨 스냅샷과 두 점수 파일을 거래 ID로 대조하고, 공용 `policy_metrics()`로 집계합니다. 점수 CSV에는 `TransactionID,risk_score`가 필요하며 원점수 범위는 0~1입니다.
+
+```text
+python /opt/airflow/dags/fraudops_retraining_team.py validation.csv reference_scores.csv candidate_scores.csv --as-of-day 124 --ml-source /team/ml
+```
+
+이 경로의 12월 14일 기록은 [팀 Gold와 라벨 부족 시 학습 생략 검증](evaluation/kyeongho-retraining.md)에 정리했습니다.
+
+## 합의된 LightGBM 백테스트와 승격 검토
+
+학습 1~145일, 설정 선택 146~161일, 최종 평가 162~182일을 사용합니다. 팀 실험에서 선택된 LightGBM 설정으로 학습합니다. 거래일 +120일 규칙으로 모든 테스트 라벨을 열 수 있는 302일차를 재현 마감으로 쓰고, 데모 신규 라벨 집계의 이전 마감은 v1의 마지막 학습 거래일 101일에 120일을 더한 221일차로 둡니다. 후보의 `FeatureBuilder`는 학습 구간에서 새로 적합합니다.
+
+컨테이너 내부 명령 예입니다. `ml/`은 `/team/ml`에 마운트하고 `FRAUDOPS_ML_SOURCE=/team/ml`을 설정합니다. Parquet 스냅샷은 팀 Gold 행과 평가용 Silver 행을 보존합니다.
+
+```text
+python /opt/airflow/dags/fraudops_retraining_demo.py /ieee.zip /handoff/team-gold --team-ml-source /team/ml --days 1 145 161 182 --as-of-day 302 --previous-label-cutoff 221 --format parquet
+python /opt/airflow/dags/fraudops_retraining_inputs.py score-team-v1 /handoff/team-gold --as-of-day 302 --mlflow-version 1 --artifacts-root /handoff/v1-artifacts --ml-source /team/ml
+python /opt/airflow/dags/fraudops_retraining_candidate.py /handoff/team-gold /handoff/candidate-run --as-of-day 302 --ml-source /team/ml
+```
+
+v1 점수 명령은 `MLFLOW_TRACKING_URI`의 숫자 버전과 그 버전의 서빙 패키지를 사용합니다. 정길님이 제공한 로컬 v1 번들을 쓰면 `--artifacts-root`는 `artifacts/models`를, `--model-uri`는 번들 안 MLflow 모델 디렉터리를 가리킵니다. 버전과 표본 점수를 확인한 후 동일 거래의 점수를 산출합니다. 참고 점수 CSV를 직접 받으면 `reference_scores.csv`에는 `TransactionID,risk_score`, `reference.json`에는 `kind: verified_v1_export`, 숫자 `model_version`, `as_of_day`, `validation_sha256`를 기록합니다. 팀 비교 전에 기준 점수와 후보의 거래 ID 집합 및 파일 해시가 일치해야 합니다.
+
+Airflow는 Gold 입력에서 LightGBM을 기본으로 사용합니다. `candidate_model`은 `xgboost` 또는 `pytorch_mlp`로 바꿔 실험할 수 있습니다. 공용 `should_retrain()`과 `approve()`를 사용하며, 실험용 이진 임계값의 지표는 따로 남깁니다. 기준 점수가 없으면 후보를 학습하고 `not_evaluated`를 기록합니다. 승인 미달은 `rejected_metrics`, 통과는 `serving_review_required`입니다.
+
+운영 적용은 백엔드 검증과 연결합니다. 팀 MLflow 서버와 서빙 산출물 경로가 정해진 환경에서만 DAG 설정에 `"register_challenger": true`를 주고 `FRAUDOPS_MODEL_ARTIFACTS`를 설정합니다. 승인된 후보 패키지가 `self_check()`를 통과하면 `challenger`로 등록되고, 기본 동작에서는 후보 학습·비교 결과만 남깁니다. 이미 등록한 동일 모델·스냅샷 조합은 동일 숫자 버전을 다시 사용합니다. 운영 `champion` 변경은 백엔드 검증 절차에서 진행합니다.

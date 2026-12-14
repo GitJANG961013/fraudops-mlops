@@ -166,6 +166,14 @@ def score_reference(args):
     return {**meta, 'scored_rows': len(scores)}
 
 
+def score_team_v1(args):
+    from fraudops_retraining_team import score_registered_reference, use_ml_source
+
+    use_ml_source(args.ml_source)
+    return score_registered_reference(args.snapshot, args.as_of_day, str(args.mlflow_version), args.artifacts_root,
+                                      model_uri=args.model_uri)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -185,6 +193,14 @@ def main():
     reference.add_argument('--mlflow-version', type=int)
     reference.add_argument('--threshold', type=float)
     reference.set_defaults(run=score_reference)
+    team_reference = commands.add_parser('score-team-v1')
+    team_reference.add_argument('snapshot', type=Path)
+    team_reference.add_argument('--as-of-day', type=int, required=True)
+    team_reference.add_argument('--mlflow-version', type=int, default=1)
+    team_reference.add_argument('--artifacts-root', type=Path, required=True)
+    team_reference.add_argument('--model-uri', help='Optional MLflow model directory from a trusted v1 bundle')
+    team_reference.add_argument('--ml-source', type=Path, required=True)
+    team_reference.set_defaults(run=score_team_v1)
     args = parser.parse_args()
     print(json.dumps(args.run(args), indent=2))
 

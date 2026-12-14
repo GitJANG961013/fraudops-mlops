@@ -4,14 +4,16 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
 METADATA = {'TransactionID', 'day', 'isFraud', 'label_status', 'label_available_day', 'is_new'}
+NON_MODEL_COLUMNS = METADATA | {'TransactionDT', 'split', 'uid', 'is_fraud', 'label_source', 'labeled_at'}
 LOGGER = logging.getLogger(__name__)
-REQUIRED_FILES = ('train.csv', 'validation.csv', 'feature_list.json')
-OPTIONAL_FILES = ('calibration.csv', 'reference_scores.csv', 'reference.json', 'snapshot_audit.json')
+OPTIONAL_FILES = ('reference_scores.csv', 'reference.json', 'snapshot_audit.json', 'feature_builder.pkl',
+                  'input_schema.json', 'validation_silver.parquet')
 
 
 def sha256(path):
@@ -22,7 +24,11 @@ def sha256(path):
 def load_labels(path, as_of_day, *, require_new=False):
     import pandas as pd
 
-    df = pd.read_csv(path, dtype={'TransactionID': 'string'})
+    if path.suffix == '.parquet':
+        df = pd.read_parquet(path)
+        df['TransactionID'] = df.TransactionID.astype('string')
+    else:
+        df = pd.read_csv(path, dtype={'TransactionID': 'string'})
     required = METADATA if require_new else METADATA - {'is_new'}
     missing = required - set(df.columns)
     if missing:
@@ -57,31 +63,45 @@ def load_labels(path, as_of_day, *, require_new=False):
 def load_features(path):
     names = json.loads(path.read_text(encoding='utf-8-sig'))
     if (not isinstance(names, list) or not names or not all(isinstance(n, str) and n for n in names)
-            or len(set(names)) != len(names) or METADATA.intersection(names)):
+            or len(set(names)) != len(names) or NON_MODEL_COLUMNS.intersection(names)):
         raise ValueError('feature_list.json must contain unique feature names without label or metadata columns')
     return names
 
 
-def prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud):
+def snapshot_paths(snapshot):
+    ext = 'parquet' if (snapshot / 'train.parquet').exists() else 'csv'
+    required = (f'train.{ext}', f'validation.{ext}', 'feature_list.json')
+    optional = (*OPTIONAL_FILES, f'calibration.{ext}')
+    paths = {name: snapshot / name for name in required}
+    paths.update({name: snapshot / name for name in optional if (snapshot / name).exists()})
+    return paths, ext
+
+
+def prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud, *, min_check=None):
     if type(as_of_day) is not int or as_of_day < 0 or min_new_labels < 1 or min_new_fraud < 1:
         raise ValueError('as_of_day must be a nonnegative integer and label minimums must be positive')
     snapshot = Path(snapshot)
-    paths = {name: snapshot / name for name in REQUIRED_FILES}
-    paths.update({name: snapshot / name for name in OPTIONAL_FILES if (snapshot / name).exists()})
+    paths, ext = snapshot_paths(snapshot)
     fingerprint = {name: sha256(path) for name, path in paths.items()}
-    train = load_labels(paths['train.csv'], as_of_day, require_new=True)
+    train = load_labels(paths[f'train.{ext}'], as_of_day, require_new=True)
     new = train.loc[train.is_new.eq(1)]
     counts = {'new_confirmed': len(new), 'new_fraud': int(new.isFraud.eq(1).sum()), 'train_rows': len(train)}
     summary = {'as_of_day': as_of_day, 'input_sha256': fingerprint, 'counts': counts,
                'audit': {'train': train.attrs['audit']},
                'min_new_labels': min_new_labels, 'min_new_fraud': min_new_fraud}
     if 'snapshot_audit.json' in paths:
-        summary['audit']['source'] = json.loads(paths['snapshot_audit.json'].read_text(encoding='utf-8-sig'))
-    if counts['new_confirmed'] < min_new_labels or counts['new_fraud'] < min_new_fraud:
+        source = json.loads(paths['snapshot_audit.json'].read_text(encoding='utf-8-sig'))
+        if source.get('profile') == 'team_gold' and source['as_of_day'] != as_of_day:
+            raise ValueError('The team snapshot was fitted at a different label cutoff')
+        summary['audit']['source'] = source
+    enough = (min_check(counts['new_confirmed'], counts['new_fraud']) if min_check else
+              counts['new_confirmed'] >= min_new_labels and counts['new_fraud'] >= min_new_fraud)
+    if not enough:
         return {**summary, 'status': 'skipped_insufficient_labels'}, None
 
-    validation = load_labels(paths['validation.csv'], as_of_day)
-    calibration = load_labels(paths['calibration.csv'], as_of_day) if 'calibration.csv' in paths else None
+    validation = load_labels(paths[f'validation.{ext}'], as_of_day)
+    calibration_path = paths.get(f'calibration.{ext}')
+    calibration = load_labels(calibration_path, as_of_day) if calibration_path else None
     splits = [('train', train), ('validation', validation)]
     if calibration is not None:
         splits.insert(1, ('calibration', calibration))
@@ -180,15 +200,33 @@ def fit_candidate(data, bundle):
             'threshold_source': 'calibration' if calibration is not None else 'evaluation_diagnostic'}
 
 
-def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new_fraud=300):
+def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new_fraud=300,
+                  ml_source=None, candidate_model=None):
     output = Path(output)
     snapshot = Path(snapshot)
-    summary, inputs = prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud)
+    audit_path = snapshot / 'snapshot_audit.json'
+    team_gold = (audit_path.is_file() and
+                 json.loads(audit_path.read_text(encoding='utf-8-sig')).get('profile') == 'team_gold')
+    kind = candidate_model or ('lightgbm' if team_gold else 'legacy_pytorch')
+    minimum = None
+    if team_gold and (ml_source or os.getenv('FRAUDOPS_ML_SOURCE')):
+        from fraudops_retraining_team import use_ml_source
+
+        use_ml_source(ml_source or os.environ['FRAUDOPS_ML_SOURCE'])
+        from config import RETRAIN_MIN_NEW_FRAUD, RETRAIN_MIN_NEW_LABELS
+        from training.evaluate import should_retrain
+
+        if (min_new_labels, min_new_fraud) != (10000, 300):
+            raise ValueError('Use team configuration for Gold retraining minimums')
+        min_new_labels, min_new_fraud = RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
+        minimum = should_retrain
+    summary, inputs = prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud, min_check=minimum)
+    summary['candidate_model'] = kind
     report = output / 'result.json'
     if output.exists():
         existing = json.loads(report.read_text(encoding='utf-8'))
         if any(existing.get(key) != summary[key] for key in (
-            'as_of_day', 'input_sha256', 'min_new_labels', 'min_new_fraud'
+            'as_of_day', 'input_sha256', 'min_new_labels', 'min_new_fraud', 'candidate_model'
         )):
             raise ValueError('Existing run has different inputs; use a new output path')
         return existing
@@ -197,14 +235,23 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
     with TemporaryDirectory(prefix='candidate-', dir=output.parent) as staging:
         bundle = Path(staging)
         if inputs is not None:
-            from fraudops_retraining_evaluation import compare_reference
+            if team_gold:
+                if minimum is None:
+                    raise ValueError('Team Gold training requires FRAUDOPS_ML_SOURCE or --ml-source')
+                from fraudops_retraining_team import fit_team_candidate
 
-            summary['metrics'] = fit_candidate(inputs, bundle)
-            summary['comparison'] = compare_reference(snapshot, inputs[1], summary['metrics'],
-                                                      inputs[3] is not None, as_of_day)
+                summary.update(fit_team_candidate(snapshot, inputs, bundle, as_of_day, kind))
+            else:
+                if kind != 'legacy_pytorch':
+                    raise ValueError('Select a team Gold snapshot to use a team candidate algorithm')
+                from fraudops_retraining_evaluation import compare_reference
+
+                summary['metrics'] = fit_candidate(inputs, bundle)
+                summary['comparison'] = compare_reference(snapshot, inputs[1], summary['metrics'],
+                                                          inputs[3] is not None, as_of_day)
             summary['status'] = 'candidate_ready'
-        current_files = set(REQUIRED_FILES) | {name for name in OPTIONAL_FILES if (snapshot / name).exists()}
-        if current_files != summary['input_sha256'].keys() or any(
+        current_files, _ = snapshot_paths(snapshot)
+        if current_files.keys() != summary['input_sha256'].keys() or any(
             sha256(snapshot / name) != digest for name, digest in summary['input_sha256'].items()
         ):
             raise ValueError('The input snapshot changed during the candidate run')
@@ -223,8 +270,11 @@ def main():
     parser.add_argument('snapshot', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--as-of-day', type=int, required=True)
+    parser.add_argument('--ml-source', type=Path)
+    parser.add_argument('--candidate-model', choices=('lightgbm', 'xgboost', 'pytorch_mlp'))
     args = parser.parse_args()
-    print(json.dumps(run_candidate(args.snapshot, args.output, args.as_of_day), indent=2))
+    print(json.dumps(run_candidate(args.snapshot, args.output, args.as_of_day, ml_source=args.ml_source,
+                                   candidate_model=args.candidate_model), indent=2))
 
 
 if __name__ == '__main__':

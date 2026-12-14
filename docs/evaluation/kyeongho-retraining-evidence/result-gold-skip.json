@@ -1,0 +1,74 @@
+{
+  "as_of_day": 122,
+  "input_sha256": {
+    "train.csv": "1b80290a60663ec144b27a0796db7c815dc58cb15c30b9c3b30e184d09cc7c4b",
+    "validation.csv": "51a56b2e2be35b13502b330db3cb350243a988f1e47e77dec17b4c0a37dac926",
+    "feature_list.json": "77c63ec797d3fc8c13e1b68d3cf94f4ea1155074b72188cb5482f2c6d0ee92a8",
+    "calibration.csv": "51a56b2e2be35b13502b330db3cb350243a988f1e47e77dec17b4c0a37dac926",
+    "snapshot_audit.json": "18cb3688b3cebc875f004e8f0e918096a7b75cd9f3590d7e5c050203f99749eb",
+    "feature_builder.pkl": "745e17e2901604a4936b33a46a0a281abc3d691a165d3f44fa7e76406793abe0"
+  },
+  "counts": {
+    "new_confirmed": 0,
+    "new_fraud": 0,
+    "train_rows": 8852
+  },
+  "audit": {
+    "train": {
+      "input_rows": 8852,
+      "input_day_range": [
+        1,
+        2
+      ],
+      "duplicate_transaction_ids": 0,
+      "excluded_pending": 0,
+      "excluded_after_cutoff": 0,
+      "normal": 8617,
+      "fraud": 235,
+      "used_day_range": [
+        1,
+        2
+      ]
+    },
+    "source": {
+      "profile": "team_gold",
+      "source_zip_sha256": "4cc646da09d0a9b265983ffed775b1f9ee15af5266586df610e04d6adae0b829",
+      "as_of_day": 122,
+      "previous_label_cutoff_day": 122,
+      "simulated_label_delay_days": 120,
+      "feature_count": 470,
+      "splits": {
+        "train": {
+          "days": [
+            1,
+            2
+          ],
+          "transactions": 8852,
+          "eligible": 8852,
+          "excluded_not_confirmed_at_cutoff": 0
+        },
+        "calibration": {
+          "days": [
+            3,
+            3
+          ],
+          "transactions": 3241,
+          "eligible": 0,
+          "excluded_not_confirmed_at_cutoff": 3241
+        },
+        "validation": {
+          "days": [
+            4,
+            4
+          ],
+          "transactions": 4036,
+          "eligible": 0,
+          "excluded_not_confirmed_at_cutoff": 4036
+        }
+      }
+    }
+  },
+  "min_new_labels": 10000,
+  "min_new_fraud": 300,
+  "status": "skipped_insufficient_labels"
+}

@@ -14,6 +14,16 @@ def checked_scores(values):
     return scores
 
 
+def align_scores(transaction_ids, scores):
+    """Return scores in evaluation order after checking identity and coverage."""
+    if transaction_ids.isna().any() or transaction_ids.duplicated().any():
+        raise ValueError('Evaluation transaction IDs must be present and unique')
+    indexed = scores.set_index('TransactionID', verify_integrity=True)
+    if set(indexed.index) != set(transaction_ids):
+        raise ValueError('Scores must cover exactly the same evaluation transaction IDs')
+    return checked_scores(indexed.loc[transaction_ids, 'risk_score'])
+
+
 def pick_threshold(labels, scores):
     precision, recall, thresholds = precision_recall_curve(labels, checked_scores(scores))
     best = np.argmax(np.where(recall[:-1] >= 0.70, precision[:-1], -1))
@@ -55,10 +65,8 @@ def compare_reference(snapshot, validation, candidate, independent_threshold, as
         raise ValueError('Invalid reference model kind or version')
     if kind == 'mlflow_lightgbm' and not (version.isascii() and version.isdecimal() and int(version) > 0):
         raise ValueError('MLflow reference requires a positive numeric model version')
-    scores = pd.read_csv(score_path, dtype={'TransactionID': 'string'}).set_index('TransactionID', verify_integrity=True)
-    if set(scores.index) != set(validation.TransactionID):
-        raise ValueError('Reference scores must cover exactly the same evaluation transaction IDs')
-    reference = evaluate(validation.isFraud, scores.loc[validation.TransactionID, 'risk_score'], meta['threshold'])
+    scores = pd.read_csv(score_path, dtype={'TransactionID': 'string'})
+    reference = evaluate(validation.isFraud, align_scores(validation.TransactionID, scores), meta['threshold'])
     checks = {
         'ap_gain_at_least_0_005': candidate['pr_auc'] - reference['pr_auc'] >= 0.005,
         'recall_at_least_0_70': candidate['recall'] >= 0.70,

@@ -1,0 +1,37 @@
+{
+  "profile": "team_gold",
+  "source_zip_sha256": "4cc646da09d0a9b265983ffed775b1f9ee15af5266586df610e04d6adae0b829",
+  "as_of_day": 124,
+  "previous_label_cutoff_day": 124,
+  "simulated_label_delay_days": 120,
+  "feature_count": 470,
+  "splits": {
+    "train": {
+      "days": [
+        1,
+        2
+      ],
+      "transactions": 8852,
+      "eligible": 8852,
+      "excluded_not_confirmed_at_cutoff": 0
+    },
+    "calibration": {
+      "days": [
+        3,
+        3
+      ],
+      "transactions": 3241,
+      "eligible": 3241,
+      "excluded_not_confirmed_at_cutoff": 0
+    },
+    "validation": {
+      "days": [
+        4,
+        4
+      ],
+      "transactions": 4036,
+      "eligible": 4036,
+      "excluded_not_confirmed_at_cutoff": 0
+    }
+  }
+}

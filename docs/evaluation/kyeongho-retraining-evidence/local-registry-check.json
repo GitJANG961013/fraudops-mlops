@@ -1,0 +1,13 @@
+{
+  "test": "local_synthetic_only",
+  "v1_scored": 40,
+  "approval": "serving_review_required",
+  "challenger": "2",
+  "champion": "1",
+  "same_version_on_retry": true,
+  "self_check": {
+    "model_version": "2",
+    "n_samples": 5,
+    "max_abs_diff": 0.0
+  }
+}

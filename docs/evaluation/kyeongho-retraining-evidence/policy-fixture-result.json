@@ -1,0 +1,96 @@
+
+{
+  "evaluation_rows": 4,
+  "reference": {
+    "metrics": {
+      "policy_version": "backend-draft-2026-12-11",
+      "pr_auc": 0.5833333333333333,
+      "at_block": {
+        "rate": 0.25,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "at_step_up": {
+        "rate": 0.5,
+        "precision": 0.5,
+        "recall": 0.5
+      },
+      "bands": {
+        "normal": {
+          "n": 1,
+          "share": 0.25,
+          "fraud_rate": 0.0,
+          "fraud_captured": 0.0
+        },
+        "risk_signal": {
+          "n": 1,
+          "share": 0.25,
+          "fraud_rate": 1.0,
+          "fraud_captured": 0.5
+        },
+        "step_up_auth": {
+          "n": 1,
+          "share": 0.25,
+          "fraud_rate": 1.0,
+          "fraud_captured": 0.5
+        },
+        "block": {
+          "n": 1,
+          "share": 0.25,
+          "fraud_rate": 0.0,
+          "fraud_captured": 0.0
+        }
+      }
+    },
+    "fraud_below_71": 1,
+    "normal_blocked": 1,
+    "pass_requests": 1
+  },
+  "candidate": {
+    "metrics": {
+      "policy_version": "backend-draft-2026-12-11",
+      "pr_auc": 0.8333333333333333,
+      "at_block": {
+        "rate": 0.25,
+        "precision": 1.0,
+        "recall": 0.5
+      },
+      "at_step_up": {
+        "rate": 0.75,
+        "precision": 0.6666666666666666,
+        "recall": 1.0
+      },
+      "bands": {
+        "normal": {
+          "n": 0,
+          "share": 0.0,
+          "fraud_rate": 0.0,
+          "fraud_captured": 0.0
+        },
+        "risk_signal": {
+          "n": 1,
+          "share": 0.25,
+          "fraud_rate": 0.0,
+          "fraud_captured": 0.0
+        },
+        "step_up_auth": {
+          "n": 2,
+          "share": 0.5,
+          "fraud_rate": 0.5,
+          "fraud_captured": 0.5
+        },
+        "block": {
+          "n": 1,
+          "share": 0.25,
+          "fraud_rate": 1.0,
+          "fraud_captured": 0.5
+        }
+      }
+    },
+    "fraud_below_71": 0,
+    "normal_blocked": 0,
+    "pass_requests": 2
+  },
+  "as_of_day": 124,
+  "validation_sha256": "2de9838242026fcff9a14e133e39b8e1365b856b4b68ac58ab306a50268345da"
+}
