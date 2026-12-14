@@ -1,0 +1,22 @@
+flowchart LR
+  U[결제 화면<br/>React · 백선영] --> API[FastAPI 예측 API<br/>장기욱]
+  API -->|원점수 0~1| POL{백엔드 정책<br/>81+ 차단 · 71~81 본인확인 · 71 미만 통과}
+  API <-->|모델 로드<br/>@champion| REG[(MLflow Registry<br/>v1 · v2 후보)]
+  API --> DB[(MySQL<br/>transactions · predictions<br/>decisions · fraud_labels)]
+  subgraph ML["ml/ 공용 부품 · 서정길"]
+    direction TB
+    BR[Bronze] --> SI[Silver] --> GO[Gold<br/>FeatureBuilder 470피처]
+    EV[approve · policy_metrics]
+  end
+  subgraph AF["Airflow 재학습 DAG · 신경호"]
+    direction TB
+    TRG[트리거<br/>확정 라벨 1만·사기 300<br/>또는 드리프트] --> SNAP[스냅샷<br/>확정 라벨만] --> TRN[후보 학습] --> CMP[v1과 같은 거래로 비교] --> DEC{approve 통과?}
+  end
+  DB --> TRG
+  SNAP -. import .-> SI
+  TRN -. import .-> GO
+  CMP -. import .-> EV
+  DEC -->|통과| REG
+  DEC -->|미달| KEEP[v1 유지 + 사유 기록]
+  DEC --> SL[Slack/Email 알림]
+  DB --> DR[Evidently 드리프트] --> TRG

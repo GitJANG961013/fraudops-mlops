@@ -1,0 +1,14 @@
+flowchart TD
+  A[새 확정 라벨 누적] --> B{신규 확정 1만건<br/>+ 사기 300건?}
+  B -- 아니오 --> S[건너뜀 기록]
+  B -- 예 --> C[Silver: 확정 라벨만<br/>관리용 칸 제거]
+  C --> D[시간순 분할<br/>학습 · 임계값 · 테스트]
+  D --> E[FeatureBuilder 학습 구간에서만 fit<br/>→ Gold 470피처]
+  E --> F1[후보1 LightGBM 재학습]
+  E --> F2[후보2 LightGBM + 최근 가중치]
+  E --> F3[후보3 PyTorch MLP]
+  D --> V[v1 점수<br/>v1 feature_builder로]
+  F1 & F2 & F3 & V --> G[같은 테스트 거래에서<br/>policy_metrics + approve]
+  G --> H{통과 후보 있음?}
+  H -- 예 --> I[가장 좋은 후보 → Registry 등록<br/>challenger → 검증 후 champion]
+  H -- 아니오 --> J[v1 유지 + 미달 사유 기록]

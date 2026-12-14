@@ -1,0 +1,1908 @@
+{
+ "splits": {
+  "train": [
+   1,
+   145
+  ],
+  "es_threshold": [
+   146,
+   161
+  ],
+  "test": [
+   162,
+   182
+  ]
+ },
+ "assumption": "백테스트: 161일까지 라벨 확정 가정",
+ "counts": {
+  "train": {
+   "rows": 484847,
+   "fraud": 17052,
+   "fraud_rate": 0.03516985770768923
+  },
+  "es_threshold": {
+   "rows": 46962,
+   "fraud": 1402,
+   "fraud_rate": 0.02985392444955496
+  },
+  "test": {
+   "rows": 58731,
+   "fraud": 2209,
+   "fraud_rate": 0.03761216393386797
+  },
+  "v1_train_1_101": {
+   "rows": 356216,
+   "fraud": 12039,
+   "fraud_rate": 0.03379690974015766
+  },
+  "total": 590540
+ },
+ "v1_sanity_valid_ap": 0.6662632666735017,
+ "v1_by_period": {
+  "valid_102_130": {
+   "policy_version": "backend-draft-2026-12-11",
+   "pr_auc": 0.6662632666735017,
+   "at_block": {
+    "rate": 0.021077599289544387,
+    "precision": 0.8976,
+    "recall": 0.46867167919799496
+   },
+   "at_step_up": {
+    "rate": 0.024135256359814294,
+    "precision": 0.8598043782021425,
+    "recall": 0.5140629351155667
+   },
+   "bands": {
+    "normal": {
+     "n": 86194,
+     "share": 0.9689400496869274,
+     "fraud_rate": 0.017681045084344617,
+     "fraud_captured": 0.4243943191311612
+    },
+    "risk_signal": {
+     "n": 616,
+     "share": 0.006924693953258316,
+     "fraud_rate": 0.3587662337662338,
+     "fraud_captured": 0.061542745753272066
+    },
+    "step_up_auth": {
+     "n": 272,
+     "share": 0.003057657070269906,
+     "fraud_rate": 0.5992647058823529,
+     "fraud_captured": 0.045391255917571705
+    },
+    "block": {
+     "n": 1875,
+     "share": 0.021077599289544387,
+     "fraud_rate": 0.8976,
+     "fraud_captured": 0.46867167919799496
+    }
+   }
+  },
+  "sim_131_161": {
+   "policy_version": "backend-draft-2026-12-11",
+   "pr_auc": 0.5248183104634592,
+   "at_block": {
+    "rate": 0.013966480446927373,
+    "precision": 0.8181818181818182,
+    "recall": 0.35056657223796034
+   },
+   "at_step_up": {
+    "rate": 0.016898287086199733,
+    "precision": 0.7691256830601093,
+    "recall": 0.39872521246458925
+   },
+   "bands": {
+    "normal": {
+     "n": 84598,
+     "share": 0.9764762916108777,
+     "fraud_rate": 0.017849121728646066,
+     "fraud_captured": 0.5347025495750708
+    },
+    "risk_signal": {
+     "n": 574,
+     "share": 0.006625421302922573,
+     "fraud_rate": 0.32752613240418116,
+     "fraud_captured": 0.06657223796033994
+    },
+    "step_up_auth": {
+     "n": 254,
+     "share": 0.002931806639272358,
+     "fraud_rate": 0.5354330708661418,
+     "fraud_captured": 0.04815864022662889
+    },
+    "block": {
+     "n": 1210,
+     "share": 0.013966480446927373,
+     "fraud_rate": 0.8181818181818182,
+     "fraud_captured": 0.35056657223796034
+    }
+   }
+  },
+  "test_162_182": {
+   "policy_version": "backend-draft-2026-12-11",
+   "pr_auc": 0.5287495872671786,
+   "at_block": {
+    "rate": 0.016771381382915326,
+    "precision": 0.8274111675126904,
+    "recall": 0.3689452240832956
+   },
+   "at_step_up": {
+    "rate": 0.019274318503005226,
+    "precision": 0.7729681978798587,
+    "recall": 0.3961068356722499
+   },
+   "bands": {
+    "normal": {
+     "n": 57200,
+     "share": 0.9739319950281793,
+     "fraud_rate": 0.02097902097902098,
+     "fraud_captured": 0.5432322317790855
+    },
+    "risk_signal": {
+     "n": 399,
+     "share": 0.006793686468815447,
+     "fraud_rate": 0.3358395989974937,
+     "fraud_captured": 0.06066093254866455
+    },
+    "step_up_auth": {
+     "n": 147,
+     "share": 0.0025029371200899013,
+     "fraud_rate": 0.40816326530612246,
+     "fraud_captured": 0.027161611588954276
+    },
+    "block": {
+     "n": 985,
+     "share": 0.016771381382915326,
+     "fraud_rate": 0.8274111675126904,
+     "fraud_captured": 0.3689452240832956
+    }
+   }
+  }
+ },
+ "n_features_new_builder": 470,
+ "same_feature_names_as_v1": true,
+ "recency_weight": {
+  "half_life_days": 60,
+  "min_weight": 0.18946457081379978,
+  "rule": "w = 0.5 ** ((145 - day) / 60)"
+ },
+ "results": {
+  "v1": {
+   "model": "v1",
+   "ap": 0.5287495872671786,
+   "roc_auc": 0.8839592523606469,
+   "policy": {
+    "policy_version": "backend-draft-2026-12-11",
+    "pr_auc": 0.5287495872671786,
+    "at_block": {
+     "rate": 0.016771381382915326,
+     "precision": 0.8274111675126904,
+     "recall": 0.3689452240832956
+    },
+    "at_step_up": {
+     "rate": 0.019274318503005226,
+     "precision": 0.7729681978798587,
+     "recall": 0.3961068356722499
+    },
+    "bands": {
+     "normal": {
+      "n": 57200,
+      "share": 0.9739319950281793,
+      "fraud_rate": 0.02097902097902098,
+      "fraud_captured": 0.5432322317790855
+     },
+     "risk_signal": {
+      "n": 399,
+      "share": 0.006793686468815447,
+      "fraud_rate": 0.3358395989974937,
+      "fraud_captured": 0.06066093254866455
+     },
+     "step_up_auth": {
+      "n": 147,
+      "share": 0.0025029371200899013,
+      "fraud_rate": 0.40816326530612246,
+      "fraud_captured": 0.027161611588954276
+     },
+     "block": {
+      "n": 985,
+      "share": 0.016771381382915326,
+      "fraud_rate": 0.8274111675126904,
+      "fraud_captured": 0.3689452240832956
+     }
+    }
+   },
+   "bands": {
+    "below71": {
+     "normal": 56265,
+     "fraud": 1334,
+     "fraud_amt": 261764.3125
+    },
+    "pass71_81": {
+     "normal": 87,
+     "fraud": 60,
+     "fraud_amt": 6839.33984375
+    },
+    "block81": {
+     "normal": 170,
+     "fraud": 815,
+     "fraud_amt": 72643.03125
+    }
+   }
+  },
+  "lgbm_retrain": [
+   {
+    "model": "lgbm_retrain_s42",
+    "ap": 0.5906006779746582,
+    "roc_auc": 0.909395715732557,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5906006779746582,
+     "at_block": {
+      "rate": 0.02010863087636853,
+      "precision": 0.834038950042337,
+      "recall": 0.44590312358533274
+     },
+     "at_step_up": {
+      "rate": 0.024620728405782295,
+      "precision": 0.7468879668049793,
+      "recall": 0.48890900860117703
+     },
+     "bands": {
+      "normal": {
+       "n": 56513,
+       "share": 0.9622345950179633,
+       "fraud_rate": 0.01735883778953515,
+       "fraud_captured": 0.44409234947940246
+      },
+      "risk_signal": {
+       "n": 772,
+       "share": 0.013144676576254448,
+       "fraud_rate": 0.19170984455958548,
+       "fraud_captured": 0.06699864191942055
+      },
+      "step_up_auth": {
+       "n": 265,
+       "share": 0.004512097529413768,
+       "fraud_rate": 0.3584905660377358,
+       "fraud_captured": 0.04300588501584427
+      },
+      "block": {
+       "n": 1181,
+       "share": 0.02010863087636853,
+       "fraud_rate": 0.834038950042337,
+       "fraud_captured": 0.44590312358533274
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56156,
+      "fraud": 1129,
+      "fraud_amt": 241726.078125
+     },
+     "pass71_81": {
+      "normal": 170,
+      "fraud": 95,
+      "fraud_amt": 7626.00146484375
+     },
+     "block81": {
+      "normal": 196,
+      "fraud": 985,
+      "fraud_amt": 91894.6328125
+     }
+    },
+    "seed": 42,
+    "fit_seconds": 143.8,
+    "es_ap": 0.6572608412131546,
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0619) / OK 81점+ Recall 유지 (실제 +0.0770) / OK 71점+ Recall 유지 (실제 +0.0928) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0066) / OK 81점+ 비율 변화 <= 30% (실제 19.9%)"
+   },
+   {
+    "model": "lgbm_retrain_s11",
+    "ap": 0.5916930003039637,
+    "roc_auc": 0.9081845551143595,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5916930003039637,
+     "at_block": {
+      "rate": 0.01985322912942058,
+      "precision": 0.8336192109777015,
+      "recall": 0.4400181077410593
+     },
+     "at_step_up": {
+      "rate": 0.024143978478146123,
+      "precision": 0.7503526093088858,
+      "recall": 0.48166591217745586
+     },
+     "bands": {
+      "normal": {
+       "n": 56540,
+       "share": 0.9626943181624695,
+       "fraud_rate": 0.017421294658648744,
+       "fraud_captured": 0.44590312358533274
+      },
+      "risk_signal": {
+       "n": 773,
+       "share": 0.01316170335938431,
+       "fraud_rate": 0.2069857697283312,
+       "fraud_captured": 0.0724309642372114
+      },
+      "step_up_auth": {
+       "n": 252,
+       "share": 0.004290749348725545,
+       "fraud_rate": 0.36507936507936506,
+       "fraud_captured": 0.04164780443639656
+      },
+      "block": {
+       "n": 1166,
+       "share": 0.01985322912942058,
+       "fraud_rate": 0.8336192109777015,
+       "fraud_captured": 0.4400181077410593
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56168,
+      "fraud": 1145,
+      "fraud_amt": 241539.34375
+     },
+     "pass71_81": {
+      "normal": 160,
+      "fraud": 92,
+      "fraud_amt": 12467.9462890625
+     },
+     "block81": {
+      "normal": 194,
+      "fraud": 972,
+      "fraud_amt": 87239.421875
+     }
+    },
+    "seed": 11,
+    "fit_seconds": 135.9,
+    "es_ap": 0.6561439982320532,
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0629) / OK 81점+ Recall 유지 (실제 +0.0711) / OK 71점+ Recall 유지 (실제 +0.0856) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0062) / OK 81점+ 비율 변화 <= 30% (실제 18.4%)"
+   },
+   {
+    "model": "lgbm_retrain_s101",
+    "ap": 0.5815132601324183,
+    "roc_auc": 0.9049515390786994,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5815132601324183,
+     "at_block": {
+      "rate": 0.019836202346290716,
+      "precision": 0.8223175965665236,
+      "recall": 0.4336803983703033
+     },
+     "at_step_up": {
+      "rate": 0.02417803204440585,
+      "precision": 0.7443661971830986,
+      "recall": 0.4784970574920779
+     },
+     "bands": {
+      "normal": {
+       "n": 56431,
+       "share": 0.9608383988013145,
+       "fraud_rate": 0.017153692119579664,
+       "fraud_captured": 0.43820733363512904
+      },
+      "risk_signal": {
+       "n": 880,
+       "share": 0.014983569154279681,
+       "fraud_rate": 0.20909090909090908,
+       "fraud_captured": 0.08329560887279312
+      },
+      "step_up_auth": {
+       "n": 255,
+       "share": 0.004341829698115135,
+       "fraud_rate": 0.38823529411764707,
+       "fraud_captured": 0.04481665912177456
+      },
+      "block": {
+       "n": 1165,
+       "share": 0.019836202346290716,
+       "fraud_rate": 0.8223175965665236,
+       "fraud_captured": 0.4336803983703033
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56159,
+      "fraud": 1152,
+      "fraud_amt": 236116.71875
+     },
+     "pass71_81": {
+      "normal": 156,
+      "fraud": 99,
+      "fraud_amt": 15234.3642578125
+     },
+     "block81": {
+      "normal": 207,
+      "fraud": 958,
+      "fraud_amt": 89895.6328125
+     }
+    },
+    "seed": 101,
+    "fit_seconds": 137.4,
+    "es_ap": 0.6548756001318153,
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0528) / OK 81점+ Recall 유지 (실제 +0.0647) / OK 71점+ Recall 유지 (실제 +0.0824) / OK 81점+ Precision 하락 <= 0.02 (실제 +0.0051) / OK 81점+ 비율 변화 <= 30% (실제 18.3%)"
+   }
+  ],
+  "lgbm_recent_weight": [
+   {
+    "model": "lgbm_recent_weight_s42",
+    "ap": 0.5864114533043229,
+    "roc_auc": 0.9105213225442738,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5864114533043229,
+     "at_block": {
+      "rate": 0.019665934514992083,
+      "precision": 0.8329004329004329,
+      "recall": 0.4354911724762336
+     },
+     "at_step_up": {
+      "rate": 0.023786416032418996,
+      "precision": 0.7544738725841088,
+      "recall": 0.47713897691263013
+     },
+     "bands": {
+      "normal": {
+       "n": 56588,
+       "share": 0.963511603752703,
+       "fraud_rate": 0.01751254682971655,
+       "fraud_captured": 0.44861928474422813
+      },
+      "risk_signal": {
+       "n": 746,
+       "share": 0.012701980214878002,
+       "fraud_rate": 0.21983914209115282,
+       "fraud_captured": 0.0742417383431417
+      },
+      "step_up_auth": {
+       "n": 242,
+       "share": 0.004120481517426913,
+       "fraud_rate": 0.38016528925619836,
+       "fraud_captured": 0.04164780443639656
+      },
+      "block": {
+       "n": 1155,
+       "share": 0.019665934514992083,
+       "fraud_rate": 0.8329004329004329,
+       "fraud_captured": 0.4354911724762336
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56179,
+      "fraud": 1155,
+      "fraud_amt": 243213.9375
+     },
+     "pass71_81": {
+      "normal": 150,
+      "fraud": 92,
+      "fraud_amt": 9669.3955078125
+     },
+     "block81": {
+      "normal": 193,
+      "fraud": 962,
+      "fraud_amt": 88363.375
+     }
+    },
+    "seed": 42,
+    "fit_seconds": 131.5,
+    "es_ap": 0.6776703288416722,
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0577) / OK 81점+ Recall 유지 (실제 +0.0665) / OK 71점+ Recall 유지 (실제 +0.0810) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0055) / OK 81점+ 비율 변화 <= 30% (실제 17.3%)"
+   },
+   {
+    "model": "lgbm_recent_weight_s11",
+    "ap": 0.5905451340505603,
+    "roc_auc": 0.9129893119892951,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5905451340505603,
+     "at_block": {
+      "rate": 0.019751068430641398,
+      "precision": 0.8301724137931035,
+      "recall": 0.4359438660027162
+     },
+     "at_step_up": {
+      "rate": 0.02365020176738009,
+      "precision": 0.7631389488840893,
+      "recall": 0.4798551380715256
+     },
+     "bands": {
+      "normal": {
+       "n": 56679,
+       "share": 0.9650610410175205,
+       "fraud_rate": 0.017854937454789253,
+       "fraud_captured": 0.45812584880036217
+      },
+      "risk_signal": {
+       "n": 663,
+       "share": 0.011288757215099351,
+       "fraud_rate": 0.2066365007541478,
+       "fraud_captured": 0.06201901312811227
+      },
+      "step_up_auth": {
+       "n": 229,
+       "share": 0.00389913333673869,
+       "fraud_rate": 0.42358078602620086,
+       "fraud_captured": 0.04391127206880942
+      },
+      "block": {
+       "n": 1160,
+       "share": 0.019751068430641398,
+       "fraud_rate": 0.8301724137931035,
+       "fraud_captured": 0.4359438660027162
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56193,
+      "fraud": 1149,
+      "fraud_amt": 243476.21875
+     },
+     "pass71_81": {
+      "normal": 132,
+      "fraud": 97,
+      "fraud_amt": 9312.908203125
+     },
+     "block81": {
+      "normal": 197,
+      "fraud": 963,
+      "fraud_amt": 88457.59375
+     }
+    },
+    "seed": 11,
+    "fit_seconds": 127.8,
+    "es_ap": 0.6729495257744139,
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0618) / OK 81점+ Recall 유지 (실제 +0.0670) / OK 71점+ Recall 유지 (실제 +0.0837) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0028) / OK 81점+ 비율 변화 <= 30% (실제 17.8%)"
+   },
+   {
+    "model": "lgbm_recent_weight_s101",
+    "ap": 0.5908394926946339,
+    "roc_auc": 0.9114629189923988,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5908394926946339,
+     "at_block": {
+      "rate": 0.019223238153615638,
+      "precision": 0.8467670504871567,
+      "recall": 0.43277501131733814
+     },
+     "at_step_up": {
+      "rate": 0.02286696974340638,
+      "precision": 0.774385703648548,
+      "recall": 0.4708012675418741
+     },
+     "bands": {
+      "normal": {
+       "n": 56737,
+       "share": 0.9660485944390527,
+       "fraud_rate": 0.01788956060419127,
+       "fraud_captured": 0.45948392937980986
+      },
+      "risk_signal": {
+       "n": 651,
+       "share": 0.011084435817540992,
+       "fraud_rate": 0.23655913978494625,
+       "fraud_captured": 0.06971480307831598
+      },
+      "step_up_auth": {
+       "n": 214,
+       "share": 0.003643731589790741,
+       "fraud_rate": 0.3925233644859813,
+       "fraud_captured": 0.03802625622453599
+      },
+      "block": {
+       "n": 1129,
+       "share": 0.019223238153615638,
+       "fraud_rate": 0.8467670504871567,
+       "fraud_captured": 0.43277501131733814
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56219,
+      "fraud": 1169,
+      "fraud_amt": 243868.625
+     },
+     "pass71_81": {
+      "normal": 130,
+      "fraud": 84,
+      "fraud_amt": 12000.69921875
+     },
+     "block81": {
+      "normal": 173,
+      "fraud": 956,
+      "fraud_amt": 85377.375
+     }
+    },
+    "seed": 101,
+    "fit_seconds": 129.2,
+    "es_ap": 0.6689059859526615,
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0621) / OK 81점+ Recall 유지 (실제 +0.0638) / OK 71점+ Recall 유지 (실제 +0.0747) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0194) / OK 81점+ 비율 변화 <= 30% (실제 14.6%)"
+   }
+  ],
+  "mlp_gold": [
+   {
+    "model": "mlp_gold_s42",
+    "ap": 0.5217415735093345,
+    "roc_auc": 0.8936648199207706,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5217415735093345,
+     "at_block": {
+      "rate": 0.05062062624508352,
+      "precision": 0.41035990581903803,
+      "recall": 0.552286102308737
+     },
+     "at_step_up": {
+      "rate": 0.07324922102467181,
+      "precision": 0.32450023245002324,
+      "recall": 0.6319601629696695
+     },
+     "bands": {
+      "normal": {
+       "n": 50836,
+       "share": 0.8655735471897295,
+       "fraud_rate": 0.011684632937288535,
+       "fraud_captured": 0.2688999547306474
+      },
+      "risk_signal": {
+       "n": 3593,
+       "share": 0.061177231785598744,
+       "fraud_rate": 0.06095185082104091,
+       "fraud_captured": 0.09913988229968311
+      },
+      "step_up_auth": {
+       "n": 1329,
+       "share": 0.02262859477958829,
+       "fraud_rate": 0.13243039879608728,
+       "fraud_captured": 0.07967406066093255
+      },
+      "block": {
+       "n": 2973,
+       "share": 0.05062062624508352,
+       "fraud_rate": 0.41035990581903803,
+       "fraud_captured": 0.552286102308737
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 53616,
+      "fraud": 813,
+      "fraud_amt": 153056.3125
+     },
+     "pass71_81": {
+      "normal": 1153,
+      "fraud": 176,
+      "fraud_amt": 38674.7421875
+     },
+     "block81": {
+      "normal": 1753,
+      "fraud": 1220,
+      "fraud_amt": 149515.671875
+     }
+    },
+    "seed": 42,
+    "fit_seconds": 35.1,
+    "es_ap": 0.4904412038584882,
+    "approve": false,
+    "approve_reason": "NG PR-AUC +0.005 이상 (실제 -0.0070) / OK 81점+ Recall 유지 (실제 +0.1833) / OK 71점+ Recall 유지 (실제 +0.2359) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.4171) / NG 81점+ 비율 변화 <= 30% (실제 201.8%)"
+   },
+   {
+    "model": "mlp_gold_s11",
+    "ap": 0.5105962744613233,
+    "roc_auc": 0.8882233070962454,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5105962744613233,
+     "at_block": {
+      "rate": 0.046278796546968384,
+      "precision": 0.4315673289183223,
+      "recall": 0.5310095065640561
+     },
+     "at_step_up": {
+      "rate": 0.06548500791745415,
+      "precision": 0.3455538221528861,
+      "recall": 0.6016296966953373
+     },
+     "bands": {
+      "normal": {
+       "n": 51493,
+       "share": 0.8767601437060496,
+       "fraud_rate": 0.012487134173576992,
+       "fraud_captured": 0.29108193752829337
+      },
+      "risk_signal": {
+       "n": 3392,
+       "share": 0.05775484837649623,
+       "fraud_rate": 0.06987028301886793,
+       "fraud_captured": 0.1072883657763694
+      },
+      "step_up_auth": {
+       "n": 1128,
+       "share": 0.019206211370485775,
+       "fraud_rate": 0.13829787234042554,
+       "fraud_captured": 0.07062019013128112
+      },
+      "block": {
+       "n": 2718,
+       "share": 0.046278796546968384,
+       "fraud_rate": 0.4315673289183223,
+       "fraud_captured": 0.5310095065640561
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 54005,
+      "fraud": 880,
+      "fraud_amt": 156349.65625
+     },
+     "pass71_81": {
+      "normal": 972,
+      "fraud": 156,
+      "fraud_amt": 35101.3203125
+     },
+     "block81": {
+      "normal": 1545,
+      "fraud": 1173,
+      "fraud_amt": 149795.71875
+     }
+    },
+    "seed": 11,
+    "fit_seconds": 30.7,
+    "es_ap": 0.46209647546910715,
+    "approve": false,
+    "approve_reason": "NG PR-AUC +0.005 이상 (실제 -0.0182) / OK 81점+ Recall 유지 (실제 +0.1621) / OK 71점+ Recall 유지 (실제 +0.2055) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.3958) / NG 81점+ 비율 변화 <= 30% (실제 175.9%)"
+   },
+   {
+    "model": "mlp_gold_s101",
+    "ap": 0.5119467871959985,
+    "roc_auc": 0.8844956976334658,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5119467871959985,
+     "at_block": {
+      "rate": 0.040319422451516235,
+      "precision": 0.47255067567567566,
+      "recall": 0.5065640561339972
+     },
+     "at_step_up": {
+      "rate": 0.06148371388193628,
+      "precision": 0.3622265300470784,
+      "recall": 0.5921231326392032
+     },
+     "bands": {
+      "normal": {
+       "n": 51389,
+       "share": 0.8749893582605438,
+       "fraud_rate": 0.012298351787347487,
+       "fraud_captured": 0.28610230873698506
+      },
+      "risk_signal": {
+       "n": 3731,
+       "share": 0.06352692785751989,
+       "fraud_rate": 0.07209863307424283,
+       "fraud_captured": 0.12177455862381167
+      },
+      "step_up_auth": {
+       "n": 1243,
+       "share": 0.021164291430420052,
+       "fraud_rate": 0.15205148833467416,
+       "fraud_captured": 0.08555907650520597
+      },
+      "block": {
+       "n": 2368,
+       "share": 0.040319422451516235,
+       "fraud_rate": 0.47255067567567566,
+       "fraud_captured": 0.5065640561339972
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 54219,
+      "fraud": 901,
+      "fraud_amt": 163936.59375
+     },
+     "pass71_81": {
+      "normal": 1054,
+      "fraud": 189,
+      "fraud_amt": 40262.828125
+     },
+     "block81": {
+      "normal": 1249,
+      "fraud": 1119,
+      "fraud_amt": 137047.28125
+     }
+    },
+    "seed": 101,
+    "fit_seconds": 30.7,
+    "es_ap": 0.4708520251868795,
+    "approve": false,
+    "approve_reason": "NG PR-AUC +0.005 이상 (실제 -0.0168) / OK 81점+ Recall 유지 (실제 +0.1376) / OK 71점+ Recall 유지 (실제 +0.1960) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.3549) / NG 81점+ 비율 변화 <= 30% (실제 140.4%)"
+   }
+  ],
+  "logistic_regression": {
+   "model": "logistic_regression",
+   "ap": 0.1658693853484862,
+   "roc_auc": 0.8355849380705613,
+   "policy": {
+    "policy_version": "backend-draft-2026-12-11",
+    "pr_auc": 0.1658693853484862,
+    "at_block": {
+     "rate": 0.0668982309172328,
+     "precision": 0.24255535759735303,
+     "recall": 0.43141693073789045
+    },
+    "at_step_up": {
+     "rate": 0.0943454053225724,
+     "precision": 0.20988991156830897,
+     "recall": 0.5264825712992304
+    },
+    "bands": {
+     "normal": {
+      "n": 47514,
+      "share": 0.8090105736323236,
+      "fraud_rate": 0.013869596329502883,
+      "fraud_captured": 0.2983250339520145
+     },
+     "risk_signal": {
+      "n": 5676,
+      "share": 0.09664402104510394,
+      "fraud_rate": 0.06818181818181818,
+      "fraud_captured": 0.1751923947487551
+     },
+     "step_up_auth": {
+      "n": 1612,
+      "share": 0.0274471744053396,
+      "fraud_rate": 0.13027295285359802,
+      "fraud_captured": 0.09506564056133997
+     },
+     "block": {
+      "n": 3929,
+      "share": 0.0668982309172328,
+      "fraud_rate": 0.24255535759735303,
+      "fraud_captured": 0.43141693073789045
+     }
+    }
+   },
+   "bands": {
+    "below71": {
+     "normal": 52144,
+     "fraud": 1046,
+     "fraud_amt": 192354.4375
+    },
+    "pass71_81": {
+     "normal": 1402,
+     "fraud": 210,
+     "fraud_amt": 39396.625
+    },
+    "block81": {
+     "normal": 2976,
+     "fraud": 953,
+     "fraud_amt": 109495.640625
+    }
+   },
+   "fit_seconds": 79.2,
+   "es_ap": 0.33592887387832554,
+   "approve": false,
+   "approve_reason": "NG PR-AUC +0.005 이상 (실제 -0.3629) / OK 81점+ Recall 유지 (실제 +0.0625) / OK 71점+ Recall 유지 (실제 +0.1304) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.5849) / NG 81점+ 비율 변화 <= 30% (실제 298.9%)"
+  },
+  "decision_tree": {
+   "model": "decision_tree",
+   "ap": 0.3573244253105376,
+   "roc_auc": 0.8396613222581866,
+   "policy": {
+    "policy_version": "backend-draft-2026-12-11",
+    "pr_auc": 0.3573244253105376,
+    "at_block": {
+     "rate": 0.07495189933765814,
+     "precision": 0.25124943207632894,
+     "recall": 0.5006790402897239
+    },
+    "at_step_up": {
+     "rate": 0.11486267899405765,
+     "precision": 0.19581974503409427,
+     "recall": 0.5980081484834767
+    },
+    "bands": {
+     "normal": {
+      "n": 46176,
+      "share": 0.7862287378045666,
+      "fraud_rate": 0.01253898128898129,
+      "fraud_captured": 0.2621095518334088
+     },
+     "risk_signal": {
+      "n": 5809,
+      "share": 0.09890858320137576,
+      "fraud_rate": 0.05319332070924428,
+      "fraud_captured": 0.13988229968311452
+     },
+     "step_up_auth": {
+      "n": 2344,
+      "share": 0.03991077965639952,
+      "fraud_rate": 0.09172354948805461,
+      "fraud_captured": 0.09732910819375283
+     },
+     "block": {
+      "n": 4402,
+      "share": 0.07495189933765814,
+      "fraud_rate": 0.25124943207632894,
+      "fraud_captured": 0.5006790402897239
+     }
+    }
+   },
+   "bands": {
+    "below71": {
+     "normal": 51097,
+     "fraud": 888,
+     "fraud_amt": 155318.828125
+    },
+    "pass71_81": {
+     "normal": 2129,
+     "fraud": 215,
+     "fraud_amt": 59458.55859375
+    },
+    "block81": {
+     "normal": 3296,
+     "fraud": 1106,
+     "fraud_amt": 126469.328125
+    }
+   },
+   "fit_seconds": 46.4,
+   "es_ap": 0.374941197158937,
+   "approve": false,
+   "approve_reason": "NG PR-AUC +0.005 이상 (실제 -0.1714) / OK 81점+ Recall 유지 (실제 +0.1317) / OK 71점+ Recall 유지 (실제 +0.2019) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.5762) / NG 81점+ 비율 변화 <= 30% (실제 346.9%)"
+  },
+  "random_forest": {
+   "model": "random_forest",
+   "ap": 0.5093427874437011,
+   "roc_auc": 0.8953405996990254,
+   "policy": {
+    "policy_version": "backend-draft-2026-12-11",
+    "pr_auc": 0.5093427874437011,
+    "at_block": {
+     "rate": 0.013757640768929526,
+     "precision": 0.8316831683168316,
+     "recall": 0.3042100497962879
+    },
+    "at_step_up": {
+     "rate": 0.01883162214162878,
+     "precision": 0.7323688969258589,
+     "recall": 0.36668175645088275
+    },
+    "bands": {
+     "normal": {
+      "n": 55791,
+      "share": 0.949941257598202,
+      "fraud_rate": 0.018766467709845674,
+      "fraud_captured": 0.47397012222725216
+     },
+     "risk_signal": {
+      "n": 1834,
+      "share": 0.031227120260169248,
+      "fraud_rate": 0.19193020719738277,
+      "fraud_captured": 0.1593481213218651
+     },
+     "step_up_auth": {
+      "n": 298,
+      "share": 0.005073981372699256,
+      "fraud_rate": 0.46308724832214765,
+      "fraud_captured": 0.06247170665459484
+     },
+     "block": {
+      "n": 808,
+      "share": 0.013757640768929526,
+      "fraud_rate": 0.8316831683168316,
+      "fraud_captured": 0.3042100497962879
+     }
+    }
+   },
+   "bands": {
+    "below71": {
+     "normal": 56226,
+     "fraud": 1399,
+     "fraud_amt": 280665.75
+    },
+    "pass71_81": {
+     "normal": 160,
+     "fraud": 138,
+     "fraud_amt": 13187.47265625
+    },
+    "block81": {
+     "normal": 136,
+     "fraud": 672,
+     "fraud_amt": 47393.5
+    }
+   },
+   "fit_seconds": 51.7,
+   "es_ap": 0.4763716831025659,
+   "approve": false,
+   "approve_reason": "NG PR-AUC +0.005 이상 (실제 -0.0194) / NG 81점+ Recall 유지 (실제 -0.0647) / NG 71점+ Recall 유지 (실제 -0.0294) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0043) / OK 81점+ 비율 변화 <= 30% (실제 18.0%)"
+  },
+  "kyungho_cfg3_raw6": {
+   "model": "kyungho_cfg3_raw6",
+   "ap": 0.254483718906569,
+   "roc_auc": 0.7621633973905111,
+   "policy": {
+    "policy_version": "backend-draft-2026-12-11",
+    "pr_auc": 0.254483718906569,
+    "at_block": {
+     "rate": 0.0011067409034411129,
+     "precision": 0.9538461538461539,
+     "recall": 0.02806699864191942
+    },
+    "at_step_up": {
+     "rate": 0.0014983569154279682,
+     "precision": 0.9204545454545454,
+     "recall": 0.03666817564508828
+    },
+    "bands": {
+     "normal": {
+      "n": 58470,
+      "share": 0.9955560096031056,
+      "fraud_rate": 0.03386351975371986,
+      "fraud_captured": 0.8963331824354912
+     },
+     "risk_signal": {
+      "n": 173,
+      "share": 0.0029456334814663464,
+      "fraud_rate": 0.8554913294797688,
+      "fraud_captured": 0.06699864191942055
+     },
+     "step_up_auth": {
+      "n": 23,
+      "share": 0.0003916160119868553,
+      "fraud_rate": 0.8260869565217391,
+      "fraud_captured": 0.008601177003168854
+     },
+     "block": {
+      "n": 65,
+      "share": 0.0011067409034411129,
+      "fraud_rate": 0.9538461538461539,
+      "fraud_captured": 0.02806699864191942
+     }
+    }
+   },
+   "bands": {
+    "below71": {
+     "normal": 56515,
+     "fraud": 2128,
+     "fraud_amt": 337369.875
+    },
+    "pass71_81": {
+     "normal": 4,
+     "fraud": 19,
+     "fraud_amt": 698.1380615234375
+    },
+    "block81": {
+     "normal": 3,
+     "fraud": 62,
+     "fraud_amt": 3178.69287109375
+    }
+   },
+   "fit_seconds": 1.5,
+   "binary_metrics": {
+    "threshold": 0.029079049825668335,
+    "precision": 0.06608588862877537,
+    "recall": 0.7795382526029878
+   },
+   "approve": false,
+   "approve_reason": "NG PR-AUC +0.005 이상 (실제 -0.2743) / NG 81점+ Recall 유지 (실제 -0.3409) / NG 71점+ Recall 유지 (실제 -0.3594) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.1264) / NG 81점+ 비율 변화 <= 30% (실제 93.4%)"
+  },
+  "xgboost": [
+   {
+    "model": "xgboost_s42",
+    "seed": 42,
+    "ap": 0.5600109102159542,
+    "roc_auc": 0.9000902375610236,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5600109102159542,
+     "at_block": {
+      "rate": 0.02012565765949839,
+      "precision": 0.799492385786802,
+      "recall": 0.4277953825260299
+     },
+     "at_step_up": {
+      "rate": 0.025761522875483136,
+      "precision": 0.6986120290812955,
+      "recall": 0.4784970574920779
+     },
+     "bands": {
+      "normal": {
+       "n": 55981,
+       "share": 0.953176346392876,
+       "fraud_rate": 0.017184401850627893,
+       "fraud_captured": 0.4354911724762336
+      },
+      "risk_signal": {
+       "n": 1237,
+       "share": 0.02106213073164087,
+       "fraud_rate": 0.15359741309620048,
+       "fraud_captured": 0.08601177003168854
+      },
+      "step_up_auth": {
+       "n": 331,
+       "share": 0.005635865215984744,
+       "fraud_rate": 0.338368580060423,
+       "fraud_captured": 0.05070167496604799
+      },
+      "block": {
+       "n": 1182,
+       "share": 0.02012565765949839,
+       "fraud_rate": 0.799492385786802,
+       "fraud_captured": 0.4277953825260299
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56066,
+      "fraud": 1152,
+      "fraud_amt": 244096.859375
+     },
+     "pass71_81": {
+      "normal": 219,
+      "fraud": 112,
+      "fraud_amt": 14571.87890625
+     },
+     "block81": {
+      "normal": 237,
+      "fraud": 945,
+      "fraud_amt": 82577.984375
+     }
+    },
+    "fit_seconds": 95.3,
+    "es_ap": 0.6315693141020375,
+    "approve": false,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0313) / OK 81점+ Recall 유지 (실제 +0.0589) / OK 71점+ Recall 유지 (실제 +0.0824) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.0279) / OK 81점+ 비율 변화 <= 30% (실제 20.0%)"
+   },
+   {
+    "model": "xgboost_s11",
+    "seed": 11,
+    "ap": 0.5696175327503598,
+    "roc_auc": 0.9015786791712875,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5696175327503598,
+     "at_block": {
+      "rate": 0.02131753247858882,
+      "precision": 0.7827476038338658,
+      "recall": 0.4436396559529199
+     },
+     "at_step_up": {
+      "rate": 0.026680969164495753,
+      "precision": 0.6911295469049138,
+      "recall": 0.4902670891806247
+     },
+     "bands": {
+      "normal": {
+       "n": 55950,
+       "share": 0.9526485161158502,
+       "fraud_rate": 0.01653261840929401,
+       "fraud_captured": 0.41874151199637843
+      },
+      "risk_signal": {
+       "n": 1214,
+       "share": 0.020670514719654014,
+       "fraud_rate": 0.1655683690280066,
+       "fraud_captured": 0.09099139882299682
+      },
+      "step_up_auth": {
+       "n": 315,
+       "share": 0.005363436685906932,
+       "fraud_rate": 0.326984126984127,
+       "fraud_captured": 0.046627433227704844
+      },
+      "block": {
+       "n": 1252,
+       "share": 0.02131753247858882,
+       "fraud_rate": 0.7827476038338658,
+       "fraud_captured": 0.4436396559529199
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56038,
+      "fraud": 1126,
+      "fraud_amt": 240137.75
+     },
+     "pass71_81": {
+      "normal": 212,
+      "fraud": 103,
+      "fraud_amt": 16697.451171875
+     },
+     "block81": {
+      "normal": 272,
+      "fraud": 980,
+      "fraud_amt": 84411.515625
+     }
+    },
+    "fit_seconds": 92.9,
+    "es_ap": 0.6310213025707255,
+    "approve": false,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0409) / OK 81점+ Recall 유지 (실제 +0.0747) / OK 71점+ Recall 유지 (실제 +0.0942) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.0447) / OK 81점+ 비율 변화 <= 30% (실제 27.1%)"
+   },
+   {
+    "model": "xgboost_s101",
+    "seed": 101,
+    "ap": 0.5685754471131657,
+    "roc_auc": 0.904027126275192,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5685754471131657,
+     "at_block": {
+      "rate": 0.02143671996049786,
+      "precision": 0.7807783955520254,
+      "recall": 0.44499773653236757
+     },
+     "at_step_up": {
+      "rate": 0.027940951116105634,
+      "precision": 0.6654478976234004,
+      "recall": 0.49434133091896787
+     },
+     "bands": {
+      "normal": {
+       "n": 55838,
+       "share": 0.9507415164053056,
+       "fraud_rate": 0.016547870625738745,
+       "fraud_captured": 0.4182888184698959
+      },
+      "risk_signal": {
+       "n": 1252,
+       "share": 0.02131753247858882,
+       "fraud_rate": 0.15415335463258786,
+       "fraud_captured": 0.08736985061113627
+      },
+      "step_up_auth": {
+       "n": 382,
+       "share": 0.006504231155607771,
+       "fraud_rate": 0.28534031413612565,
+       "fraud_captured": 0.04934359438660027
+      },
+      "block": {
+       "n": 1259,
+       "share": 0.02143671996049786,
+       "fraud_rate": 0.7807783955520254,
+       "fraud_captured": 0.44499773653236757
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 55973,
+      "fraud": 1117,
+      "fraud_amt": 232880.671875
+     },
+     "pass71_81": {
+      "normal": 273,
+      "fraud": 109,
+      "fraud_amt": 20067.041015625
+     },
+     "block81": {
+      "normal": 276,
+      "fraud": 983,
+      "fraud_amt": 88298.984375
+     }
+    },
+    "fit_seconds": 92.9,
+    "es_ap": 0.6363652185878474,
+    "approve": false,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0398) / OK 81점+ Recall 유지 (실제 +0.0761) / OK 71점+ Recall 유지 (실제 +0.0982) / NG 81점+ Precision 하락 <= 0.02 (실제 +0.0466) / OK 81점+ 비율 변화 <= 30% (실제 27.8%)"
+   }
+  ],
+  "xgboost_tuned": [
+   {
+    "model": "xgboost_tuned_s42",
+    "seed": 42,
+    "params": {
+     "max_depth": 12,
+     "min_child_weight": 10,
+     "colsample_bytree": 0.5
+    },
+    "ap": 0.5983361333758694,
+    "roc_auc": 0.9163214973969682,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5983361333758694,
+     "at_block": {
+      "rate": 0.018440006129641928,
+      "precision": 0.8698060941828255,
+      "recall": 0.42643730194658214
+     },
+     "at_step_up": {
+      "rate": 0.02089186290034224,
+      "precision": 0.8223308883455582,
+      "recall": 0.4567677682209144
+     },
+     "bands": {
+      "normal": {
+       "n": 57202,
+       "share": 0.973966048594439,
+       "fraud_rate": 0.019300024474668716,
+       "fraud_captured": 0.4997736532367587
+      },
+      "risk_signal": {
+       "n": 302,
+       "share": 0.005142088505218709,
+       "fraud_rate": 0.31788079470198677,
+       "fraud_captured": 0.04345857854232685
+      },
+      "step_up_auth": {
+       "n": 144,
+       "share": 0.0024518567707003114,
+       "fraud_rate": 0.4652777777777778,
+       "fraud_captured": 0.030330466274332276
+      },
+      "block": {
+       "n": 1083,
+       "share": 0.018440006129641928,
+       "fraud_rate": 0.8698060941828255,
+       "fraud_captured": 0.42643730194658214
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56304,
+      "fraud": 1200,
+      "fraud_amt": 249763.625
+     },
+     "pass71_81": {
+      "normal": 77,
+      "fraud": 67,
+      "fraud_amt": 5191.6767578125
+     },
+     "block81": {
+      "normal": 141,
+      "fraud": 942,
+      "fraud_amt": 86291.40625
+     }
+    },
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0696) / OK 81점+ Recall 유지 (실제 +0.0575) / OK 71점+ Recall 유지 (실제 +0.0607) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0424) / OK 81점+ 비율 변화 <= 30% (실제 9.9%)"
+   },
+   {
+    "model": "xgboost_tuned_s11",
+    "seed": 11,
+    "params": {
+     "max_depth": 12,
+     "min_child_weight": 10,
+     "colsample_bytree": 0.5
+    },
+    "ap": 0.5924408837921179,
+    "roc_auc": 0.9150593224583835,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5924408837921179,
+     "at_block": {
+      "rate": 0.01867838109346001,
+      "precision": 0.854147675478578,
+      "recall": 0.42417383431416933
+     },
+     "at_step_up": {
+      "rate": 0.021232398562939504,
+      "precision": 0.8091419406575782,
+      "recall": 0.4567677682209144
+     },
+     "bands": {
+      "normal": {
+       "n": 57144,
+       "share": 0.972978495172907,
+       "fraud_rate": 0.019232115357692845,
+       "fraud_captured": 0.49751018560434584
+      },
+      "risk_signal": {
+       "n": 340,
+       "share": 0.005789106264153514,
+       "fraud_rate": 0.29705882352941176,
+       "fraud_captured": 0.045722046174739704
+      },
+      "step_up_auth": {
+       "n": 150,
+       "share": 0.0025540174694794913,
+       "fraud_rate": 0.48,
+       "fraud_captured": 0.032593933906745136
+      },
+      "block": {
+       "n": 1097,
+       "share": 0.01867838109346001,
+       "fraud_rate": 0.854147675478578,
+       "fraud_captured": 0.42417383431416933
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56284,
+      "fraud": 1200,
+      "fraud_amt": 247905.59375
+     },
+     "pass71_81": {
+      "normal": 78,
+      "fraud": 72,
+      "fraud_amt": 7322.78271484375
+     },
+     "block81": {
+      "normal": 160,
+      "fraud": 937,
+      "fraud_amt": 86018.328125
+     }
+    },
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0637) / OK 81점+ Recall 유지 (실제 +0.0552) / OK 71점+ Recall 유지 (실제 +0.0607) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0267) / OK 81점+ 비율 변화 <= 30% (실제 11.4%)"
+   },
+   {
+    "model": "xgboost_tuned_s101",
+    "seed": 101,
+    "params": {
+     "max_depth": 12,
+     "min_child_weight": 10,
+     "colsample_bytree": 0.5
+    },
+    "ap": 0.5935622703453476,
+    "roc_auc": 0.9151853184990731,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.5935622703453476,
+     "at_block": {
+      "rate": 0.018695407876589874,
+      "precision": 0.8597449908925319,
+      "recall": 0.4273426889995473
+     },
+     "at_step_up": {
+      "rate": 0.02106213073164087,
+      "precision": 0.8084074373484236,
+      "recall": 0.4526935264825713
+     },
+     "bands": {
+      "normal": {
+       "n": 57145,
+       "share": 0.9729955219560369,
+       "fraud_rate": 0.019354274214716947,
+       "fraud_captured": 0.5006790402897239
+      },
+      "risk_signal": {
+       "n": 349,
+       "share": 0.005942347312322283,
+       "fraud_rate": 0.29512893982808025,
+       "fraud_captured": 0.046627433227704844
+      },
+      "step_up_auth": {
+       "n": 139,
+       "share": 0.002366722855050995,
+       "fraud_rate": 0.4028776978417266,
+       "fraud_captured": 0.025350837483023993
+      },
+      "block": {
+       "n": 1098,
+       "share": 0.018695407876589874,
+       "fraud_rate": 0.8597449908925319,
+       "fraud_captured": 0.4273426889995473
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56285,
+      "fraud": 1209,
+      "fraud_amt": 250296.375
+     },
+     "pass71_81": {
+      "normal": 83,
+      "fraud": 56,
+      "fraud_amt": 3917.288818359375
+     },
+     "block81": {
+      "normal": 154,
+      "fraud": 944,
+      "fraud_amt": 87033.046875
+     }
+    },
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0648) / OK 81점+ Recall 유지 (실제 +0.0584) / OK 71점+ Recall 유지 (실제 +0.0566) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0323) / OK 81점+ 비율 변화 <= 30% (실제 11.5%)"
+   }
+  ],
+  "lightgbm_tuned": [
+   {
+    "model": "lightgbm_tuned_s42",
+    "seed": 42,
+    "params": {
+     "num_leaves": 255,
+     "min_child_samples": 200,
+     "colsample_bytree": 0.5
+    },
+    "ap": 0.606863481015407,
+    "roc_auc": 0.9159897821748189,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.606863481015407,
+     "at_block": {
+      "rate": 0.018082443683914796,
+      "precision": 0.871939736346516,
+      "recall": 0.419194205522861
+     },
+     "at_step_up": {
+      "rate": 0.02022781835827757,
+      "precision": 0.8417508417508418,
+      "recall": 0.4526935264825713
+     },
+     "bands": {
+      "normal": {
+       "n": 57267,
+       "share": 0.9750727894978801,
+       "fraud_rate": 0.019190807969685857,
+       "fraud_captured": 0.49751018560434584
+      },
+      "risk_signal": {
+       "n": 276,
+       "share": 0.004699392143842264,
+       "fraud_rate": 0.39855072463768115,
+       "fraud_captured": 0.04979628791308284
+      },
+      "step_up_auth": {
+       "n": 126,
+       "share": 0.0021453746743627725,
+       "fraud_rate": 0.5873015873015873,
+       "fraud_captured": 0.033499320959710276
+      },
+      "block": {
+       "n": 1062,
+       "share": 0.018082443683914796,
+       "fraud_rate": 0.871939736346516,
+       "fraud_captured": 0.419194205522861
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56334,
+      "fraud": 1209,
+      "fraud_amt": 249181.0
+     },
+     "pass71_81": {
+      "normal": 52,
+      "fraud": 74,
+      "fraud_amt": 6734.68212890625
+     },
+     "block81": {
+      "normal": 136,
+      "fraud": 926,
+      "fraud_amt": 85331.03125
+     }
+    },
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0781) / OK 81점+ Recall 유지 (실제 +0.0502) / OK 71점+ Recall 유지 (실제 +0.0566) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0445) / OK 81점+ 비율 변화 <= 30% (실제 7.8%)"
+   },
+   {
+    "model": "lightgbm_tuned_s11",
+    "seed": 11,
+    "params": {
+     "num_leaves": 255,
+     "min_child_samples": 200,
+     "colsample_bytree": 0.5
+    },
+    "ap": 0.6078814084229253,
+    "roc_auc": 0.9184014512334734,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.6078814084229253,
+     "at_block": {
+      "rate": 0.01820163116582384,
+      "precision": 0.8737137511693172,
+      "recall": 0.4228157537347216
+     },
+     "at_step_up": {
+      "rate": 0.020091604093238666,
+      "precision": 0.8440677966101695,
+      "recall": 0.450882752376641
+     },
+     "bands": {
+      "normal": {
+       "n": 57251,
+       "share": 0.9748003609678023,
+       "fraud_rate": 0.019335906796387838,
+       "fraud_captured": 0.5011317338162065
+      },
+      "risk_signal": {
+       "n": 300,
+       "share": 0.005108034938958983,
+       "fraud_rate": 0.35333333333333333,
+       "fraud_captured": 0.04798551380715256
+      },
+      "step_up_auth": {
+       "n": 111,
+       "share": 0.0018899729274148235,
+       "fraud_rate": 0.5585585585585585,
+       "fraud_captured": 0.02806699864191942
+      },
+      "block": {
+       "n": 1069,
+       "share": 0.01820163116582384,
+       "fraud_rate": 0.8737137511693172,
+       "fraud_captured": 0.4228157537347216
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56338,
+      "fraud": 1213,
+      "fraud_amt": 249198.140625
+     },
+     "pass71_81": {
+      "normal": 49,
+      "fraud": 62,
+      "fraud_amt": 7344.158203125
+     },
+     "block81": {
+      "normal": 135,
+      "fraud": 934,
+      "fraud_amt": 84704.4140625
+     }
+    },
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0791) / OK 81점+ Recall 유지 (실제 +0.0539) / OK 71점+ Recall 유지 (실제 +0.0548) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0463) / OK 81점+ 비율 변화 <= 30% (실제 8.5%)"
+   },
+   {
+    "model": "lightgbm_tuned_s101",
+    "seed": 101,
+    "params": {
+     "num_leaves": 255,
+     "min_child_samples": 200,
+     "colsample_bytree": 0.5
+    },
+    "ap": 0.6070162529049147,
+    "roc_auc": 0.9165418933571562,
+    "policy": {
+     "policy_version": "backend-draft-2026-12-11",
+     "pr_auc": 0.6070162529049147,
+     "at_block": {
+      "rate": 0.018474059695901653,
+      "precision": 0.8746543778801843,
+      "recall": 0.42960615663196017
+     },
+     "at_step_up": {
+      "rate": 0.02043213975583593,
+      "precision": 0.835,
+      "recall": 0.45359891353553644
+     },
+     "bands": {
+      "normal": {
+       "n": 57253,
+       "share": 0.974834414534062,
+       "fraud_rate": 0.019230433339737656,
+       "fraud_captured": 0.498415572657311
+      },
+      "risk_signal": {
+       "n": 278,
+       "share": 0.00473344571010199,
+       "fraud_rate": 0.381294964028777,
+       "fraud_captured": 0.04798551380715256
+      },
+      "step_up_auth": {
+       "n": 115,
+       "share": 0.001958080059934277,
+       "fraud_rate": 0.4608695652173913,
+       "fraud_captured": 0.02399275690357628
+      },
+      "block": {
+       "n": 1085,
+       "share": 0.018474059695901653,
+       "fraud_rate": 0.8746543778801843,
+       "fraud_captured": 0.42960615663196017
+      }
+     }
+    },
+    "bands": {
+     "below71": {
+      "normal": 56324,
+      "fraud": 1207,
+      "fraud_amt": 248721.3125
+     },
+     "pass71_81": {
+      "normal": 62,
+      "fraud": 53,
+      "fraud_amt": 4613.14453125
+     },
+     "block81": {
+      "normal": 136,
+      "fraud": 949,
+      "fraud_amt": 87912.25
+     }
+    },
+    "approve": true,
+    "approve_reason": "OK PR-AUC +0.005 이상 (실제 +0.0783) / OK 81점+ Recall 유지 (실제 +0.0607) / OK 71점+ Recall 유지 (실제 +0.0575) / OK 81점+ Precision 하락 <= 0.02 (실제 -0.0472) / OK 81점+ 비율 변화 <= 30% (실제 10.2%)"
+   }
+  ]
+ },
+ "elapsed_sec": 1127,
+ "xgboost_params": {
+  "n_estimators": 800,
+  "learning_rate": 0.05,
+  "max_depth": 8,
+  "subsample": 0.8,
+  "colsample_bytree": 0.5,
+  "min_child_weight": 1,
+  "tree_method": "hist",
+  "scale_pos_weight": 27.4334388927985,
+  "eval_metric": "aucpr"
+ },
+ "tuning": {
+  "selection": "146~161일 AP, 시드 42, 후보 8개씩 동일 예산",
+  "fixed": {
+   "n_estimators": 800,
+   "learning_rate": 0.05,
+   "subsample": 0.8
+  },
+  "grid": {
+   "xgboost": [
+    {
+     "params": {
+      "max_depth": 6,
+      "min_child_weight": 1,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.5903397029674841,
+     "sec": 72
+    },
+    {
+     "params": {
+      "max_depth": 8,
+      "min_child_weight": 1,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6315693141020375,
+     "sec": 96
+    },
+    {
+     "params": {
+      "max_depth": 10,
+      "min_child_weight": 1,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6467984176443289,
+     "sec": 137
+    },
+    {
+     "params": {
+      "max_depth": 12,
+      "min_child_weight": 1,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6678747030386656,
+     "sec": 195
+    },
+    {
+     "params": {
+      "max_depth": 8,
+      "min_child_weight": 10,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6185148029455565,
+     "sec": 97
+    },
+    {
+     "params": {
+      "max_depth": 12,
+      "min_child_weight": 10,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6745540801360581,
+     "sec": 156
+    },
+    {
+     "params": {
+      "max_depth": 8,
+      "min_child_weight": 1,
+      "colsample_bytree": 0.8
+     },
+     "es_ap": 0.6370998465996811,
+     "sec": 107
+    },
+    {
+     "params": {
+      "max_depth": 12,
+      "min_child_weight": 1,
+      "colsample_bytree": 0.3
+     },
+     "es_ap": 0.6574584783106268,
+     "sec": 180
+    }
+   ],
+   "lightgbm": [
+    {
+     "params": {
+      "num_leaves": 31,
+      "min_child_samples": 50,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.5841197358415541,
+     "sec": 101
+    },
+    {
+     "params": {
+      "num_leaves": 63,
+      "min_child_samples": 50,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6290261710791951,
+     "sec": 109
+    },
+    {
+     "params": {
+      "num_leaves": 127,
+      "min_child_samples": 50,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6572610520110925,
+     "sec": 125
+    },
+    {
+     "params": {
+      "num_leaves": 255,
+      "min_child_samples": 50,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6813942344241304,
+     "sec": 153
+    },
+    {
+     "params": {
+      "num_leaves": 127,
+      "min_child_samples": 200,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.6557757575868052,
+     "sec": 125
+    },
+    {
+     "params": {
+      "num_leaves": 255,
+      "min_child_samples": 200,
+      "colsample_bytree": 0.5
+     },
+     "es_ap": 0.686339686817576,
+     "sec": 155
+    },
+    {
+     "params": {
+      "num_leaves": 127,
+      "min_child_samples": 50,
+      "colsample_bytree": 0.8
+     },
+     "es_ap": 0.6711480501790097,
+     "sec": 85
+    },
+    {
+     "params": {
+      "num_leaves": 255,
+      "min_child_samples": 50,
+      "colsample_bytree": 0.3
+     },
+     "es_ap": 0.6764768555953382,
+     "sec": 125
+    }
+   ]
+  }
+ }
+}
