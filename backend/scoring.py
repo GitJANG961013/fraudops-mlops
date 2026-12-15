@@ -63,7 +63,11 @@ class MLflowScorer:
             version = self._registry_version()
         self.version = str(version)
         predictor = FraudPredictor.load(self.version, artifacts_root=str(self.artifact_dir), model_uri=self.model_uri)
-        if list(predictor.model.feature_name_) != list(predictor.fb.feature_names):
+        if predictor.meta.get("algorithm") == "xgboost":
+            model_features = getattr(predictor.model, "feature_names_in_", None)
+        else:
+            model_features = predictor.model.feature_name_
+        if model_features is None or list(model_features) != list(predictor.fb.feature_names):
             raise ValueError("Model and preprocessor feature contracts differ")
         self.predictor = predictor
 
