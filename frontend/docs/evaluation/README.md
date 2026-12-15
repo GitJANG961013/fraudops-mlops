@@ -39,6 +39,7 @@
 | 11. main e2d76de 서버로 로그인 재확인 (12-15) | GET /api/admin/me, POST /api/admin/logout | 새로고침 후 200, 로그아웃 204, 이후 401 | 새로고침 후 me 200·대시보드 유지 → logout 204 → /admin 입력 시 로그인 화면, me 401 | 14-main-e2d76de-refresh-me-200.png, 14-main-e2d76de-logout-204.png, 14-main-e2d76de-after-logout-me-401.png |
 | 12. 없는 거래·권한 없는 요청 (12-15) | 로그인 없이 /admin/transactions/999999, 로그인 후 같은 주소, 결제 서버 키 없이 POST /transactions, 키 붙여 GET /transactions/999999 | 로그인 화면 이동, 404 안내, 401, 404 | 로그인 없이: me 401 → 로그인 화면. 로그인 후: 999999?include_review=true 404 → 화면 "요청한 항목 또는 API를 찾을 수 없습니다.". 결제 서버: 키 없이 401, 없는 거래 404 "Transaction or challenge not found" | 15-no-login-detail-redirect-me-401.png, 15-logged-in-transaction-999999-404.png |
 | 13. 이메일 인증번호 화면 흐름 (12-15, 가짜 서버) | 로컬 가짜 서버로 POST /transactions amount: 75 → /email/send → /email/verify(틀린 번호) → 만료 → /email/retry → /email/verify | 같은 거래 ID로 AUTH_REQUIRED → 틀림 안내 → AUTH_RETRY_AVAILABLE → 2회차 → PROCEED | 거래 #9: 틀린 번호 "남은 기회 4번" → 만료 시 오류 줄 지움, "인증 시간 만료 · 재발송 가능" → 다시 보내기(2회차) → EMAIL_OTP_VERIFIED · 정상 진행. 인증번호 고정·시간 40초로 줄인 가짜 서버이며 실제 메일 발송은 아님 | [16-email-otp-flow-fake-server.gif](16-email-otp-flow-fake-server.gif) (아래 화면 흐름), 원본 16-email-otp-flow-fake-server.mp4 |
+| 14. 세션 만료 (12-15) | 12:51 로그인 후 화면을 그대로 둠 (대시보드 알림 자동 조회) | 60분 뒤 401, 재로그인 안내, 자동 조회 중단 | 13:51:59 GET /api/admin/alerts 401 (me 401) → /admin/login 이동, "세션이 만료되었거나 로그인 정보가 올바르지 않습니다.", 이후 요청 없음 | 17-session-expired-alerts-401.png, 17-session-expired-console.png |
 
 13번 이메일 인증번호 화면 흐름 (가짜 서버, 인증번호 고정·시간 40초):
 
@@ -59,6 +60,5 @@ https://github.com/user-attachments/assets/59c9a6db-d468-4062-98f3-b215f62915d3
 
 - 거래 목록 표 가로 잘림 수정 (메뉴 정리 때).
 - 비밀번호 변경 화면이 부르는 `/admin/auth/password`는 서버에 없음 (백엔드 API 나오면 연결).
-- 세션 만료(로그인 61분 뒤) 재로그인 안내 확인.
 - 이메일 인증번호 실제 메일 확인 (테스트 서버 메일 설정 뒤).
 - 참고: 아이디는 대소문자를 구분함 (`fraudops`).
