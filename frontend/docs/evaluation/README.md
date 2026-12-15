@@ -38,13 +38,14 @@
 | 10. 81점 즉시 차단 (12-15) | 모의 점수 서버(:8010) POST /transactions `amount: 81` | 인증 없이 BLOCKED | 거래 #5: BLOCKED · HIGH_RISK · authentication null, 화면 "이 결제는 차단되었습니다" | 13-payment-81-blocked.png |
 | 11. main e2d76de 서버로 로그인 재확인 (12-15) | GET /api/admin/me, POST /api/admin/logout | 새로고침 후 200, 로그아웃 204, 이후 401 | 새로고침 후 me 200·대시보드 유지 → logout 204 → /admin 입력 시 로그인 화면, me 401 | 14-main-e2d76de-refresh-me-200.png, 14-main-e2d76de-logout-204.png, 14-main-e2d76de-after-logout-me-401.png |
 | 12. 없는 거래·권한 없는 요청 (12-15) | 로그인 없이 /admin/transactions/999999, 로그인 후 같은 주소, 결제 서버 키 없이 POST /transactions, 키 붙여 GET /transactions/999999 | 로그인 화면 이동, 404 안내, 401, 404 | 로그인 없이: me 401 → 로그인 화면. 로그인 후: 999999?include_review=true 404 → 화면 "요청한 항목 또는 API를 찾을 수 없습니다.". 결제 서버: 키 없이 401, 없는 거래 404 "Transaction or challenge not found" | 15-no-login-detail-redirect-me-401.png, 15-logged-in-transaction-999999-404.png |
+| 13. 이메일 인증번호 화면 흐름 (12-15, 가짜 서버) | 로컬 가짜 서버로 POST /transactions amount: 75 → /email/send → /email/verify(틀린 번호) → 만료 → /email/retry → /email/verify | 같은 거래 ID로 AUTH_REQUIRED → 틀림 안내 → AUTH_RETRY_AVAILABLE → 2회차 → PROCEED | 거래 #9: 틀린 번호 "남은 기회 4번" → 만료 시 오류 줄 지움, "인증 시간 만료 · 재발송 가능" → 다시 보내기(2회차) → EMAIL_OTP_VERIFIED · 정상 진행. 인증번호 고정·시간 40초로 줄인 가짜 서버이며 실제 메일 발송은 아님 | 16-email-otp-flow-fake-server.mp4 |
 
 점수 표시: API 99.9711015 → 화면 99 (내림, 81점 경계 근처에서 반올림하지 않는 규칙과 일치).
 
 ## 프론트 변경 (반영됨)
 
 - `frontend/src/main.tsx`: 인증 경로를 백엔드 OpenAPI에 맞춤 (`/admin/auth/login|me|logout` → `/admin/login|me|logout`). 거래 목록 줄 전체 클릭으로 상세 이동 (`10-row-click-fix-transaction-4.png`). 새 패턴 검토 대상 탭·상세 검토 칸.
-- `frontend/src/PaymentCheck.tsx`: 결제 판정 흐름 확인 화면 (모의 인증, 이메일 인증번호).
+- `frontend/src/PaymentCheck.tsx`: 결제 판정 흐름 확인 화면 (모의 인증, 이메일 인증번호) 서버에서 새 상태를 받으면 이전 오류 안내를 지움.
 - `frontend/src/main.tsx`: 로그인 화면의 "인증 연동 대기" 안내 삭제, API 모드 안내를 "서버 응답 기준으로 표시합니다."로 변경.
 - `frontend/vite.config.ts`, `frontend/run-dev.ps1`: 개발 서버가 결제 키·시연 토큰을 서버 쪽에서만 붙임.
 

@@ -50,7 +50,7 @@ export function PaymentCheck() {
   const sent = isEmail && !!auth?.challenge_id && sentFor === auth.challenge_id;
 
   const record = useCallback((label: string, result: PayResult) => {
-    sessionStorage.setItem(SAVED, String(result.transaction_id));
+    setError(''); sessionStorage.setItem(SAVED, String(result.transaction_id));
     setHistory(h => [...h, { label, at: new Date().toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul' }), result }]);
   }, []);
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); setNotice(''); try { await fn(); } catch (e) { await explain(e); } finally { setBusy(false); } };
