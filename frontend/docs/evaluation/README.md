@@ -42,7 +42,9 @@
 
 13번 이메일 인증번호 화면 흐름 (가짜 서버, 인증번호 고정·시간 40초):
 
-![이메일 인증번호 화면 흐름](16-email-otp-flow-fake-server.gif)
+https://github.com/user-attachments/assets/59c9a6db-d468-4062-98f3-b215f62915d3
+
+
 
 점수 표시: API 99.9711015 → 화면 99 (내림, 81점 경계 근처에서 반올림하지 않는 규칙과 일치).
 
