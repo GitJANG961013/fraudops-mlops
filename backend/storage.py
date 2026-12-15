@@ -1,12 +1,16 @@
 import os
 from datetime import UTC, datetime, timedelta
+from secrets import token_bytes
+from typing import NamedTuple
 from uuid import uuid4
 
 from sqlalchemy import (
-    JSON, Column, DateTime, ForeignKey, Integer, MetaData, Numeric, String,
+    JSON, BigInteger, Column, DateTime, ForeignKey, Integer, LargeBinary, MetaData, Numeric, String,
     Table, UniqueConstraint, create_engine, func, insert, select, update,
 )
 from sqlalchemy.engine import URL
+from sqlalchemy.engine.row import RowMapping
+from sqlalchemy.dialects.mysql import BIGINT
 from sqlalchemy.exc import IntegrityError
 
 schema = MetaData()
@@ -56,7 +60,43 @@ fraud_labels = Table(
     Column("is_fraud", Integer, nullable=False),
     Column("labeled_at", DateTime, nullable=False),
 )
+transaction_review_signals = Table(
+    "transaction_review_signals", schema,
+    Column("transaction_id", Integer().with_variant(BIGINT(unsigned=True), "mysql"),
+           ForeignKey("transactions.transaction_id"), primary_key=True),
+    Column("model_version", String(128), nullable=False),
+    Column("reasons", JSON, nullable=False),
+    Column("detected_at", DateTime, nullable=False),
+)
+passkey_credentials = Table(
+    "passkey_credentials", schema,
+    Column("credential_hash", String(64), primary_key=True),
+    Column("account_id", String(64), nullable=False, index=True),
+    Column("credential_id", LargeBinary, nullable=False),
+    Column("public_key", LargeBinary, nullable=False),
+    Column("sign_count", BigInteger, nullable=False),
+)
+passkey_registrations = Table(
+    "passkey_registrations", schema,
+    Column("request_id", String(32), primary_key=True),
+    Column("account_id", String(64), nullable=False),
+    Column("challenge", LargeBinary(32), nullable=False),
+    Column("expires_at", DateTime, nullable=False, index=True),
+)
+passkey_transactions = Table(
+    "passkey_transactions", schema,
+    Column("transaction_id", ForeignKey("transactions.transaction_id"), primary_key=True),
+    Column("account_id", String(64), nullable=False),
+    Column("challenge", LargeBinary(32)),
+)
 HIGH_RISK_ALERT = (decisions.c.response_status == "BLOCKED") & (decisions.c.reason == "HIGH_RISK")
+
+
+class PaymentSnapshot(NamedTuple):
+    prediction: RowMapping
+    decision: RowMapping
+    attempts: list[RowMapping]
+    passkey: RowMapping | None
 
 
 class TransactionMissing(Exception):
@@ -107,7 +147,10 @@ class Store:
             select(challenges).where(challenges.c.prediction_id == prediction.prediction_id)
             .order_by(challenges.c.attempt)
         ).mappings().all()
-        return prediction, decision, attempts
+        passkey = db.execute(
+            select(passkey_transactions).where(passkey_transactions.c.transaction_id == transaction_id)
+        ).mappings().one_or_none()
+        return PaymentSnapshot(prediction, decision, attempts, passkey)
 
     def _decide(self, db, prediction_id, status, reason, policy):
         db.execute(insert(decisions).values(
@@ -121,16 +164,21 @@ class Store:
             status="PENDING", expires_at=expires_at,
         ))
 
-    def _locked(self, db, transaction_id):
+    def _locked(self, db, transaction_id, account_id=None, *, as_admin=False):
         row = db.execute(
             select(transactions.c.transaction_id)
             .where(transactions.c.transaction_id == transaction_id).with_for_update()
         ).one_or_none()
         if row is None:
             raise TransactionMissing()
-        return self._snapshot(db, transaction_id)
+        snapshot = self._snapshot(db, transaction_id)
+        owner = snapshot.passkey.account_id if snapshot.passkey is not None else None
+        if not as_admin and owner != account_id:
+            raise TransactionMissing()
+        return snapshot
 
-    def _expire(self, db, prediction, decision, attempts, now):
+    def _expire(self, db, snapshot, now):
+        prediction, decision, attempts, passkey = snapshot
         if not attempts or decision.response_status not in {"AUTH_REQUIRED", "AUTH_RETRY_AVAILABLE"}:
             return
         latest = attempts[-1]
@@ -142,11 +190,12 @@ class Store:
         can_retry = len(attempts) == 1 and now < attempts[0].expires_at + timedelta(minutes=3)
         status = "AUTH_RETRY_AVAILABLE" if can_retry else "BLOCKED"
         if status != decision.response_status:
-            self._decide(db, prediction.prediction_id, status, "PASS_EXPIRED", decision.policy_version)
+            reason = "PASSKEY_EXPIRED" if passkey is not None else "PASS_EXPIRED"
+            self._decide(db, prediction.prediction_id, status, reason, decision.policy_version)
 
-    def get(self, transaction_id):
+    def get(self, transaction_id, account_id=None, *, as_admin=False):
         with self.engine.begin() as db:
-            self._expire(db, *self._locked(db, transaction_id), self.clock())
+            self._expire(db, self._locked(db, transaction_id, account_id, as_admin=as_admin), self.clock())
             return self._snapshot(db, transaction_id)
 
     def find(self, key, payload):
@@ -158,7 +207,7 @@ class Store:
                 raise TransactionConflict("Idempotency key already used for another request")
             return row.transaction_id
 
-    def create(self, key, payload, score, status, reason, policy):
+    def create(self, key, payload, score, status, reason, policy, account_id=None):
         amount, currency, features = payload
         try:
             with self.engine.begin() as db:
@@ -169,7 +218,17 @@ class Store:
                     transaction_id=transaction_id, risk_score=score.value, model_version=score.version,
                     prediction_status=score.reason,
                 )).inserted_primary_key[0]
+                if score.review_reasons:
+                    db.execute(insert(transaction_review_signals).values(
+                        transaction_id=transaction_id, model_version=score.version,
+                        reasons=list(score.review_reasons), detected_at=self.clock(),
+                    ))
                 self._decide(db, prediction_id, status, reason, policy)
+                if account_id is not None:
+                    db.execute(insert(passkey_transactions).values(
+                        transaction_id=transaction_id, account_id=account_id,
+                        challenge=token_bytes(32) if status == "AUTH_REQUIRED" else None,
+                    ))
                 if status == "AUTH_REQUIRED":
                     self._issue(db, prediction_id, 1, self.clock() + timedelta(minutes=3))
                 return transaction_id
@@ -179,25 +238,31 @@ class Store:
                 raise
             return existing
 
-    def retry(self, transaction_id):
+    def retry(self, transaction_id, account_id=None):
         with self.engine.begin() as db:
             now = self.clock()
-            self._expire(db, *self._locked(db, transaction_id), now)
-            prediction, decision, attempts = self._snapshot(db, transaction_id)
+            self._expire(db, self._locked(db, transaction_id, account_id), now)
+            prediction, decision, attempts, passkey = self._snapshot(db, transaction_id)
             if decision.response_status == "AUTH_RETRY_AVAILABLE":
                 expires_at = min(now + timedelta(minutes=3), attempts[0].expires_at + timedelta(minutes=3))
                 self._issue(db, prediction.prediction_id, 2, expires_at)
-                self._decide(db, prediction.prediction_id, "AUTH_REQUIRED", "PASS_RETRY", decision.policy_version)
+                if passkey is not None:
+                    db.execute(update(passkey_transactions)
+                               .where(passkey_transactions.c.transaction_id == transaction_id)
+                               .values(challenge=token_bytes(32)))
+                reason = "PASSKEY_RETRY" if passkey is not None else "PASS_RETRY"
+                self._decide(db, prediction.prediction_id, "AUTH_REQUIRED", reason, decision.policy_version)
             return self._snapshot(db, transaction_id)
 
     def complete(self, transaction_id, challenge_id, outcome):
         with self.engine.begin() as db:
-            prediction, decision, attempts = self._locked(db, transaction_id)
+            snapshot = self._locked(db, transaction_id)
+            attempts = snapshot.attempts
             if not attempts or attempts[-1].challenge_id != challenge_id:
                 raise TransactionMissing()
             now = self.clock()
-            self._expire(db, prediction, decision, attempts, now)
-            prediction, decision, attempts = self._snapshot(db, transaction_id)
+            self._expire(db, snapshot, now)
+            prediction, decision, attempts, _ = self._snapshot(db, transaction_id)
             challenge = attempts[-1]
             if challenge.status == "PENDING" and decision.response_status == "AUTH_REQUIRED":
                 result = outcome.upper()
@@ -207,15 +272,52 @@ class Store:
                 self._decide(db, prediction.prediction_id, state, "PASS_" + result, decision.policy_version)
             return self._snapshot(db, transaction_id)
 
-    def list_ids(self, limit, before_id):
+    def lock_passkey_payment(self, db, transaction_id, account_id):
+        snapshot = self._locked(db, transaction_id, account_id)
+        self._expire(db, snapshot, self.clock())
+        return self._snapshot(db, transaction_id)
+
+    def verify_passkey_payment(self, db, transaction_id, snapshot):
+        now = self.clock()
+        latest = snapshot.attempts[-1]
+        if latest.expires_at <= now:
+            self._expire(db, snapshot, now)
+        else:
+            db.execute(update(challenges).where(challenges.c.challenge_id == latest.challenge_id)
+                       .values(status="VERIFIED", resolved_at=now))
+            db.execute(update(passkey_transactions).where(passkey_transactions.c.transaction_id == transaction_id)
+                       .values(challenge=None))
+            self._decide(db, snapshot.prediction.prediction_id, "PROCEED", "PASSKEY_VERIFIED",
+                         snapshot.decision.policy_version)
+        return self._snapshot(db, transaction_id)
+
+    def list_ids(self, limit, before_id, *, review_only=False):
         query = select(transactions.c.transaction_id).where(
             select(predictions.c.prediction_id)
             .where(predictions.c.transaction_id == transactions.c.transaction_id).exists()
         )
         if before_id is not None:
             query = query.where(transactions.c.transaction_id < before_id)
+        if review_only:
+            query = query.where(
+                select(transaction_review_signals.c.transaction_id)
+                .where(transaction_review_signals.c.transaction_id == transactions.c.transaction_id).exists()
+            )
         with self.engine.connect() as db:
             return db.execute(query.order_by(transactions.c.transaction_id.desc()).limit(limit)).scalars().all()
+
+    def review_details(self, transaction_ids):
+        if not transaction_ids:
+            return {}
+        query = select(
+            transactions.c.transaction_id, transaction_review_signals.c.reasons,
+            transaction_review_signals.c.model_version.label("review_model_version"),
+            transaction_review_signals.c.detected_at, fraud_labels.c.is_fraud, fraud_labels.c.labeled_at,
+        ).select_from(
+            transactions.outerjoin(transaction_review_signals).outerjoin(fraud_labels)
+        ).where(transactions.c.transaction_id.in_(transaction_ids))
+        with self.engine.connect() as db:
+            return {row.transaction_id: row for row in db.execute(query).mappings()}
 
     def _alert_query(self):
         return (
@@ -260,7 +362,9 @@ class Store:
         decisions_today = (decisions.c.decided_at >= start_utc) & (decisions.c.decided_at < end_utc)
         risk_count = select(func.count(predictions.c.transaction_id.distinct())).select_from(
             decisions.join(predictions)
-        ).where(decisions_today, decisions.c.reason.in_(("RISK_SIGNAL", "PASS_REQUIRED", "HIGH_RISK")))
+        ).where(decisions_today, decisions.c.reason.in_(
+            ("RISK_SIGNAL", "PASS_REQUIRED", "PASSKEY_REQUIRED", "HIGH_RISK"),
+        ))
         confirmed_count = select(func.count(fraud_labels.c.labeled_at)).where(
             fraud_labels.c.is_fraud == 1, fraud_labels.c.labeled_at >= start_utc,
             fraud_labels.c.labeled_at < end_utc,

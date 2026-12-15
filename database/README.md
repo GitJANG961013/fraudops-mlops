@@ -17,6 +17,8 @@
 10. `008_verify_relationships.sql`: 신원 정보에 대응하는 거래가 없는 행 수 검사.
 11. `009_pass_challenges.sql`: 결제 API의 모의 PASS 인증 이력 테이블.
 12. `010_admin_alert_reads.sql`: 고위험 차단 알림의 읽음 이력 테이블.
+13. `011_passkeys.sql`: 시연 계정의 패스키 공개키, 등록 요청 및 거래 연결 테이블.
+14. `012_transaction_review_signals.sql`: 거래별 새 패턴 검토 사유와 감지 모델 버전. MySQL 관리자 계정으로 적용하며 LAN API의 기존 계정에 기록·조회 권한과 라벨 조인에 필요한 거래 ID 조회 권한을 부여합니다.
 
 SQL 파일은 Workbench에서 열어 전체 실행합니다. 스키마는 미리 생성되어 있어야 합니다.
 `CREATE TABLE IF NOT EXISTS`는 기존 테이블을 변경하거나 검증하지 않습니다. 다른 환경에서는 기존 구조부터 비교하세요.

@@ -1,13 +1,12 @@
 import logging
 import math
-import sys
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from dataclasses import dataclass
 from decimal import Decimal
-from pathlib import Path
 from threading import BoundedSemaphore
 
 LOGGER = logging.getLogger(__name__)
+REVIEW_CATEGORY_FIELDS = ("id_31", "DeviceInfo", "id_33", "id_30", "card1")
 
 
 @dataclass(frozen=True)
@@ -15,71 +14,95 @@ class Score:
     value: Decimal | None
     version: str
     reason: str
+    review_reasons: tuple[str, ...] = ()
+
+
+def new_category_reasons(frame, feature_builder) -> tuple[str, ...]:
+    reasons = []
+    for field in REVIEW_CATEGORY_FIELDS:
+        if field not in frame or not frame[field].notna().iat[0]:
+            continue
+        value = frame[field].iat[0]
+        if isinstance(value, str) and not value.strip():
+            continue
+        maps = feature_builder.freq_maps if field == "card1" else feature_builder.cat_maps
+        known = maps.get(field)
+        if known and value not in known:
+            reasons.append(f"NEW_CATEGORY:{field}={value}")
+    return tuple(reasons)
 
 
 class DemoScorer:
-    def score(self, amount, features):
+    def score(self, amount, features, *, currency="USD"):
         return Score(min(amount, Decimal(100)) / 100, "demo", "SCORED")
 
 
 class MLflowScorer:
-    def __init__(self, tracking_uri, artifact_dir, timeout=3):
+    def __init__(self, tracking_uri, artifact_dir, timeout=3, *, pinned_version=None, model_uri=None):
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("Model timeout must be a positive number of seconds")
         self.tracking_uri = tracking_uri
         self.artifact_dir = artifact_dir
+        self.model_uri = model_uri
+        self.pinned_version = pinned_version
         self.timeout = timeout
         self.version = "unresolved"
-        self.model = None
-        self.feature_builder = None
+        self.predictor = None
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.slot = BoundedSemaphore(1)
 
     def close(self):
         self.worker.shutdown(wait=False, cancel_futures=True)
 
-    def _load(self):
-        import pickle
+    def load(self):
+        from ml.serving.predictor import FraudPredictor
 
+        if self.pinned_version is not None:
+            version = self.pinned_version
+        else:
+            version = self._registry_version()
+        self.version = str(version)
+        predictor = FraudPredictor.load(self.version, artifacts_root=str(self.artifact_dir), model_uri=self.model_uri)
+        if list(predictor.model.feature_name_) != list(predictor.fb.feature_names):
+            raise ValueError("Model and preprocessor feature contracts differ")
+        self.predictor = predictor
+
+    def _registry_version(self):
         import mlflow
-        import mlflow.lightgbm
         from mlflow import MlflowClient
 
         mlflow.set_tracking_uri(self.tracking_uri)
         client = MlflowClient(tracking_uri=self.tracking_uri)
-        version = client.get_model_version_by_alias("fraud-model", "champion").version
-        self.version = str(version)
-        # The training job pickles the class under preprocessing.features.
-        ml_path = str(Path(__file__).resolve().parents[1] / "ml")
-        if ml_path not in sys.path:
-            sys.path.insert(0, ml_path)
-        with (self.artifact_dir / self.version / "feature_builder.pkl").open("rb") as artifact:
-            builder = pickle.load(artifact)
-        model = mlflow.lightgbm.load_model(f"models:/fraud-model/{self.version}")
-        if list(model.feature_name_) != list(builder.feature_names):
-            raise ValueError("Model and preprocessor feature contracts differ")
-        self.feature_builder = builder
-        self.model = model
+        return client.get_model_version_by_alias("fraud-model", "champion").version
 
     def _predict(self, amount, features):
-        import pandas as pd
-
-        if self.model is None:
+        if self.predictor is None:
             try:
-                self._load()
+                self.load()
             except Exception as error:
                 LOGGER.warning("model_load_failed version=%s error_type=%s", self.version, type(error).__name__)
                 return Score(None, self.version, "MODEL_LOAD_FAILED")
         try:
-            # The caller supplies Silver-format features from the agreed ML contract.
-            row = self.feature_builder.transform(pd.DataFrame([{**features, "TransactionAmt": float(amount)}]))
-            value = float(self.model.predict_proba(row)[0, 1])
+            from ml.serving.predictor import to_frame
+
+            frame = to_frame([{**features, "TransactionAmt": float(amount)}], self.predictor.schema)
+            inputs = self.predictor.fb.transform(frame)
+            value = float(self.predictor.model.predict_proba(inputs)[0, 1])
             if not math.isfinite(value) or not 0 <= value <= 1:
                 return Score(None, self.version, "INVALID_MODEL_SCORE")
         except Exception as error:
             LOGGER.warning("prediction_failed version=%s error_type=%s", self.version, type(error).__name__)
             return Score(None, self.version, "PREDICTION_FAILED")
-        return Score(Decimal(str(value)), self.version, "SCORED")
+        try:
+            review_reasons = new_category_reasons(frame, self.predictor.fb)
+        except Exception as error:
+            LOGGER.warning("review_detection_failed version=%s error_type=%s", self.version, type(error).__name__)
+            review_reasons = ()
+        return Score(Decimal(str(value)), self.version, "SCORED", review_reasons)
 
-    def score(self, amount, features):
+    def score(self, amount, features, *, currency="USD"):
+        if currency != "USD":
+            return Score(None, self.version, "MODEL_CURRENCY_UNSUPPORTED")
         if not self.slot.acquire(blocking=False):
             return Score(None, self.version, "MODEL_BUSY")
         try:
