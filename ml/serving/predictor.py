@@ -81,6 +81,11 @@ class FraudPredictor:
         samples = json.load(open(d / "samples.json", encoding="utf-8")) if (d / "samples.json").exists() else []
         import mlflow
         uri = model_uri or f"models:/{meta['model_name']}/{model_version}"
+        if meta["algorithm"] == "xgboost":  # sklearn 형식(XGBClassifier)으로 등록됨. 패키지가 없으면 원인을 바로 알리도록
+            try:
+                import xgboost  # noqa: F401
+            except ImportError as e:
+                raise ScoreError("xgboost 모델인데 xgboost 패키지가 없음 (ml/requirements.txt 의 xgboost-cpu 설치)") from e
         model = mlflow.lightgbm.load_model(uri) if meta["algorithm"] == "lightgbm" else mlflow.sklearn.load_model(uri)
         return cls(model, fb, schema, meta, samples)
 

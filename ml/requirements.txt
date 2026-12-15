@@ -5,6 +5,7 @@ pyarrow==26.0.1
 scikit-learn==1.10.0
 scipy==1.18.1
 lightgbm==4.7.0
+xgboost-cpu==3.4.1   # 재학습 후보 XGBoost 서빙용. import 이름은 xgboost (airflow 와 같은 CPU 전용 패키지)
 mlflow==3.18.1
 matplotlib==3.11.2
 # PyTorch MLP 후보는 선택: requirements-torch.txt (CPU 휠)
