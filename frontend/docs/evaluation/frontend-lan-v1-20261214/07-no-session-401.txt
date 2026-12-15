@@ -1,0 +1,13 @@
+# 로그인 쿠키 없이 관리자 API 호출 (2026-12-14 16:12:45 KST, http://localhost:5173/api → 팀 LAN 테스트 서버:8000)
+GET /admin/dashboard
+{"detail":"Admin session required"}
+HTTP 401
+GET /admin/transactions
+{"detail":"Admin session required"}
+HTTP 401
+GET /admin/alerts?unread_only=false
+{"detail":"Admin session required"}
+HTTP 401
+GET /admin/transactions/999999
+{"detail":"Admin session required"}
+HTTP 401
