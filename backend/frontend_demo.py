@@ -47,7 +47,7 @@ def main() -> None:
     if args.mock_score and args.mysql:
         parser.error("Mock scoring must use the temporary transaction database.")
 
-    os.environ["FRAUDOPS_AUTH_METHOD"] = "PASS_MOCK"
+    os.environ.setdefault("FRAUDOPS_AUTH_METHOD", "PASS_MOCK")
     with TemporaryDirectory(prefix="fraudops-", ignore_cleanup_errors=True) as workdir:
         work = Path(workdir)
         database = work / "demo.sqlite3"

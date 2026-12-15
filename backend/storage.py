@@ -49,6 +49,12 @@ challenges = Table(
     Column("resolved_at", DateTime),
     UniqueConstraint("prediction_id", "attempt"),
 )
+email_payment_codes = Table(
+    "email_payment_codes", schema,
+    Column("challenge_id", String(32), ForeignKey("pass_challenges.challenge_id"), primary_key=True),
+    Column("code_digest", LargeBinary(32)),
+    Column("failed_attempts", Integer, nullable=False),
+)
 alert_reads = Table(
     "admin_alert_reads", schema,
     Column("alert_id", ForeignKey("decisions.decision_id"), primary_key=True),
@@ -90,6 +96,7 @@ passkey_transactions = Table(
     Column("challenge", LargeBinary(32)),
 )
 HIGH_RISK_ALERT = (decisions.c.response_status == "BLOCKED") & (decisions.c.reason == "HIGH_RISK")
+EMAIL_DEMO_ACCOUNT = "fraudops-email-demo"
 
 
 class PaymentSnapshot(NamedTuple):
@@ -97,6 +104,12 @@ class PaymentSnapshot(NamedTuple):
     decision: RowMapping
     attempts: list[RowMapping]
     passkey: RowMapping | None
+
+    @property
+    def authentication_method(self):
+        if self.passkey is None:
+            return "PASS_MOCK"
+        return "EMAIL_OTP" if self.passkey.account_id == EMAIL_DEMO_ACCOUNT else "PASSKEY"
 
 
 class TransactionMissing(Exception):
@@ -178,7 +191,7 @@ class Store:
         return snapshot
 
     def _expire(self, db, snapshot, now):
-        prediction, decision, attempts, passkey = snapshot
+        prediction, decision, attempts, _ = snapshot
         if not attempts or decision.response_status not in {"AUTH_REQUIRED", "AUTH_RETRY_AVAILABLE"}:
             return
         latest = attempts[-1]
@@ -190,7 +203,11 @@ class Store:
         can_retry = len(attempts) == 1 and now < attempts[0].expires_at + timedelta(minutes=3)
         status = "AUTH_RETRY_AVAILABLE" if can_retry else "BLOCKED"
         if status != decision.response_status:
-            reason = "PASSKEY_EXPIRED" if passkey is not None else "PASS_EXPIRED"
+            reason = {"PASS_MOCK": "PASS_EXPIRED", "PASSKEY": "PASSKEY_EXPIRED",
+                      "EMAIL_OTP": "EMAIL_OTP_EXPIRED"}[snapshot.authentication_method]
+            if status == "BLOCKED" and snapshot.authentication_method == "EMAIL_OTP":
+                db.execute(update(email_payment_codes).where(email_payment_codes.c.challenge_id == latest.challenge_id)
+                           .values(code_digest=None))
             self._decide(db, prediction.prediction_id, status, reason, decision.policy_version)
 
     def get(self, transaction_id, account_id=None, *, as_admin=False):
@@ -225,9 +242,11 @@ class Store:
                     ))
                 self._decide(db, prediction_id, status, reason, policy)
                 if account_id is not None:
+                    # The existing ownership table also scopes demo email checkouts.
+                    use_passkey = status == "AUTH_REQUIRED" and account_id != EMAIL_DEMO_ACCOUNT
                     db.execute(insert(passkey_transactions).values(
                         transaction_id=transaction_id, account_id=account_id,
-                        challenge=token_bytes(32) if status == "AUTH_REQUIRED" else None,
+                        challenge=token_bytes(32) if use_passkey else None,
                     ))
                 if status == "AUTH_REQUIRED":
                     self._issue(db, prediction_id, 1, self.clock() + timedelta(minutes=3))
@@ -240,19 +259,27 @@ class Store:
 
     def retry(self, transaction_id, account_id=None):
         with self.engine.begin() as db:
-            now = self.clock()
-            self._expire(db, self._locked(db, transaction_id, account_id), now)
-            prediction, decision, attempts, passkey = self._snapshot(db, transaction_id)
-            if decision.response_status == "AUTH_RETRY_AVAILABLE":
-                expires_at = min(now + timedelta(minutes=3), attempts[0].expires_at + timedelta(minutes=3))
-                self._issue(db, prediction.prediction_id, 2, expires_at)
-                if passkey is not None:
-                    db.execute(update(passkey_transactions)
-                               .where(passkey_transactions.c.transaction_id == transaction_id)
-                               .values(challenge=token_bytes(32)))
-                reason = "PASSKEY_RETRY" if passkey is not None else "PASS_RETRY"
-                self._decide(db, prediction.prediction_id, "AUTH_REQUIRED", reason, decision.policy_version)
+            snapshot = self.lock_payment_auth(db, transaction_id, account_id)
+            return self.retry_payment_auth(db, transaction_id, snapshot)
+
+    def retry_payment_auth(self, db, transaction_id, snapshot):
+        if snapshot.decision.response_status != "AUTH_RETRY_AVAILABLE":
+            return snapshot
+        prediction, decision, attempts, _ = snapshot
+        now = self.clock()
+        expires_at = min(now + timedelta(minutes=3), attempts[0].expires_at + timedelta(minutes=3))
+        if expires_at <= now:
+            self._expire(db, snapshot, now)
             return self._snapshot(db, transaction_id)
+        self._issue(db, prediction.prediction_id, 2, expires_at)
+        if snapshot.authentication_method == "PASSKEY":
+            db.execute(update(passkey_transactions)
+                       .where(passkey_transactions.c.transaction_id == transaction_id)
+                       .values(challenge=token_bytes(32)))
+        reason = {"PASS_MOCK": "PASS_RETRY", "PASSKEY": "PASSKEY_RETRY",
+                  "EMAIL_OTP": "EMAIL_OTP_RETRY"}[snapshot.authentication_method]
+        self._decide(db, prediction.prediction_id, "AUTH_REQUIRED", reason, decision.policy_version)
+        return self._snapshot(db, transaction_id)
 
     def complete(self, transaction_id, challenge_id, outcome):
         with self.engine.begin() as db:
@@ -272,9 +299,22 @@ class Store:
                 self._decide(db, prediction.prediction_id, state, "PASS_" + result, decision.policy_version)
             return self._snapshot(db, transaction_id)
 
-    def lock_passkey_payment(self, db, transaction_id, account_id):
+    def lock_payment_auth(self, db, transaction_id, account_id):
         snapshot = self._locked(db, transaction_id, account_id)
         self._expire(db, snapshot, self.clock())
+        return self._snapshot(db, transaction_id)
+
+    def resolve_email_payment(self, db, transaction_id, snapshot, *, verified):
+        now = self.clock()
+        latest = snapshot.attempts[-1]
+        if latest.expires_at <= now:
+            self._expire(db, snapshot, now)
+        else:
+            result, status = ("VERIFIED", "PROCEED") if verified else ("FAILED", "BLOCKED")
+            db.execute(update(challenges).where(challenges.c.challenge_id == latest.challenge_id)
+                       .values(status=result, resolved_at=now))
+            self._decide(db, snapshot.prediction.prediction_id, status, f"EMAIL_OTP_{result}",
+                         snapshot.decision.policy_version)
         return self._snapshot(db, transaction_id)
 
     def verify_passkey_payment(self, db, transaction_id, snapshot):
@@ -363,7 +403,7 @@ class Store:
         risk_count = select(func.count(predictions.c.transaction_id.distinct())).select_from(
             decisions.join(predictions)
         ).where(decisions_today, decisions.c.reason.in_(
-            ("RISK_SIGNAL", "PASS_REQUIRED", "PASSKEY_REQUIRED", "HIGH_RISK"),
+            ("RISK_SIGNAL", "PASS_REQUIRED", "PASSKEY_REQUIRED", "EMAIL_OTP_REQUIRED", "HIGH_RISK"),
         ))
         confirmed_count = select(func.count(fraud_labels.c.labeled_at)).where(
             fraud_labels.c.is_fraud == 1, fraud_labels.c.labeled_at >= start_utc,

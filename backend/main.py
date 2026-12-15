@@ -16,11 +16,12 @@ from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr, field_
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.email_otp import EmailOTP
 from backend.passkeys import Passkeys
 from backend.scoring import DemoScorer, MLflowScorer
 from backend.storage import (
     AlertMissing, Store, TransactionConflict, TransactionMissing, alert_reads, challenges,
-    fraud_labels, mysql_engine, passkey_credentials, passkey_registrations, passkey_transactions,
+    email_payment_codes, fraud_labels, mysql_engine, passkey_credentials, passkey_registrations, passkey_transactions,
     transaction_review_signals,
 )
 
@@ -61,6 +62,11 @@ class PasskeyResponse(BaseModel):
     credential: dict[str, Any]
 
 
+class EmailOTPResponse(BaseModel):
+    challenge_id: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+    code: Annotated[StrictStr, Field(pattern=r"^[0-9]{6}$")]
+
+
 def choose_action(score):
     if score.value is None:
         return "HELD", score.reason
@@ -73,8 +79,8 @@ def choose_action(score):
     return "PROCEED", "LOW_RISK"
 
 
-def serialize(transaction_id, snapshot, *, show_challenge=True):
-    prediction, decision, attempts, passkey = snapshot
+def serialize(transaction_id, snapshot, *, show_challenge=True, email_hint=None):
+    prediction, decision, attempts, _ = snapshot
     latest = attempts[-1] if attempts else None
     active = latest is not None and latest.status == "PENDING"
     return {
@@ -85,11 +91,12 @@ def serialize(transaction_id, snapshot, *, show_challenge=True):
         "model_version": prediction.model_version if prediction.model_version != "unresolved" else None,
         "policy_version": decision.policy_version,
         "authentication": {
-            "method": "PASSKEY" if passkey is not None else "PASS_MOCK",
+            "method": snapshot.authentication_method,
             "status": latest.status,
             "attempt": latest.attempt,
             "expires_at": latest.expires_at.replace(tzinfo=UTC).isoformat(),
             **({"challenge_id": latest.challenge_id} if active and show_challenge else {}),
+            **({"email_hint": email_hint} if email_hint is not None else {}),
         } if latest else None,
     }
 
@@ -119,6 +126,8 @@ def serialize_review(row):
 def create_app(*, store=None, scorer=None, admin_sessions=None):
     store = store if store is not None else Store(mysql_engine())
     passkeys = Passkeys.from_env(store)
+    email_otp = EmailOTP(store) if os.getenv("FRAUDOPS_AUTH_METHOD") == "EMAIL_OTP" else None
+    checkout_auth = email_otp or passkeys
     if scorer is None:
         if os.getenv("FRAUDOPS_DEMO_SCORER") == "1":
             scorer = DemoScorer()
@@ -167,7 +176,16 @@ def create_app(*, store=None, scorer=None, admin_sessions=None):
         return passkeys.account(authorization)
 
     def payment_account(authorization: Annotated[str | None, Header()] = None):
-        return None if passkeys is None else passkeys.account(authorization)
+        return None if checkout_auth is None else checkout_auth.account(authorization)
+
+    def email_account(authorization: Annotated[str | None, Header()] = None):
+        if email_otp is None:
+            raise HTTPException(404, "Email authentication is disabled")
+        return email_otp.account(authorization)
+
+    def checkout_response(transaction_id, snapshot):
+        email_hint = email_otp.email_hint if email_otp is not None else None
+        return serialize(transaction_id, snapshot, email_hint=email_hint)
 
     @app.exception_handler(TransactionMissing)
     async def missing(_, __):
@@ -202,6 +220,8 @@ def create_app(*, store=None, scorer=None, admin_sessions=None):
             if passkeys is not None:
                 db.execute(select(passkey_credentials.c.credential_hash).limit(1))
                 db.execute(select(passkey_registrations.c.request_id).limit(1))
+            if email_otp is not None:
+                db.execute(select(email_payment_codes.c.challenge_id).limit(1))
         return {"database": "ready"}
 
     @app.post("/transactions", dependencies=[pg])
@@ -221,31 +241,47 @@ def create_app(*, store=None, scorer=None, admin_sessions=None):
                 score = replace(score, value=score.value.quantize(Decimal("0.000000001"), rounding=ROUND_DOWN))
             status, reason = choose_action(score)
             if status == "AUTH_REQUIRED" and account_id is not None:
-                reason = "PASSKEY_REQUIRED"
+                reason = "EMAIL_OTP_REQUIRED" if email_otp is not None else "PASSKEY_REQUIRED"
             transaction_id = store.create(key, payload, score, status, reason, POLICY_VERSION, account_id)
             if status == "HELD":
                 LOGGER.warning("prediction_held request_id=%s transaction_id=%s reason=%s version=%s policy=%s",
                                request.state.request_id, transaction_id, reason, score.version, POLICY_VERSION)
-        return serialize(transaction_id, store.get(transaction_id, account_id))
+        return checkout_response(transaction_id, store.get(transaction_id, account_id))
 
     @app.get("/transactions/{transaction_id}", dependencies=[pg])
     def status(transaction_id: int, account_id: Annotated[str | None, Depends(payment_account)]):
-        return serialize(transaction_id, store.get(transaction_id, account_id))
+        return checkout_response(transaction_id, store.get(transaction_id, account_id))
 
     @app.post("/transactions/{transaction_id}/pass/retry", dependencies=[pg])
     def retry(transaction_id: int):
-        if passkeys is not None:
+        if checkout_auth is not None:
             raise HTTPException(404, "Mock PASS authentication is disabled")
         return serialize(transaction_id, store.retry(transaction_id))
 
     @app.post("/demo/pass/{transaction_id}/{challenge_id}",
               dependencies=[Depends(require_key("FRAUDOPS_PASS_DEMO_KEY"))])
     def pass_result(transaction_id: int, challenge_id: str, outcome: PassResult):
-        if passkeys is not None:
+        if checkout_auth is not None:
             raise HTTPException(404, "Mock PASS authentication is disabled")
         return serialize(transaction_id, store.complete(
             transaction_id, challenge_id, outcome.result,
         ), show_challenge=False)
+
+    @app.post("/transactions/{transaction_id}/email/send", dependencies=[pg])
+    def send_email_code(transaction_id: int, account_id: Annotated[str, Depends(email_account)]):
+        return checkout_response(transaction_id, email_otp.send(transaction_id, account_id))
+
+    @app.post("/transactions/{transaction_id}/email/verify", dependencies=[pg])
+    def verify_email_code(
+        transaction_id: int, response: EmailOTPResponse, account_id: Annotated[str, Depends(email_account)],
+    ):
+        return checkout_response(transaction_id, email_otp.verify(
+            transaction_id, account_id, response.challenge_id, response.code,
+        ))
+
+    @app.post("/transactions/{transaction_id}/email/retry", dependencies=[pg])
+    def resend_email_code(transaction_id: int, account_id: Annotated[str, Depends(email_account)]):
+        return checkout_response(transaction_id, email_otp.send(transaction_id, account_id, retry=True))
 
     @app.post("/passkeys/register/options")
     def passkey_registration_options(account_id: Annotated[str, Depends(passkey_account)]):

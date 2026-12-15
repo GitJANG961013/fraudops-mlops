@@ -41,10 +41,10 @@ class Passkeys:
     @classmethod
     def from_env(cls, store):
         method = os.getenv("FRAUDOPS_AUTH_METHOD", "PASS_MOCK")
-        if method == "PASS_MOCK":
+        if method in {"PASS_MOCK", "EMAIL_OTP"}:
             return None
         if method != "PASSKEY":
-            raise ValueError("FRAUDOPS_AUTH_METHOD must be PASS_MOCK or PASSKEY")
+            raise ValueError("FRAUDOPS_AUTH_METHOD must be PASS_MOCK, EMAIL_OTP or PASSKEY")
         return cls(store, os.getenv("FRAUDOPS_PASSKEY_ORIGIN", "http://localhost:5173"),
                    os.getenv("FRAUDOPS_PASSKEY_DEMO_TOKEN", ""))
 
@@ -105,7 +105,7 @@ class Passkeys:
 
     def payment_options(self, transaction_id, account_id):
         with self.store.engine.begin() as db:
-            snapshot = self.store.lock_passkey_payment(db, transaction_id, account_id)
+            snapshot = self.store.lock_payment_auth(db, transaction_id, account_id)
             if snapshot.decision.response_status == "AUTH_REQUIRED":
                 credentials = self._descriptors(db, account_id)
             else:
@@ -124,7 +124,7 @@ class Passkeys:
 
     def verify_payment(self, transaction_id, account_id, challenge_id, credential):
         with self.store.engine.begin() as db:
-            snapshot = self.store.lock_passkey_payment(db, transaction_id, account_id)
+            snapshot = self.store.lock_payment_auth(db, transaction_id, account_id)
             if not snapshot.attempts or snapshot.attempts[-1].challenge_id != challenge_id:
                 raise HTTPException(409, "Passkey request does not match this transaction")
             if snapshot.decision.response_status != "AUTH_REQUIRED":
