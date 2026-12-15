@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<!--
+  시안 F · 모델 관리 (조회 전용) / Draft F · Model management (view only)
+  기욱님 12-15 요청 4번: 운영 모델 버전, 후보 비교, 전환·복구 이력, 51/71/81 정책을 보기만 하는 화면.
+  Request #4 (12-15): read-only screen for serving version, candidate comparison, switch/restore history and the 51/71/81 policy.
+  Input: 없음 (예시 데이터 내장) / none (embedded example data)
+  Output: 브라우저에서 바로 열리는 정적 HTML / static HTML, open directly in a browser
+  Run: 파일을 더블클릭해 브라우저로 열기 / double-click to open in a browser
+-->
+<html lang="ko"><head><meta charset="utf-8"><title>시안 F · 모델 관리 (조회 전용)</title>
+<style>
+:root{--bg:#f3f3f0;--panel:#fbfbf9;--side:#ecebe7;--ink:#1b1c1a;--ink2:#575852;--ink3:#93948c;--line:#d9d8d1;--soft:#e7e6e0;--accent:#9b1c2c;--ok:#2f6b4f;--warn:#8a6a12;--info:#2f5a8a}
+:root.dark{--bg:#121312;--panel:#191a19;--side:#151615;--ink:#e9eae6;--ink2:#acaea7;--ink3:#76786f;--line:#2b2d2a;--soft:#222422;--accent:#e0566a;--ok:#6fbf95;--warn:#d6b24e;--info:#7fa8d6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Noto Sans KR',-apple-system,'Segoe UI',sans-serif;font-size:12.5px;-webkit-font-smoothing:antialiased}
+.n{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column}
+.logo{font-weight:800;font-size:15px;margin:0 10px 28px;display:flex;align-items:center;gap:8px}.logo i{width:9px;height:9px;background:var(--ink)}
+.grp{font-size:10px;color:var(--ink3);letter-spacing:1.5px;margin:16px 10px 6px}
+aside a{position:relative;display:flex;justify-content:space-between;padding:9px 10px 9px 14px;border-radius:4px;color:var(--ink2)}
+aside a.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+aside a.on::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:2px;background:var(--ink)}
+aside a .c{color:var(--accent);font-weight:600}
+.who{margin-top:auto;border-top:1px solid var(--line);padding:12px 10px 0;font-size:11px;color:var(--ink3)}.who b{display:block;color:var(--ink);margin-bottom:2px}
+main{padding:20px 32px 48px;min-width:0;max-width:1240px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.crumb{font-size:11px;color:var(--ink3);margin-bottom:6px}h1{font-size:24px;margin:0;letter-spacing:-.7px;display:flex;align-items:center;gap:10px}
+.ro{font-size:10.5px;font-weight:600;letter-spacing:.5px;border:1px solid var(--ink3);color:var(--ink2);border-radius:3px;padding:2px 7px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:11px;padding:6px 11px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
+.banner{font-size:11.5px;color:var(--ink2);padding:10px 12px;border:1px dashed var(--warn);border-radius:4px;margin:16px 0 18px;line-height:1.75}
+.banner b{color:var(--ink)}
+.tag{display:inline-block;font-size:9px;letter-spacing:1px;padding:1px 5px;border-radius:2px;margin-left:6px;font-weight:600;vertical-align:1px}
+.mock{border:1px dashed var(--warn);color:var(--warn)}.wait{border:1px dotted var(--ink3);color:var(--ink3)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+h2{font-size:13px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:4px}
+.desc{font-size:10.5px;color:var(--ink3);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1.35fr;gap:12px;margin-bottom:12px}
+.ok{color:var(--ok)}.bad{color:var(--accent)}.muted{color:var(--ink3)}
+/* 현재 운영 */
+.cur{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;padding:4px 0 14px;border-bottom:1px solid var(--soft)}
+.ver{font-size:44px;font-weight:600;letter-spacing:-2px;line-height:1}
+.ver small{font-size:12px;color:var(--ink3);letter-spacing:0;margin-left:4px;font-weight:500}
+.alias{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+.kv{display:grid;grid-template-columns:110px 1fr;row-gap:0}
+.kv>div{padding:8px 0;border-top:1px solid var(--soft)}.kv>div:nth-child(-n+2){border-top:0}
+.kv .k{color:var(--ink3);font-size:11px}
+.chk{display:inline-flex;align-items:center;gap:6px}.chk::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok)}
+/* 후보 비교 */
+table{width:100%;border-collapse:collapse}
+th{font-size:10.5px;color:var(--ink3);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--soft);vertical-align:top}tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.cmp th:nth-child(2),.cmp td:nth-child(2){background:color-mix(in srgb,var(--soft) 55%,transparent)}
+.up{color:var(--ok);font-size:10.5px;margin-left:4px}.dn{color:var(--accent);font-size:10.5px;margin-left:4px}
+.verdict{margin-top:12px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:4px;line-height:1.7;font-size:11.5px}
+.verdict b{font-weight:700}
+/* 정책 */
+.bar{display:flex;height:34px;border-radius:4px;overflow:hidden;border:1px solid var(--line);margin:6px 0 4px}
+.bar>div{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--ink)}
+.b0{flex:51;background:color-mix(in srgb,var(--ok) 16%,var(--panel))}
+.b1{flex:20;background:color-mix(in srgb,var(--info) 18%,var(--panel))}
+.b2{flex:10;background:color-mix(in srgb,var(--warn) 26%,var(--panel))}
+.b3{flex:20;background:color-mix(in srgb,var(--accent) 26%,var(--panel))}
+.ticks{position:relative;height:16px;font-size:10px;color:var(--ink3)}.ticks span{position:absolute;transform:translateX(-50%)}
+.pol td:first-child{white-space:nowrap;font-weight:600}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:0}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--ink2)}
+/* 이력 */
+.kind{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:3px;border:1px solid var(--line);white-space:nowrap}
+.kind.sw2{border-color:var(--ink);color:var(--ink)}.kind.rb{border-color:var(--accent);color:var(--accent)}.kind.pol{border-color:var(--info);color:var(--info)}
+.locked{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:4px;font-size:11px;color:var(--ink3)}
+.locked button{font:inherit;font-size:11.5px;padding:6px 12px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink3);cursor:not-allowed}
+.api{margin-top:12px;font-size:10.5px;color:var(--ink3);line-height:1.8}
+.api .code{color:var(--ink3)}
+</style></head><body>
+<div class="app">
+<aside>
+<div class="logo"><i></i>FraudOps</div>
+<div class="grp">WORKSPACE</div>
+<a>대시보드</a><a>거래 내역</a><a>고위험 알림<span class="c n">2</span></a>
+<div class="grp">MODEL</div>
+<a>재학습 검토</a><a class="on">모델 관리</a>
+<div class="grp">TEST ENVIRONMENT</div>
+<a>모의 결제</a>
+<div class="who"><b>fraudops</b>Administrator</div>
+</aside>
+<main>
+<div class="top">
+<div><div class="crumb">워크스페이스 › 모델 › 모델 관리</div><h1>모델 관리 <span class="ro">조회 전용</span></h1></div>
+<div class="seg" role="group" aria-label="theme"><button data-theme="light">라이트</button><button data-theme="dark">다크</button></div>
+</div>
+
+<div class="banner">
+이 화면은 <b>보기만</b> 합니다. 모델 전환과 이전 버전 복구는 백엔드·ML 담당이 실행하고, 실행 결과가 여기 이력으로 남습니다.<br>
+화면의 숫자와 날짜는 모두 <b>예시</b>입니다 <span class="tag mock">예시</span>. 실제 값은 조회 API가 정해지면 연결합니다.
+</div>
+
+<div class="grid">
+<!-- 1. 현재 운영 모델 -->
+<section class="card">
+<h2>현재 운영 모델<span class="tag mock">예시</span></h2>
+<p class="desc">지금 결제 판정에 쓰이는 모델입니다.</p>
+<div class="cur">
+<div class="ver n">v1<small>버전</small></div>
+<div><span class="alias">운영 중 (champion)</span><div class="muted" style="margin-top:6px;font-size:11px">fraudops-ieee-cis · MLflow 모델 저장소</div></div>
+</div>
+<div class="kv n">
+<div class="k">적용 시각</div><div>2026-12-11 14:20</div>
+<div class="k">실제 응답 버전</div><div><span class="chk">서버 상태 확인(/health) 결과 v1 · 일치</span></div>
+<div class="k">점수 정책</div><div><span class="code">draft-v1-block-81</span></div>
+<div class="k">마지막 확인</div><div>2026-12-15 10:40</div>
+</div>
+</section>
+
+<!-- 2. 후보 비교 -->
+<section class="card">
+<h2>후보 모델 비교<span class="tag mock">예시</span></h2>
+<p class="desc">재학습으로 만들어진 후보를 같은 평가 데이터로 운영 모델과 비교한 결과입니다. 높을수록 좋은 지표는 ↑, 낮을수록 좋은 지표는 ↓로 표시합니다.</p>
+<table class="cmp n">
+<thead><tr><th>지표</th><th class="r">운영 v1</th><th class="r">후보 v2</th><th>설명</th></tr></thead>
+<tbody>
+<tr><td>PR-AUC ↑</td><td class="r">0.62</td><td class="r">0.65<span class="up">+0.03</span></td><td class="muted">사기를 얼마나 잘 골라내는지 (전체)</td></tr>
+<tr><td>81점 이상 재현율 ↑</td><td class="r">41%</td><td class="r">44%<span class="up">+3%p</span></td><td class="muted">실제 사기 중 즉시 차단된 비율</td></tr>
+<tr><td>81점 이상 비율 ↓</td><td class="r">1.9%</td><td class="r">2.3%<span class="dn">+0.4%p</span></td><td class="muted">전체 거래 중 차단되는 비율 (정상 고객 불편)</td></tr>
+<tr><td>71~80점 비율</td><td class="r">1.2%</td><td class="r">1.4%</td><td class="muted">추가 본인 확인으로 가는 비율</td></tr>
+<tr><td>평가 데이터</td><td class="r" colspan="2">확정 라벨 거래 10,000건 (사기 300건)</td><td class="muted">두 모델 모두 같은 데이터</td></tr>
+</tbody>
+</table>
+<div class="verdict"><b>판단: 검토 필요</b> · 사기를 더 잘 잡지만 차단 비율도 늘었습니다. 전환 여부는 백엔드·ML 담당이 정하고, 정해지면 아래 이력에 남습니다.</div>
+</section>
+</div>
+
+<!-- 3. 점수 정책 -->
+<section class="card" style="margin-bottom:12px">
+<h2>점수 정책 (51 / 71 / 81)<span class="tag mock">예시</span></h2>
+<p class="desc">위험 점수(0~100)에 따라 결제를 어떻게 처리하는지입니다. 경계 점수는 그 점수를 포함합니다. 정책 버전 <span class="code">draft-v1-block-81</span></p>
+<div class="bar"><div class="b0">정상 진행</div><div class="b1">위험 신호</div><div class="b2">추가 확인</div><div class="b3">즉시 차단</div></div>
+<div class="ticks n"><span style="left:0;transform:none">0</span><span style="left:50.5%">51</span><span style="left:70.3%">71</span><span style="left:80.2%">81</span><span style="right:0;left:auto;transform:none">100</span></div>
+<table class="pol" style="margin-top:8px">
+<thead><tr><th>점수</th><th>결과</th><th>고객에게 보이는 것</th><th>관리자 화면</th><th>서버 값</th></tr></thead>
+<tbody>
+<tr><td><span class="sw b0"></span>0 ~ 50</td><td>정상 진행</td><td>바로 결제 완료</td><td>목록에만 기록</td><td class="code">PROCEED · LOW_RISK</td></tr>
+<tr><td><span class="sw b1"></span>51 ~ 70</td><td>정상 진행 + 위험 신호</td><td>바로 결제 완료</td><td>위험 신호로 표시</td><td class="code">PROCEED · RISK_SIGNAL</td></tr>
+<tr><td><span class="sw b2"></span>71 ~ 80</td><td>추가 본인 확인</td><td>인증 창 → 성공하면 같은 거래로 진행</td><td>인증 결과 표시</td><td class="code">AUTH_REQUIRED · PASS_REQUIRED</td></tr>
+<tr><td><span class="sw b3"></span>81 ~ 100</td><td>즉시 차단</td><td>인증 없이 결제 거절</td><td>고위험 알림 생성</td><td class="code">BLOCKED · HIGH_RISK</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- 4. 전환·복구 이력 -->
+<section class="card">
+<h2>전환 · 복구 이력<span class="tag mock">예시</span></h2>
+<p class="desc">누가, 언제, 어떤 버전에서 어떤 버전으로 바꿨는지와 바꾼 뒤 확인 결과입니다. 최신순.</p>
+<table class="n">
+<thead><tr><th>시각</th><th>종류</th><th>변경</th><th>실행</th><th>사유</th><th>바꾼 뒤 확인</th></tr></thead>
+<tbody>
+<tr><td>12-14 16:05</td><td><span class="kind rb">이전 버전 복구</span></td><td>v2 → v1</td><td>ML 담당</td><td>차단 비율이 기준(2%)을 넘음</td><td><span class="chk">/health v1 · 대표 예측 일치</span></td></tr>
+<tr><td>12-13 11:30</td><td><span class="kind sw2">운영 전환</span></td><td>v1 → v2</td><td>ML 담당</td><td>재학습 후보 승인</td><td><span class="chk">/health v2 · 대표 예측 일치</span></td></tr>
+<tr><td>12-12 09:10</td><td><span class="kind pol">정책 변경</span></td><td class="code">draft-v1 → draft-v1-block-81</td><td>백엔드 담당</td><td>즉시 차단 기준 81점으로 확정</td><td class="muted">해당 없음</td></tr>
+<tr><td>12-11 14:20</td><td><span class="kind sw2">최초 운영</span></td><td>— → v1</td><td>ML 담당</td><td>첫 운영 모델 등록</td><td><span class="chk">/health v1</span></td></tr>
+</tbody>
+</table>
+<div class="locked"><span>전환·복구 버튼은 실행 API와 권한이 정해진 뒤에 추가합니다. 지금은 보기만 가능합니다.</span><button disabled>이 버전으로 전환</button></div>
+<div class="api">연결할 조회 API (백엔드와 협의 필요): 현재 운영 모델 · 후보 비교 결과 · 전환·복구 이력 · 현재 점수 정책</div>
+</section>
+</main>
+</div>
+<script>
+const root=document.documentElement;
+function setTheme(t){root.classList.toggle('dark',t==='dark');document.querySelectorAll('[data-theme]').forEach(b=>b.classList.toggle('on',b.dataset.theme===t))}
+document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>setTheme(b.dataset.theme));
+setTheme(new URLSearchParams(location.search).get('theme')||'light');
+</script>
+</body></html>
