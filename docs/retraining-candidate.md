@@ -1,5 +1,7 @@
 # FraudOps 재학습 인수인계
 
+2026-12-15 기준 DAG는 조회·데이터 확인·분기·학습 또는 생략·최종 결과의 6개 태스크로 구성된다. 백엔드 공통 결과 조회는 finalize_result의 return_value XCom을 사용한다. 서비스 DB 경로는 [최신 인수인계](../airflow/README-service-retraining.md), 실행 증빙은 [4일차 태스크 검증](evaluation/kyeongho-day04-dag.md)에 정리했다. 아래 앞부분은 기존 6피처 PyTorch 데모 재현이며 팀 LightGBM 경로는 뒤의 팀 Gold 준비·백테스트 절에 있다.
+
 담당은 신경호입니다. ③번 구성인 scikit-learn 전처리와 CPU PyTorch 모델을 학습합니다. 학습 컨테이너의 결과물은 모델 검토에 사용합니다. 현재 FastAPI의 운영 모델은 MLflow LightGBM 로더로 서빙합니다.
 
 ## 빌드와 IEEE-CIS 재현

@@ -1,0 +1,57 @@
+{
+  "service": {
+    "dag_run_id": "manual__2026-12-15T01:52:15.358520+00:00",
+    "dag_state": "success",
+    "task_states": {
+      "check_data": "success",
+      "choose_training_path": "success",
+      "fetch_transactions": "success",
+      "finalize_result": "success",
+      "skip_training": "success",
+      "train_candidate": "skipped"
+    },
+    "counts": {
+      "new_confirmed": 1,
+      "new_fraud": 1,
+      "train_rows": 2
+    },
+    "missing": {
+      "new_confirmed": 9999,
+      "new_fraud": 299
+    },
+    "excluded": [
+      {
+        "transaction_id": 4,
+        "reason": "label_pending"
+      }
+    ],
+    "evidence_source": "injected_fixture"
+  },
+  "snapshot": {
+    "dag_run_id": "manual__2026-12-15T01:52:27.184379+00:00",
+    "dag_state": "success",
+    "task_states": {
+      "check_data": "success",
+      "choose_training_path": "success",
+      "fetch_transactions": "success",
+      "finalize_result": "success",
+      "skip_training": "success",
+      "train_candidate": "skipped"
+    }
+  },
+  "sufficient_training": {
+    "dag_run_id": "manual__2026-12-15T01:52:40.743836+00:00",
+    "dag_state": "success",
+    "task_states": {
+      "check_data": "success",
+      "choose_training_path": "success",
+      "fetch_transactions": "success",
+      "finalize_result": "success",
+      "skip_training": "skipped",
+      "train_candidate": "success"
+    },
+    "scope": "Synthetic legacy PyTorch snapshot; model training verified, production model comparison not evaluated"
+  },
+  "service_model_files_created": 0,
+  "scope": "Local Airflow dags test; service DB rows injected as synthetic fixture"
+}

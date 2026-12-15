@@ -87,7 +87,21 @@ state는 running/completed/skipped/failed다. completed는 학습 처리가 끝�
 
 제외 사유는 label_pending, invalid_label, label_after_cutoff, invalid_timestamp, untrusted_label_source, outside_data_range, invalid_or_missing_input, duplicate_source_transaction, held_out_transaction, transaction_not_found다. 필수 입력 TransactionDT·card1과 금액의 유효성, 입력에 라벨이 섞였는지도 확인한다. 선택·평가 구간 거래는 학습 포함 목록에서 제외한다.
 
-백엔드는 Airflow에서 DAG Run ID로 train_candidate 태스크 상태와 return_value XCom을 조회한다. 태스크 완료 반환에는 status_path가 있으며, 실행 중에는 요청 ID로 같은 경로의 status.json을 읽을 수 있다. 요청 접수·대기 상태는 Airflow Run 상태로 확인한다. HTTP 결과 API는 백엔드에서 이 결과와 연결한다. 여러 워커와 백엔드가 읽을 공유 영속 볼륨이 필요하다.
+백엔드는 Airflow DAG Run 상태와 finalize_result 태스크의 return_value XCom을 조회한다. 학습 조건 미달이면 train_candidate는 skipped가 되므로 두 경로의 공통 결과는 finalize_result에서 읽는다. 요청·최종 결과 JSON의 필드는 기존 규격을 따른다. 실행 중에는 요청 ID로 status.json을 조회하며 phase=queried는 조회 완료, phase=validated는 데이터 확인 완료를 뜻한다. 요청 접수·대기 상태는 Airflow Run에서 확인한다. HTTP 결과 API는 백엔드에서 이 결과와 연결한다. 여러 워커와 백엔드가 읽을 공유 영속 볼륨이 필요하다.
+
+2026-12-15에 DAG를 다음 6개 태스크로 분리했다. 서비스 조회는 한 번 수행하고 이후 단계는 동일한 캐시를 사용한다.
+
+```mermaid
+flowchart LR
+    A[fetch_transactions] --> B[check_data]
+    B --> C{choose_training_path}
+    C --> D[train_candidate]
+    C --> E[skip_training]
+    D --> F[finalize_result]
+    E --> F
+```
+
+fetch_transactions는 입력 검증과 조회, check_data는 거래·라벨·건수 확인, choose_training_path는 실행 경로 선택을 맡는다. 생략 경로에서는 skip_training이 사유를 반환하고 모델 파일을 만들지 않는다. finalize_result는 성공한 학습·생략 경로의 결과를 반환한다. 선택되지 않은 경로가 skipped인 정상 동작을 허용하며 앞 단계 실패는 DAG 실패로 남긴다.
 
 ## 실행 방법
 
@@ -108,6 +122,6 @@ python airflow/dags/fraudops_retraining_service.py --request-file request-4.json
 
 ## 거래 4번 증빙 상태
 
-기욱님은 실제 DB에 정답이 없음을 확인했다고 전달했다. 경호 환경에는 실제 DB 접속 변수가 주입되지 않아 독립적인 실제 거래 4번 조회는 아직 실행하지 못했다. 위 명령으로 실행한 status.json과 DAG Run ID가 실제 증빙이다. label_pending 제외와 전체 확정 부족 시 missing 값을 확인해 평가 폴더에 추가해야 한다.
+2026-12-15 최신 main에 [기욱님 실제 MySQL 실행 증빙](../docs/evaluation/transaction-4-mysql/mysql-tx4-20261215T014538Z-5e5252/README.md)이 추가됐다. 기존 720314c 코드에서 거래 4번 label_pending 제외, 신규 확정·사기 0건, 부족 10,000건·300건과 생략을 확인했다. 새 6개 태스크로 팀 환경을 갱신한 뒤에는 finalize_result 조회까지 확인한다. 경호 환경에서 실제 DB에 독립 접속한 결과는 없으며, 기존 실DB 증빙은 백엔드 실행 자료를 근거로 연결한다.
 
 현재는 미확정 서비스 ID 4를 구성한 모의 데이터에서 검증했다. evidence_source=injected_fixture로 명시했으며 실제 DB 측정값과 구분했다. [검증 결과](../docs/evaluation/kyeongho-service-retraining.md)

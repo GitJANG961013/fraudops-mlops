@@ -186,7 +186,10 @@ def _write_service_snapshot(rows, records, settings, request, output, source_has
     return as_of
 
 
-def run_service_request(payload, output_root, *, run_id, candidate_model='lightgbm', settings=None, row_loader=None):
+def run_service_request(payload, output_root, *, run_id, candidate_model='lightgbm', settings=None,
+                        row_loader=None, phase='complete'):
+    if phase not in ('fetch', 'assess', 'execute', 'complete'):
+        raise ValueError('Unknown service request phase')
     settings = settings or settings_from_env()
     request, _ = validate_request(payload,settings)
     candidate_model = candidate_model or 'lightgbm'
@@ -218,7 +221,7 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
         cache=directory/'source-rows.json'
         evidence_source=prior.get('evidence_source') if cache.exists() else ('injected_fixture' if row_loader else 'mysql')
         status={'request_id':request['request_id'],'dag_run_ids':run_ids,'state':'running',
-                'status_path':str(status_path),'evidence_source':evidence_source}
+                'status_path':str(status_path),'evidence_source':evidence_source,'phase':phase}
         write_status(status_path,status)
         try:
             if cache.exists():
@@ -226,6 +229,10 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
             else:
                 rows=(row_loader or query_service_rows)(settings,request['selected_transaction_ids'])
                 write_status(cache,json.loads(rows.to_json(orient='table',date_format='iso',index=False)))
+            if phase == 'fetch':
+                status.update(phase='queried', source_sha256=sha256(cache))
+                write_status(status_path,status)
+                return status
             selection,counts,eligible,records=assess_rows(rows,request,settings)
             status.update(selection=selection,counts=counts,
                 required={'new_confirmed':RETRAIN_MIN_NEW_LABELS,'new_fraud':RETRAIN_MIN_NEW_FRAUD},
@@ -236,6 +243,8 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                 status.update(state='skipped',reason='skipped_insufficient_labels')
             elif not selection['included_transaction_ids']:
                 status.update(state='skipped',reason='no_eligible_selected_transactions')
+            elif phase == 'assess':
+                status.update(phase='validated')
             else:
                 snapshot=directory/'snapshot'
                 if not snapshot.exists():

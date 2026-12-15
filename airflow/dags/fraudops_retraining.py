@@ -1,4 +1,4 @@
-"""Manually train an offline candidate from an immutable feature snapshot."""
+"""Query, validate, branch and train from an immutable retraining request."""
 
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -8,10 +8,102 @@ import os
 from pathlib import Path
 
 from airflow.sdk import dag, get_current_context, task
-
-from fraudops_retraining_candidate import run_candidate
+from fraudops_retraining_candidate import prepare_inputs, run_candidate, sha256, snapshot_paths
 
 LOGGER = logging.getLogger(__name__)
+
+
+def validate_conf(conf):
+    if 'service_request' in conf and 'admin_request' in conf:
+        raise ValueError('Choose service_request or admin_request')
+    register = conf.get('register_challenger', False)
+    if type(register) is not bool:
+        raise ValueError('register_challenger must be a boolean')
+    if 'service_request' in conf:
+        if register:
+            raise ValueError('Service requests return comparison results for backend review')
+    elif type(conf.get('as_of_day')) is not int or conf['as_of_day'] < 0:
+        raise ValueError('Trigger config requires a nonnegative integer as_of_day')
+
+
+def service_phase(dag_run, phase):
+    from fraudops_retraining_service import run_service_request
+
+    conf = dag_run.conf or {}
+    result = run_service_request(
+        conf['service_request'], Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']),
+        run_id=dag_run.run_id, candidate_model=conf.get('candidate_model'), phase=phase,
+    )
+    LOGGER.info('dag_run_id=%s phase=%s state=%s counts=%s reason=%s',
+                dag_run.run_id, phase, result['state'], result.get('counts'), result.get('reason'))
+    return result
+
+
+def snapshot_check(conf):
+    snapshot = Path(os.environ['FRAUDOPS_RETRAIN_SNAPSHOT'])
+    if 'admin_request' in conf:
+        from fraudops_retraining_admin import normalize_request, selected_transactions
+
+        selection = selected_transactions(snapshot, normalize_request(conf['admin_request']), conf['as_of_day'])
+        if not selection['included_count']:
+            return {'should_train': False, 'counts': {}, 'reason': 'no_eligible_selected_transactions'}
+    minimum_labels, minimum_fraud, minimum_check = 10000, 300, None
+    audit_path = snapshot / 'snapshot_audit.json'
+    team_gold = audit_path.exists() and json.loads(audit_path.read_text(encoding='utf-8-sig')).get('profile') == 'team_gold'
+    if team_gold and os.getenv('FRAUDOPS_ML_SOURCE'):
+        from fraudops_retraining_team import use_ml_source
+
+        use_ml_source(os.environ['FRAUDOPS_ML_SOURCE'])
+        from config import RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
+        from training.evaluate import should_retrain
+
+        minimum_labels, minimum_fraud, minimum_check = RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD, should_retrain
+    summary, _ = prepare_inputs(snapshot, conf['as_of_day'], minimum_labels, minimum_fraud, min_check=minimum_check)
+    return {'should_train': summary['status'] == 'ready', 'counts': summary['counts'],
+            'reason': summary['status'], 'input_sha256': summary['input_sha256']}
+
+
+def execute_snapshot_request(dag_run, expected_inputs=None):
+    """Keep existing snapshot outputs, registration and retry identities."""
+    conf = dag_run.conf or {}
+    as_of_day = conf['as_of_day']
+    run_key = hashlib.sha256(dag_run.run_id.encode()).hexdigest()[:24]
+    snapshot = Path(os.environ['FRAUDOPS_RETRAIN_SNAPSHOT'])
+    if expected_inputs is not None:
+        files, _ = snapshot_paths(snapshot)
+        if {name: sha256(path) for name, path in files.items()} != expected_inputs:
+            raise ValueError('Prepared snapshot changed between validation and execution')
+    output = Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']) / run_key
+    LOGGER.info('dag_run_id=%s as_of_day=%s snapshot=%s output=%s',
+                dag_run.run_id, as_of_day, snapshot, output)
+    if 'admin_request' in conf:
+        from fraudops_retraining_admin import run_admin_request
+
+        admin_status = run_admin_request(
+            snapshot, Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']), conf['admin_request'],
+            as_of_day, run_id=dag_run.run_id, candidate_model=conf.get('candidate_model'),
+        )
+        if 'result_path' not in admin_status:
+            return admin_status
+        output = Path(admin_status['result_path']).parent
+        result = json.loads((output / 'result.json').read_text(encoding='utf-8'))
+    else:
+        result = run_candidate(snapshot, output, as_of_day, candidate_model=conf.get('candidate_model'))
+    if conf.get('register_challenger', False) and result.get('comparison', {}).get('approved'):
+        from fraudops_retraining_registry import register_challenger
+
+        registration = register_challenger(snapshot, output, Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']))
+        temporary = output / '.registry.json.tmp'
+        temporary.write_text(json.dumps(registration, indent=2), encoding='utf-8')
+        temporary.replace(output / 'registry.json')
+        LOGGER.info('Registered challenger version=%s mlflow_run_id=%s',
+                    registration['model_version'], registration['mlflow_run_id'])
+    response = {'status': result['status'], 'result_path': str(output / 'result.json'),
+                'counts': result['counts']}
+    if 'admin_request' in conf:
+        response.update(request_id=admin_status['request_id'], status_path=admin_status['status_path'],
+                        state=admin_status['state'], selection=admin_status['selection'])
+    return response
 
 
 @dag(
@@ -24,62 +116,67 @@ LOGGER = logging.getLogger(__name__)
 )
 def fraudops_retraining():
     @task(retries=1, retry_delay=timedelta(minutes=1))
-    def train_candidate():
+    def fetch_transactions():
+        dag_run = get_current_context()['dag_run']
+        conf = dag_run.conf or {}
+        validate_conf(conf)
+        if 'service_request' in conf:
+            return service_phase(dag_run, 'fetch')
+        snapshot = Path(os.environ['FRAUDOPS_RETRAIN_SNAPSHOT'])
+        LOGGER.info('dag_run_id=%s phase=fetch snapshot=%s', dag_run.run_id, snapshot)
+        return {'snapshot_path': str(snapshot)}
+
+    @task(retries=1, retry_delay=timedelta(minutes=1))
+    def check_data():
         dag_run = get_current_context()['dag_run']
         conf = dag_run.conf or {}
         if 'service_request' in conf:
-            if conf.get('register_challenger', False):
-                raise ValueError('Service requests currently return comparison results for backend review')
-            if 'admin_request' in conf:
-                raise ValueError('Choose service_request or admin_request')
-            from fraudops_retraining_service import run_service_request
+            result = service_phase(dag_run, 'assess')
+            return {'should_train': result['state'] == 'running', 'response': result}
+        result = snapshot_check(conf)
+        LOGGER.info('dag_run_id=%s phase=check counts=%s reason=%s',
+                    dag_run.run_id, result['counts'], result['reason'])
+        return result
 
-            return run_service_request(conf['service_request'], Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']),
-                run_id=dag_run.run_id, candidate_model=conf.get('candidate_model'))
-        as_of_day = conf.get('as_of_day')
-        if type(as_of_day) is not int or as_of_day < 0:
-            raise ValueError('Trigger config requires a nonnegative integer as_of_day')
-        register = conf.get('register_challenger', False)
-        if type(register) is not bool:
-            raise ValueError('register_challenger must be a boolean')
-        run_key = hashlib.sha256(dag_run.run_id.encode()).hexdigest()[:24]
-        snapshot = Path(os.environ['FRAUDOPS_RETRAIN_SNAPSHOT'])
-        output = Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']) / run_key
-        LOGGER.info('dag_run_id=%s as_of_day=%s snapshot=%s output=%s', dag_run.run_id, as_of_day, snapshot, output)
-        try:
-            if 'admin_request' in conf:
-                from fraudops_retraining_admin import run_admin_request
+    @task.branch
+    def choose_training_path(check):
+        target = 'train_candidate' if check['should_train'] else 'skip_training'
+        LOGGER.info('dag_run_id=%s selected_task=%s', get_current_context()['dag_run'].run_id, target)
+        return target
 
-                admin_status = run_admin_request(snapshot, Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']),
-                    conf['admin_request'], as_of_day, run_id=dag_run.run_id,
-                    candidate_model=conf.get('candidate_model'))
-                if 'result_path' not in admin_status:
-                    return admin_status
-                output = Path(admin_status['result_path']).parent
-                result = json.loads((output / 'result.json').read_text(encoding='utf-8'))
-            else:
-                result = run_candidate(snapshot, output, as_of_day, candidate_model=conf.get('candidate_model'))
-            if register and result.get('comparison', {}).get('approved'):
-                from fraudops_retraining_registry import register_challenger
+    @task(retries=1, retry_delay=timedelta(minutes=1))
+    def train_candidate(check):
+        dag_run = get_current_context()['dag_run']
+        if 'service_request' in (dag_run.conf or {}):
+            return service_phase(dag_run, 'execute')
+        return execute_snapshot_request(dag_run, check.get('input_sha256'))
 
-                registration = register_challenger(snapshot, output, Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']))
-                temporary = output / '.registry.json.tmp'
-                temporary.write_text(json.dumps(registration, indent=2), encoding='utf-8')
-                temporary.replace(output / 'registry.json')
-                LOGGER.info('Registered challenger version=%s mlflow_run_id=%s',
-                            registration['model_version'], registration['mlflow_run_id'])
-        except Exception:
-            LOGGER.exception('Retraining failed for run %s', dag_run.run_id)
-            raise
-        LOGGER.info('dag_run_id=%s status=%s counts=%s', dag_run.run_id, result['status'], result['counts'])
-        response = {'status': result['status'], 'result_path': str(output / 'result.json'),
-                    'counts': result['counts']}
-        if 'admin_request' in conf:
-            response.update(request_id=admin_status['request_id'], status_path=admin_status['status_path'],
-                            state=admin_status['state'], selection=admin_status['selection'])
-        return response
+    @task
+    def skip_training(check):
+        dag_run = get_current_context()['dag_run']
+        if 'service_request' in (dag_run.conf or {}):
+            return check['response']
+        # The existing runner writes the same skip result without fitting a model.
+        return execute_snapshot_request(dag_run, check.get('input_sha256'))
 
-    train_candidate()
+    @task(trigger_rule='none_failed_min_one_success')
+    def finalize_result():
+        context = get_current_context()
+        results = context['ti'].xcom_pull(task_ids=['train_candidate', 'skip_training'])
+        result = next((item for item in results if item is not None), None)
+        if result is None:
+            raise ValueError('No training or skip result was produced')
+        LOGGER.info('dag_run_id=%s final_result=%s', context['dag_run'].run_id, result)
+        return result
+
+    fetched = fetch_transactions()
+    checked = check_data()
+    fetched >> checked
+    choice = choose_training_path(checked)
+    trained = train_candidate(checked)
+    skipped = skip_training(checked)
+    choice >> [trained, skipped]
+    [trained, skipped] >> finalize_result()
 
 
 retraining_dag = fraudops_retraining()

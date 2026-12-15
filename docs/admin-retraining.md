@@ -66,7 +66,7 @@ status.json은 원자적으로 갱신한다. state는 running, completed, skippe
 
 학습 생략 사유는 no_eligible_selected_transactions 또는 skipped_insufficient_labels다. 후보 비교 상태는 기존 not_evaluated, rejected_metrics, serving_review_required를 그대로 사용한다. 데이터의 피처 전체나 비밀번호를 상태 파일에 저장하지 않는다. 선택 거래 ID가 포함되므로 상태 조회는 백엔드의 관리자 권한을 적용해야 한다.
 
-백엔드는 우선 Airflow DAG Run/태스크 상태와 XCom의 request_id·status_path·result_path를 연결할 수 있다. 상태 파일 자체를 HTTP API로 제공하는 기능은 이 변경에 포함되지 않는다. 백엔드가 파일을 읽을 공유 경로 또는 결과 전달 API는 합의 후 연결한다. 대기·큐잉 상태는 Airflow의 실행 상태에서 확인한다.
+백엔드는 Airflow DAG Run 상태와 finalize_result 태스크 return_value XCom의 request_id·status_path·result_path를 연결한다. 2026-12-15의 태스크 분리 이후 학습 생략 시 train_candidate는 skipped이므로 finalize_result를 공통 조회 지점으로 사용한다. 상태 파일의 HTTP 제공과 공유 결과 경로는 백엔드와 연결하며 대기·큐잉 상태는 Airflow에서 확인한다.
 
 ## 테스트 방법
 

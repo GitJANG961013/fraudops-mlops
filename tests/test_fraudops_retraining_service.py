@@ -116,6 +116,32 @@ class ServiceRequestTests(unittest.TestCase):
         self.assertEqual(result['missing'],{'new_confirmed':10000,'new_fraud':300})
         self.assertEqual(result['selection']['excluded_transactions'][0]['reason'],'transaction_not_found')
 
+    def test_fetch_and_assess_reuse_cached_query_without_training(self):
+        with patch('fraudops_retraining_service.run_candidate') as train:
+            fetched=run_service_request(self.request,self.root,run_id='staged',settings=self.settings,
+                row_loader=lambda *_:fixture(),phase='fetch')
+            self.assertEqual(fetched['phase'],'queried')
+            self.assertNotIn('counts',fetched)
+            with patch('fraudops_retraining_service.query_service_rows',side_effect=AssertionError('second query')):
+                checked=run_service_request(self.request,self.root,run_id='staged',settings=self.settings,phase='assess')
+            self.assertEqual(checked['state'],'skipped')
+            self.assertEqual(checked['evidence_source'],'injected_fixture')
+            self.assertEqual(checked['missing']['new_confirmed'],9999)
+        train.assert_not_called()
+
+    def test_sufficient_assessment_waits_for_training_task(self):
+        use_ml_source(ROOT/'ml')
+        rows=fixture().iloc[:2].copy()
+        rows.labeled_at='2026-12-03T00:00:00Z'
+        request={**self.request,'selected_transaction_ids':[1]}
+        with patch('training.evaluate.should_retrain',return_value=True):
+            with patch('fraudops_retraining_service.run_candidate') as train:
+                checked=run_service_request(request,self.root,run_id='staged',settings=self.settings,
+                    row_loader=lambda *_:rows,phase='assess')
+        train.assert_not_called()
+        self.assertEqual(checked['state'],'running')
+        self.assertEqual(checked['phase'],'validated')
+
 
 if __name__=='__main__':
     unittest.main()
