@@ -40,16 +40,18 @@
 
 점수 표시: API 99.9711015 → 화면 99 (내림, 81점 경계 근처에서 반올림하지 않는 규칙과 일치).
 
-## 프론트 변경 (커밋 전)
+## 프론트 변경 (반영됨)
 
-- `frontend/src/main.tsx`: 인증 경로를 백엔드 OpenAPI에 맞춤 (`/admin/auth/login|me|logout` → `/admin/login|me|logout`).
-- `frontend/vite.config.ts`: 프록시 `changeOrigin: true` (인수인계 문서 기준).
+- `frontend/src/main.tsx`: 인증 경로를 백엔드 OpenAPI에 맞춤 (`/admin/auth/login|me|logout` → `/admin/login|me|logout`). 거래 목록 줄 전체 클릭으로 상세 이동 (`10-row-click-fix-transaction-4.png`). 새 패턴 검토 대상 탭·상세 검토 칸.
+- `frontend/src/PaymentCheck.tsx`: 결제 판정 흐름 확인 화면 (모의 인증, 이메일 인증번호).
+- `frontend/vite.config.ts`, `frontend/run-dev.ps1`: 개발 서버가 결제 키·시연 토큰을 서버 쪽에서만 붙임.
 
 ## 남은 작업
 
-- 백엔드 커밋 해시: 로그인·검토 조회·모의 결제 main 반영 e2d76de (12-15).
-- 모의 환경 키 누락 401, 없는 거래 404 (75·81점 흐름은 12-15 확인 완료).
+- 모의 환경 키 누락 401, 없는 거래 404 확인.
 - 로그인 상태에서 없는 거래 404 화면 확인.
-- 거래 목록: API 모드에서 거래 ID 글자를 눌러도 상세로 가지 않고 줄 끝 `>`만 동작함. 줄 전체 클릭, 표 가로 잘림 수정 필요.
+- 거래 목록 표 가로 잘림 수정 (메뉴 정리 때).
 - 화면 문구 정리: 로그인·대시보드의 "인증 API 경로는 PL 계약 확인 필요" 안내는 이제 맞지 않음. 비밀번호 변경 화면이 부르는 `/admin/auth/password`는 서버에 없음.
+- 세션 만료(로그인 61분 뒤) 재로그인 안내 확인.
+- 이메일 인증번호 실제 메일 확인 (테스트 서버 메일 설정 뒤).
 - 참고: 아이디는 대소문자를 구분함 (`fraudops`).
