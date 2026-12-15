@@ -6,7 +6,7 @@
 - 작성: 백선영 (프론트)
 - 출처: ① 프론트엔드 업무지침서(12-14 초안) ② 프론트 연동 인수인계(LAN v1) ③ 12-14 추가 요청(결제 ID 일치·재학습·비용·패스키)
 - 백엔드 기준: 팀 저장소 main `3fcf40a` (12-14 15:48, 다른 브랜치·PR 없음) / 팀 LAN 테스트 API(모델 v1, 정책 draft-v1-block-81)
-- 근거 파일: `frontend/docs/evaluation/lan-test/`
+- 근거 파일: `frontend/docs/evaluation/frontend-lan-v1-20261214/`
 
 | 상태 | 뜻 |
 |---|---|
@@ -159,7 +159,7 @@
 | 2026-12-14 | 프론트 | F-08 | D08 점수 없음 | F-11 실행 후 거래 내역에서 HELD 거래 확인 → 상세 열기 | "점수 없음" 표시 + 응답 risk_score null |
 | 2026-12-14 | 프론트 | F-09 | D09 자동 갱신 중단 | 알림 화면에서 Network에 20초마다 `alerts` 요청 확인 → 로그아웃 → 1분 기다림 | 로그아웃 뒤 `alerts` 요청이 더 없음 |
 | 2026-12-14 | 프론트 | F-10 | D10 404 | 로그인 상태로 주소창에 `localhost:5173/admin/transactions/999999` | 화면 안내 + Network 404 |
-| 2026-12-14 | 프론트 | F-11 | P05·P06·P07 | `frontend/docs/evaluation/lan-test`에서 `powershell -ExecutionPolicy Bypass -File .\send_payment_checks.ps1` → 결제 테스트 키 입력 | 터미널 결과 + 자동 저장 `11-payment-checks-*.json` |
+| 2026-12-14 | 프론트 | F-11 | P05·P06·P07 | `frontend/docs/evaluation/frontend-lan-v1-20261214`에서 `powershell -ExecutionPolicy Bypass -File .\send_payment_checks.ps1` → 결제 테스트 키 입력 | 터미널 결과 + 자동 저장 `11-payment-checks-*.json` |
 
 ## 4. 백엔드에 요청할 것
 

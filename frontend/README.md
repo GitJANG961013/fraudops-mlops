@@ -15,7 +15,7 @@ npm.cmd run dev
 ## 현재 상태
 
 - 샘플 모드는 로그인 화면의 ‘샘플 데이터로 둘러보기’에서 명시적으로 시작합니다. 로그인 성공을 흉내 내거나 계정/비밀번호를 비교하지 않습니다. 페이지 새로고침 시 샘플 상태는 초기화됩니다.
-- 2026-12-14 팀 LAN 테스트 API(LightGBM v1)와 로그인·세션·대시보드·거래·알림·읽음·로그아웃을 연동해 확인했습니다. 결과: [`frontend/docs/evaluation/lan-test/`](docs/evaluation/lan-test/README.md), 진행 현황: [`frontend/docs/evaluation/frontend-requirements-status.md`](docs/evaluation/frontend-requirements-status.md).
+- 2026-12-14 팀 LAN 테스트 API(LightGBM v1)와 로그인·세션·대시보드·거래·알림·읽음·로그아웃을 연동해 확인했습니다. 결과: [`frontend/docs/evaluation/frontend-lan-v1-20261214/`](docs/evaluation/frontend-lan-v1-20261214/README.md), 진행 현황: [`frontend/docs/evaluation/frontend-requirements-status.md`](docs/evaluation/frontend-requirements-status.md).
 - 비밀번호 변경·패스키·재학습 화면은 백엔드 API가 준비되면 연결합니다(연동 대기).
 - 샘플 거래 3건, 고위험 알림 1건. 모두 팀 레포 `ml/serving/examples/`(커밋 9fddb2e)에서 왔습니다. 거래 ID는 요청 파일의 IEEE 원본 TransactionID(3343244, 3350152, 3418703), 점수는 `expected_scores.json`의 기대 확률 x 100, 상태·사유는 `backend/main.py` `choose_action` 규칙, 정책 버전은 `draft-v1-block-81`입니다. 모델 버전은 확인된 값이 없어 '버전 미확인'으로 표시합니다. 실제 API 응답이 아니며, 51~80점 구간(위험 신호·추가 인증)은 실제 샘플이 없어 넣지 않았습니다. 점수는 floor(확률 x 100) 정수로 표시합니다. 날짜 필터는 실제 API 모드에서만 적용됩니다.
 - 확정 사기 집계는 모델 차단과 분리했습니다. 금액/생성시각/전체 이력처럼 관리자 API에서 제공하지 않는 항목을 만들어내지 않습니다.
