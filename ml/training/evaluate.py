@@ -3,12 +3,13 @@
 - pick_threshold / metrics : 후보 모델끼리 같은 Recall 에서 비교할 때 사용
 - policy_metrics           : 서버 점수 정책(51/71/81) 그대로 운영 성능을 잴 때 사용
 - should_retrain / approve : 03 재학습 실행 조건·승인 기준 (approve 는 policy_metrics 기준)
+- select_candidate         : 03 여러 후보(LightGBM·XGBoost) 중 적용 검토 대상 선택
 """
 import numpy as np
 from sklearn.metrics import (average_precision_score, f1_score, precision_recall_curve,
                              precision_score, recall_score, roc_auc_score)
 
-from config import (APPROVE_MAX_BLOCK_RATE_CHANGE, APPROVE_MAX_PRECISION_DROP, APPROVE_MAX_RECALL_DROP,
+from config import (APPROVE_MAX_BLOCK_RATE_CHANGE, CANDIDATE_MODELS, APPROVE_MAX_PRECISION_DROP, APPROVE_MAX_RECALL_DROP,
                      APPROVE_MIN_PR_AUC_GAIN, MIN_RECALL, POLICY_BANDS, POLICY_VERSION,
                      RETRAIN_MIN_NEW_FRAUD, RETRAIN_MIN_NEW_LABELS)
 
@@ -76,18 +77,61 @@ def should_retrain(n_new_confirmed: int, n_new_fraud: int) -> bool:
     return n_new_confirmed >= RETRAIN_MIN_NEW_LABELS and n_new_fraud >= RETRAIN_MIN_NEW_FRAUD
 
 
-def approve(candidate: dict, champion: dict) -> tuple[bool, str]:
-    """03 승인 기준. 같은 고정 valid 에서 policy_metrics() 로 잰 dict 두 개를 받는다."""
+def approve_checks(candidate: dict, champion: dict) -> list[dict]:
+    """approve() 의 조건별 결과. 화면·기록용 구조: [{"name", "actual", "passed"}, ...]"""
     gain = candidate["pr_auc"] - champion["pr_auc"]
     cb, hb = candidate["at_block"], champion["at_block"]
     cs, hs = candidate["at_step_up"], champion["at_step_up"]
     rate_change = abs(cb["rate"] - hb["rate"]) / max(hb["rate"], 1e-9)
-    checks = {
-        f"PR-AUC +{APPROVE_MIN_PR_AUC_GAIN} 이상 (실제 {gain:+.4f})": gain >= APPROVE_MIN_PR_AUC_GAIN,
-        f"81점+ Recall 유지 (실제 {cb['recall'] - hb['recall']:+.4f})": cb["recall"] >= hb["recall"] - APPROVE_MAX_RECALL_DROP,
-        f"71점+ Recall 유지 (실제 {cs['recall'] - hs['recall']:+.4f})": cs["recall"] >= hs["recall"] - APPROVE_MAX_RECALL_DROP,
-        f"81점+ Precision 하락 <= {APPROVE_MAX_PRECISION_DROP} (실제 {hb['precision'] - cb['precision']:+.4f})":
-            hb["precision"] - cb["precision"] <= APPROVE_MAX_PRECISION_DROP,
-        f"81점+ 비율 변화 <= {APPROVE_MAX_BLOCK_RATE_CHANGE:.0%} (실제 {rate_change:.1%})": rate_change <= APPROVE_MAX_BLOCK_RATE_CHANGE,
-    }
-    return all(checks.values()), " / ".join(f"{'OK' if v else 'NG'} {k}" for k, v in checks.items())
+    rows = [
+        (f"PR-AUC +{APPROVE_MIN_PR_AUC_GAIN} 이상", f"{gain:+.4f}", gain >= APPROVE_MIN_PR_AUC_GAIN),
+        ("81점+ Recall 유지", f"{cb['recall'] - hb['recall']:+.4f}", cb["recall"] >= hb["recall"] - APPROVE_MAX_RECALL_DROP),
+        ("71점+ Recall 유지", f"{cs['recall'] - hs['recall']:+.4f}", cs["recall"] >= hs["recall"] - APPROVE_MAX_RECALL_DROP),
+        (f"81점+ Precision 하락 <= {APPROVE_MAX_PRECISION_DROP}", f"{hb['precision'] - cb['precision']:+.4f}",
+         hb["precision"] - cb["precision"] <= APPROVE_MAX_PRECISION_DROP),
+        (f"81점+ 비율 변화 <= {APPROVE_MAX_BLOCK_RATE_CHANGE:.0%}", f"{rate_change:.1%}", rate_change <= APPROVE_MAX_BLOCK_RATE_CHANGE),
+    ]
+    return [{"name": n, "actual": a, "passed": bool(ok)} for n, a, ok in rows]
+
+
+def approve(candidate: dict, champion: dict) -> tuple[bool, str]:
+    """03 승인 기준. 같은 고정 평가 거래에서 policy_metrics() 로 잰 dict 두 개를 받는다."""
+    checks = approve_checks(candidate, champion)
+    return (all(c["passed"] for c in checks),
+            " / ".join(f"{'OK' if c['passed'] else 'NG'} {c['name']} (실제 {c['actual']})" for c in checks))
+
+
+def select_candidate(candidates: dict, champion: dict) -> dict:
+    """여러 후보 중 운영 적용 검토 대상을 고른다 (2026-12-15 진행안 ②-3~6).
+
+    candidates: {후보 이름: {"selection_ap": 선택 구간 AP, "policy": 평가 거래 policy_metrics()}}
+    champion  : 같은 평가 거래에서 잰 운영 모델 policy_metrics()
+    순서: 선택 구간 AP 내림차순(같으면 CANDIDATE_MODELS 순) → 후보별 approve() → 통과한 첫 후보.
+    통과 후보가 없으면 decision="keep_champion".
+    """
+    if not candidates:
+        raise ValueError("후보가 없음")
+    order = {k: i for i, k in enumerate(CANDIDATE_MODELS)}
+    for name, c in candidates.items():
+        ap = c.get("selection_ap")
+        if ap is None or not np.isfinite(ap):
+            raise ValueError(f"{name}: selection_ap 없음 또는 NaN")
+    ranking = sorted(candidates, key=lambda k: (-candidates[k]["selection_ap"], order.get(k, len(order)), k))
+    results, selected = {}, None
+    for rank, name in enumerate(ranking, 1):
+        ok, reason = approve(candidates[name]["policy"], champion)
+        results[name] = {"rank": rank, "selection_ap": float(candidates[name]["selection_ap"]),
+                         "pr_auc": float(candidates[name]["policy"]["pr_auc"]),
+                         "approved": ok, "reason": reason,
+                         "checks": approve_checks(candidates[name]["policy"], champion)}
+        if ok and selected is None:
+            selected = name
+    if selected is None:
+        summary = "모든 후보가 승인 기준 미달 → 운영 모델 유지"
+    elif selected == ranking[0]:
+        summary = f"선택 구간 AP 1위 {selected} 승인 통과 → 적용 검토 대상"
+    else:
+        summary = f"1위 {ranking[0]} 미달, 다음 순위 {selected} 승인 통과 → 적용 검토 대상"
+    return {"decision": "propose" if selected else "keep_champion", "selected": selected,
+            "ranking": ranking, "candidates": results, "summary": summary,
+            "champion_pr_auc": float(champion["pr_auc"]), "policy_version": POLICY_VERSION}

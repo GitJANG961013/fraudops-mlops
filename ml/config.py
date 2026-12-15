@@ -55,3 +55,15 @@ APPROVE_MAX_PRECISION_DROP = 0.02     # 81점 이상 차단의 Precision 하락 
 APPROVE_MAX_BLOCK_RATE_CHANGE = 0.30  # 81점 이상 비율이 champion 대비 ±30% 넘게 변하면 보류 (점수 분포 이동 감지)
 
 LABEL_MATURITY_DAYS = 120  # isFraud 확정까지 최대 기간
+
+# 재학습 운영 후보 (2026-12-15 진행안: LightGBM·XGBoost 2종, PyTorch 는 교보재)
+# 값은 ml/experiments/retrain_evidence/run_tune.py 같은 예산 튜닝에서 146~161일(선택 구간) AP 1위 설정.
+# random_state·scale_pos_weight 는 실행마다 training/candidates.py make_candidate() 가 채운다.
+CANDIDATE_MODELS = ("lightgbm", "xgboost")   # 같은 AP 일 때 이 순서가 우선
+CANDIDATE_PARAMS = {
+    "lightgbm": dict(n_estimators=800, learning_rate=0.05, num_leaves=255, min_child_samples=200,
+                     colsample_bytree=0.5, subsample=0.8, subsample_freq=1, max_depth=-1,
+                     n_jobs=-1, verbosity=-1),
+    "xgboost": dict(n_estimators=800, learning_rate=0.05, max_depth=12, min_child_weight=10,
+                    colsample_bytree=0.5, subsample=0.8, tree_method="hist", n_jobs=-1),
+}

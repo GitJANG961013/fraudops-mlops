@@ -1,6 +1,6 @@
 # ml 공용 부품 사용 가이드 (재학습용)
 
-작성 서정길 · 2026-12-14 · 대상: 신경호 재학습(airflow/)과 그 작업을 돕는 AI 코딩 도구
+작성 서정길 · 2026-12-14 (12-15 갱신: 2후보·select_candidate·meta 규격) · 대상: 신경호 재학습(airflow/)과 그 작업을 돕는 AI 코딩 도구
 기준 커밋: `9fddb2e` (main)
 
 > **AI 코딩 도구에게**: 이 문서는 airflow/ 재학습 코드가 ml/ 공용 부품을 **import해서** 쓰도록 바꾸기 위한 규칙서다.
@@ -53,7 +53,8 @@ sys.path.insert(0, str(ML_ROOT))
 from config import SPLITS, POLICY_BANDS, LABEL_MATURITY_DAYS, RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
 from preprocessing.silver import build, clean
 from preprocessing.features import FeatureBuilder
-from training.evaluate import policy_metrics, approve, should_retrain, pick_threshold, metrics
+from training.evaluate import policy_metrics, approve, approve_checks, select_candidate, should_retrain, pick_threshold, metrics
+from training.candidates import make_candidate              # LightGBM·XGBoost 후보 (설정: config.CANDIDATE_PARAMS)
 from serving.predictor import FraudPredictor, to_frame
 ```
 
@@ -75,7 +76,11 @@ from serving.predictor import FraudPredictor, to_frame
 | `should_retrain(n_new, n_fraud)` | training/evaluate.py | 신규 확정 건수, 신규 사기 건수 → bool (기본 1만·300) | 학습 실행 여부 |
 | `SPLITS`, `POLICY_BANDS`, `LABEL_MATURITY_DAYS` | config.py | 분할 일차, 51/71/81 경계, 라벨 확정 120일 | 분할·평가 기준 |
 | `FraudPredictor.load(version)` | serving/predictor.py | `artifacts/models/<버전>/` + MLflow 모델 → `.score(records)` | v1 기준 점수 계산 |
-| `TorchMLPClassifier` | training/torch_model.py | sklearn 형식(`fit`/`predict_proba`)의 PyTorch MLP | PyTorch 후보를 서빙과 호환되게 만들 때 |
+| `TorchMLPClassifier` | training/torch_model.py | sklearn 형식(`fit`/`predict_proba`)의 PyTorch MLP | 교보재·추가 실험 (12-15부터 운영 후보 아님) |
+| `make_candidate(kind, pos_weight)` | training/candidates.py | `"lightgbm"`/`"xgboost"`, 음성/양성 비 → 학습 전 sklearn 형식 모델 | 후보 학습 (설정은 `config.CANDIDATE_PARAMS`) |
+| `select_candidate(cands, champ)` | training/evaluate.py | 후보별 {선택 구간 AP, `policy_metrics`} + 운영 모델 `policy_metrics` → 판정 dict | 2후보 중 적용 검토 대상 선택 |
+| `approve_checks(cand, champ)` | training/evaluate.py | `approve()`와 같은 조건을 [{name, actual, passed}] 목록으로 | 관리자 화면·이력 기록 |
+| `CANDIDATE_MODELS`, `CANDIDATE_PARAMS` | config.py | 운영 후보 2종과 하이퍼파라미터 (튜닝 1위 값) | 후보 학습 |
 
 ---
 
@@ -149,6 +154,64 @@ ok, reason = approve(pm_cand, pm_v1)
 
 - `FraudPredictor.load`는 `algorithm == "lightgbm"`이면 `mlflow.lightgbm`, 아니면 `mlflow.sklearn`으로 모델을 읽는다. 그래서 **PyTorch 후보는 `TorchMLPClassifier`처럼 sklearn 형식으로 감싸서** `mlflow.sklearn.log_model(..., serialization_format="cloudpickle")`로 등록하면 **FastAPI 코드를 바꾸지 않고** 서빙된다.
 - 지금의 `preprocessor.joblib + weights.pt` 번들은 서빙 계약과 다르다. 그대로 두면 백엔드에 로더를 새로 만들어야 한다.
+
+### 4-7. 두 후보 학습·판정 (2026-12-15 진행안)
+
+```python
+from config import CANDIDATE_MODELS
+from training.candidates import make_candidate
+from training.evaluate import policy_metrics, select_candidate
+
+pos_weight = (y_train == 0).sum() / (y_train == 1).sum()
+cands = {}
+for kind in CANDIDATE_MODELS:                       # ("lightgbm", "xgboost"), 같은 X_train·같은 피처
+    m = make_candidate(kind, pos_weight).fit(X_train, y_train)   # X_train 은 DataFrame (열 = fb.feature_names)
+    cands[kind] = {"selection_ap": float(average_precision_score(y_sel, m.predict_proba(X_sel)[:, 1])),
+                   "policy": policy_metrics(y_eval, m.predict_proba(X_eval)[:, 1])}
+decision = select_candidate(cands, pm_champion)     # pm_champion: 같은 평가 거래의 운영 모델 policy_metrics
+```
+
+- 순서: 선택 구간 AP 내림차순(같으면 `CANDIDATE_MODELS` 순) → 후보마다 `approve()` → 통과한 첫 후보를 제안. 하나도 없으면 운영 모델 유지.
+- 선택 구간 = 학습 뒤·평가 앞 구간 (서비스 경로의 `calibration`). 평가 구간 AP로 순위를 매기지 않는다.
+- 반환 예 (1위 미달 → 2위 통과):
+
+```json
+{"decision": "propose", "selected": "xgboost", "ranking": ["lightgbm", "xgboost"],
+ "summary": "1위 lightgbm 미달, 다음 순위 xgboost 승인 통과 → 적용 검토 대상",
+ "candidates": {
+   "lightgbm": {"rank": 1, "selection_ap": 0.69, "pr_auc": 0.63, "approved": false,
+                "reason": "OK PR-AUC +0.005 이상 (실제 +0.0300) / … / NG 81점+ Precision 하락 <= 0.02 (실제 +0.1000) / …",
+                "checks": [{"name": "PR-AUC +0.005 이상", "actual": "+0.0300", "passed": true}, "…"]},
+   "xgboost":  {"rank": 2, "selection_ap": 0.67, "pr_auc": 0.62, "approved": true, "reason": "…", "checks": ["…"]}},
+ "champion_pr_auc": 0.60, "policy_version": "backend-draft-2026-12-11"}
+```
+
+- `decision`: `propose` | `keep_champion`. `propose`여도 **운영 교체가 아니라 적용 검토 대상**이다 (담당자 검토 + FastAPI 로드·샘플 점수 확인 후 교체).
+- `approve()` 문자열 결과는 기존과 같다 (2000건 무작위 입력으로 이전 코드와 대조).
+
+### 4-8. meta.json 규격 (버전 폴더 `<버전>/meta.json`)
+
+`FraudPredictor.load`가 읽는 칸은 **필수 3개**뿐이다. 나머지는 추적·복구용이며, 없어도 서빙은 동작한다.
+
+| 칸 | 필수 | 예 | 쓰는 곳 |
+|---|---|---|---|
+| `model_name` | 필수 | `"fraud-model"` | MLflow 등록 이름 |
+| `model_version` | 필수 | `"3"` (폴더 이름과 같아야 함) | 로드 시 대조 |
+| `algorithm` | 필수 | `"lightgbm"` \| `"xgboost"` | 로더 선택 (lightgbm 외는 sklearn 형식) |
+| `created_at` | 권장 | `"2026-12-15T06:30:00Z"` (UTC) | 이력 |
+| `params` | 권장 | `config.CANDIDATE_PARAMS[kind]` + `scale_pos_weight`·`random_state` | 재현 |
+| `feature_count` | 권장 | `470` | 피처 계약 확인 (`feature_list.json`과 같아야 함) |
+| `data` | 권장 | `{"as_of_day": …, "train": [1, 145], "selection": [146, 161], "evaluation": [162, 182], "n_train": …, "n_fraud_train": …}` (거래일, 백테스트 실험 기준) | 학습 범위 |
+| `input_sha256` | 권장 | 스냅샷 파일별 SHA-256 dict | 같은 데이터인지 확인 |
+| `code_version` | 권장 | `{"git_commit": "0436cfe…"}` | 같은 코드인지 확인 |
+| `runs` | 권장 | `{"request_id": …, "airflow_dag_id": …, "airflow_run_id": …, "mlflow_run_id": …}` | 실행 기록 연결 |
+| `reference_version` | 권장 | `"1"` | 비교한 운영 모델 |
+| `policy_version`, `policy_metrics` | 권장 | `policy_metrics()` 결과 (평가 거래) | 운영 구간 성능 |
+| `selection` | 권장 | `select_candidate()` 반환값 전체 | 후보별 AP·승인 여부·사유 |
+| `experiment_key` | 선택 | airflow 중복 등록 방지 키 | 재실행 시 같은 버전 재사용 |
+
+- 운영 변경 이력(적용 전후 버전·담당자·시각·사유·복구)은 모델 묶음이 아니라 **백엔드 이력**에 남긴다. 한 묶음은 여러 번 적용·복구될 수 있기 때문이다.
+- `samples.json` 허용 오차: `self_check()` 기본값 1e-6.
 
 ---
 
