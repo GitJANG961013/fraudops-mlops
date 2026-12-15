@@ -37,6 +37,7 @@
 | 9. 75점 모의 결제 → 추가 인증 → 정상 진행 (12-15) | 모의 점수 서버(:8010) POST /transactions `amount: 75`, POST /demo/pass/4/{challenge} `verified`, GET /transactions/4 | 같은 거래 ID가 AUTH_REQUIRED → PROCEED | 거래 #4: 10:44:59 AUTH_REQUIRED · PASS_REQUIRED · PASS_MOCK PENDING → 10:46:16 PROCEED · PASS_VERIFIED · PASS_MOCK VERIFIED | 13-payment-75-auth-required.png, 13-payment-75-verified-same-id.png |
 | 10. 81점 즉시 차단 (12-15) | 모의 점수 서버(:8010) POST /transactions `amount: 81` | 인증 없이 BLOCKED | 거래 #5: BLOCKED · HIGH_RISK · authentication null, 화면 "이 결제는 차단되었습니다" | 13-payment-81-blocked.png |
 | 11. main e2d76de 서버로 로그인 재확인 (12-15) | GET /api/admin/me, POST /api/admin/logout | 새로고침 후 200, 로그아웃 204, 이후 401 | 새로고침 후 me 200·대시보드 유지 → logout 204 → /admin 입력 시 로그인 화면, me 401 | 14-main-e2d76de-refresh-me-200.png, 14-main-e2d76de-logout-204.png, 14-main-e2d76de-after-logout-me-401.png |
+| 12. 없는 거래·권한 없는 요청 (12-15) | 로그인 없이 /admin/transactions/999999, 로그인 후 같은 주소, 결제 서버 키 없이 POST /transactions, 키 붙여 GET /transactions/999999 | 로그인 화면 이동, 404 안내, 401, 404 | 로그인 없이: me 401 → 로그인 화면. 로그인 후: 999999?include_review=true 404 → 화면 "요청한 항목 또는 API를 찾을 수 없습니다.". 결제 서버: 키 없이 401, 없는 거래 404 "Transaction or challenge not found" | 15-no-login-detail-redirect-me-401.png, 15-logged-in-transaction-999999-404.png |
 
 점수 표시: API 99.9711015 → 화면 99 (내림, 81점 경계 근처에서 반올림하지 않는 규칙과 일치).
 
@@ -44,14 +45,13 @@
 
 - `frontend/src/main.tsx`: 인증 경로를 백엔드 OpenAPI에 맞춤 (`/admin/auth/login|me|logout` → `/admin/login|me|logout`). 거래 목록 줄 전체 클릭으로 상세 이동 (`10-row-click-fix-transaction-4.png`). 새 패턴 검토 대상 탭·상세 검토 칸.
 - `frontend/src/PaymentCheck.tsx`: 결제 판정 흐름 확인 화면 (모의 인증, 이메일 인증번호).
+- `frontend/src/main.tsx`: 로그인 화면의 "인증 연동 대기" 안내 삭제, API 모드 안내를 "서버 응답 기준으로 표시합니다."로 변경.
 - `frontend/vite.config.ts`, `frontend/run-dev.ps1`: 개발 서버가 결제 키·시연 토큰을 서버 쪽에서만 붙임.
 
 ## 남은 작업
 
-- 모의 환경 키 누락 401, 없는 거래 404 확인.
-- 로그인 상태에서 없는 거래 404 화면 확인.
 - 거래 목록 표 가로 잘림 수정 (메뉴 정리 때).
-- 화면 문구 정리: 로그인·대시보드의 "인증 API 경로는 PL 계약 확인 필요" 안내는 이제 맞지 않음. 비밀번호 변경 화면이 부르는 `/admin/auth/password`는 서버에 없음.
+- 비밀번호 변경 화면이 부르는 `/admin/auth/password`는 서버에 없음 (백엔드 API 나오면 연결).
 - 세션 만료(로그인 61분 뒤) 재로그인 안내 확인.
 - 이메일 인증번호 실제 메일 확인 (테스트 서버 메일 설정 뒤).
 - 참고: 아이디는 대소문자를 구분함 (`fraudops`).
