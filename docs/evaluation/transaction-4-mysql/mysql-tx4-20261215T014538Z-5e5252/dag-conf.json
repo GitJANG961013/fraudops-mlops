@@ -1,0 +1,1 @@
+{"service_request":{"request_id":"mysql-tx4-20261215T014538Z-5e5252","selected_transaction_ids":[4],"reason":"Verify actual MySQL transaction 4 and the insufficient-label gate","as_of_time":"2026-12-15T01:45:38.3018220Z"},"candidate_model":"lightgbm"}

@@ -1,0 +1,34 @@
+{
+  "request_id": "mysql-tx4-20261215T014538Z-5e5252",
+  "dag_run_ids": [
+    "manual__2026-12-15T01:45:41.181372+00:00"
+  ],
+  "state": "skipped",
+  "status_path": "/handoff/service-request-verification/mysql-tx4-20261215T014538Z-5e5252/output/service-requests/cf5b1441b87de01f87639ab7/status.json",
+  "evidence_source": "mysql",
+  "selection": {
+    "included_transaction_ids": [],
+    "excluded_transactions": [
+      {
+        "transaction_id": 4,
+        "reason": "label_pending"
+      }
+    ],
+    "selected_count": 1
+  },
+  "counts": {
+    "new_confirmed": 0,
+    "new_fraud": 0,
+    "train_rows": 0
+  },
+  "required": {
+    "new_confirmed": 10000,
+    "new_fraud": 300
+  },
+  "missing": {
+    "new_confirmed": 10000,
+    "new_fraud": 300
+  },
+  "source_sha256": "fbf974a79f6d485cc326a6375f9a9d2ce7d189dbca3b59eb16b07fc213eb97c4",
+  "reason": "skipped_insufficient_labels"
+}

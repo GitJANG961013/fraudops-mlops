@@ -1,0 +1,10 @@
+{
+    "train_start":  "2026-12-11T00:00:00Z",
+    "train_end":  "2026-12-13T00:00:00Z",
+    "calibration_end":  "2026-12-14T00:00:00Z",
+    "evaluation_end":  "2026-12-15T00:00:00Z",
+    "new_after":  "2026-12-11T00:00:00Z",
+    "label_sources":  [
+                          "local_smoke_no_labels"
+                      ]
+}
