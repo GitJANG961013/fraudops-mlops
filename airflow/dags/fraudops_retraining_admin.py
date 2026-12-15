@@ -73,8 +73,10 @@ def write_status(path, content):
 def run_admin_request(snapshot, output_root, payload, as_of_day, *, run_id, candidate_model=None):
     if type(as_of_day) is not int or as_of_day < 0:
         raise ValueError('as_of_day must be a nonnegative integer')
-    if candidate_model not in (None, 'lightgbm', 'xgboost', 'pytorch_mlp'):
-        raise ValueError('Unknown candidate_model')
+    from fraudops_retraining_contract import validate_operating_candidate
+
+    if candidate_model is not None:
+        validate_operating_candidate(candidate_model)
     request = normalize_request(payload)
     paths, _ = snapshot_paths(snapshot)
     contract = {'request': request, 'as_of_day': as_of_day, 'candidate_model': candidate_model,

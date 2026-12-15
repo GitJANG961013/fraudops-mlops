@@ -1,0 +1,40 @@
+{
+  "results": [
+    {
+      "algorithm": "lightgbm",
+      "reference_rows": 40,
+      "self_check": {
+        "model_version": "2",
+        "n_samples": 5,
+        "max_abs_diff": 0.0
+      },
+      "same_version_on_retry": true,
+      "champion_unchanged": "1",
+      "challenger": "2",
+      "next_reference_kind": "mlflow_lightgbm",
+      "next_comparison_approved": false,
+      "scope": "Synthetic 40/40/40 rows; inverted baseline; no production model or DB accessed"
+    },
+    {
+      "algorithm": "xgboost",
+      "reference_rows": 40,
+      "self_check": {
+        "model_version": "2",
+        "n_samples": 5,
+        "max_abs_diff": 1.1102230246251565e-16
+      },
+      "same_version_on_retry": true,
+      "champion_unchanged": "1",
+      "challenger": "2",
+      "next_reference_kind": "mlflow_xgboost",
+      "next_comparison_approved": false,
+      "scope": "Synthetic 40/40/40 rows; inverted baseline; no production model or DB accessed"
+    }
+  ],
+  "versions": {
+    "mlflow": "3.6.0",
+    "scikit-learn": "1.7.2",
+    "xgboost-cpu": "3.4.1",
+    "lightgbm": "4.6.0"
+  }
+}

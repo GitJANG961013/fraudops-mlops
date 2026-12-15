@@ -11,6 +11,7 @@ import pandas as pd
 
 from fraudops_retraining_candidate import load_labels, sha256, snapshot_paths
 from fraudops_retraining_evaluation import align_scores, checked_scores
+from fraudops_retraining_contract import reference_algorithm, validate_operating_candidate
 
 
 def use_ml_source(source):
@@ -93,9 +94,7 @@ def fit_team_candidate(snapshot, data, bundle, as_of_day, kind):
         _, ext = snapshot_paths(snapshot)
         meta = json.loads(reference_meta.read_text(encoding='utf-8-sig'))
         version = str(meta['model_version'])
-        if (meta['kind'] not in ('mlflow_lightgbm', 'verified_v1_export') or
-                not (version.isascii() and version.isdecimal() and int(version) > 0)):
-            raise ValueError('Team comparison requires a verified numeric reference version')
+        algorithm = reference_algorithm(meta)
         if meta['validation_sha256'] != sha256(snapshot / f'validation.{ext}') or meta['as_of_day'] != as_of_day:
             raise ValueError('Reference was scored on a different evaluation snapshot')
         reference = pd.read_csv(reference_scores, dtype={'TransactionID': 'string'})
@@ -103,7 +102,7 @@ def fit_team_candidate(snapshot, data, bundle, as_of_day, kind):
         accepted, reason = approve(policy, report['comparison']['reference']['metrics'])
         report['comparison'].update({'status': 'serving_review_required' if accepted else 'rejected_metrics',
                                      'approved': accepted, 'reason': reason, 'reference_version': version,
-                                     'source': meta['kind']})
+                                     'source': meta['kind'], 'reference_algorithm': algorithm})
     return report
 
 
@@ -116,7 +115,7 @@ def score_registered_reference(snapshot, as_of_day, version, artifacts_root, mod
     if scores_path.exists() or meta_path.exists():
         raise FileExistsError('Reference already present; use a fresh snapshot')
     if not (str(version).isascii() and str(version).isdecimal() and int(version) > 0):
-        raise ValueError('Reference requires a positive numeric LightGBM version')
+        raise ValueError('Reference requires a positive numeric model version')
     if model_uri is None:
         mlflow.set_tracking_uri(environ['MLFLOW_TRACKING_URI'])
     _, ext = snapshot_paths(snapshot)
@@ -129,8 +128,7 @@ def score_registered_reference(snapshot, as_of_day, version, artifacts_root, mod
         raise ValueError('Silver reference rows differ from evaluation transaction IDs')
     model = FraudPredictor.load(version, artifacts_root=str(artifacts_root), model_uri=model_uri)
     model.self_check()
-    if model.meta['algorithm'] != 'lightgbm':
-        raise ValueError('The selected reference is not the expected LightGBM serving model')
+    algorithm = validate_operating_candidate(model.meta['algorithm'])
     silver = silver.loc[validation.TransactionID]
     risks = []
     for start in range(0, len(silver), 1000):
@@ -138,7 +136,8 @@ def score_registered_reference(snapshot, as_of_day, version, artifacts_root, mod
         risks.extend(model.score(rows.where(rows.notna(), None).to_dict(orient='records')))
     pd.DataFrame({'TransactionID': validation.TransactionID, 'risk_score': checked_scores(risks)}).to_csv(
         scores_path, index=False)
-    meta = {'kind': 'verified_v1_export' if model_uri else 'mlflow_lightgbm',
+    kind = 'verified_v1_export' if model_uri and algorithm == 'lightgbm' else f'mlflow_{algorithm}'
+    meta = {'kind': kind, 'algorithm': algorithm,
             'model_version': version, 'as_of_day': as_of_day,
             'validation_sha256': sha256(validation_path)}
     meta_path.write_text(json.dumps(meta, indent=2), encoding='utf-8')

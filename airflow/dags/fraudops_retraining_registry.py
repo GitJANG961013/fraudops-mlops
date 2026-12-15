@@ -15,6 +15,7 @@ import pandas as pd
 from fraudops_retraining_candidate import load_features, load_labels, sha256, snapshot_paths
 from fraudops_retraining_evaluation import align_scores
 from fraudops_retraining_team import use_ml_source
+from fraudops_retraining_contract import validate_model_features, validate_operating_candidate
 
 
 def register_challenger(snapshot, candidate, artifacts_root):
@@ -26,6 +27,7 @@ def register_challenger(snapshot, candidate, artifacts_root):
     from serving.predictor import FraudPredictor
 
     result = json.loads((candidate / 'result.json').read_text(encoding='utf-8'))
+    algorithm = validate_operating_candidate(result['candidate_model'])
     comparison = result['comparison']
     if not comparison.get('approved') or comparison['status'] != 'serving_review_required':
         raise ValueError('Candidate needs a passing team comparison before registration')
@@ -60,12 +62,12 @@ def register_challenger(snapshot, candidate, artifacts_root):
     if list(builder.feature_names) != names or sha256(builder_path) != result['input_sha256']['feature_builder.pkl']:
         raise ValueError('Candidate preprocessor does not match the evaluated feature contract')
     key = hashlib.sha256(json.dumps([result['input_sha256'], sha256(model_path)], sort_keys=True).encode()).hexdigest()
-    algorithm = result['candidate_model']
     model = joblib.load(model_path)
+    feature_contract = validate_model_features(model, builder, algorithm)
     schema = json.loads((snapshot / 'input_schema.json').read_text(encoding='utf-8'))
     base_meta = {'model_name': REGISTERED_MODEL_NAME, 'algorithm': algorithm,
                  'policy_metrics': result['policy_metrics'], 'experiment_key': key,
-                 'reference_version': comparison['reference_version']}
+                 'reference_version': comparison['reference_version'], 'feature_contract': feature_contract}
     FraudPredictor(model, builder, schema, base_meta, samples).self_check()
 
     mlflow.set_tracking_uri(environ['MLFLOW_TRACKING_URI'])
@@ -81,8 +83,10 @@ def register_challenger(snapshot, candidate, artifacts_root):
     if version is None:
         mlflow.set_experiment('fraudops-retraining')
         with mlflow.start_run(run_name=key[:12]) as run:
-            log_model = mlflow.lightgbm.log_model if algorithm == 'lightgbm' else mlflow.sklearn.log_model
-            info = log_model(model, name='model')
+            if algorithm == 'lightgbm':
+                info = mlflow.lightgbm.log_model(model, name='model')
+            else:
+                info = mlflow.sklearn.log_model(model, name='model', serialization_format='cloudpickle')
             mlflow.log_artifact(str(candidate / 'result.json'))
             version = client.create_model_version(REGISTERED_MODEL_NAME, info.model_uri, run.info.run_id,
                                                   tags={'fraudops_run_key': key})
@@ -99,9 +103,14 @@ def register_challenger(snapshot, candidate, artifacts_root):
             (package / 'meta.json').write_text(json.dumps({**base_meta, 'model_version': str(version.version)},
                                                          indent=2), encoding='utf-8')
             (package / 'samples.json').write_text(json.dumps(samples, indent=2), encoding='utf-8')
-            FraudPredictor.load(version.version, artifacts_root=staging).self_check()
+            staged = FraudPredictor.load(version.version, artifacts_root=staging)
+            validate_model_features(staged.model, staged.fb, algorithm)
+            staged.self_check()
             package.rename(destination)
     predictor = FraudPredictor.load(version.version, artifacts_root=str(artifacts_root))
+    reloaded_contract = validate_model_features(predictor.model, predictor.fb, algorithm)
+    if reloaded_contract != feature_contract:
+        raise ValueError('Registered model feature contract differs from the candidate')
     if predictor.meta.get('experiment_key') != key:
         raise ValueError('Serving artifact directory already contains a different run')
     verification = predictor.self_check()
@@ -115,7 +124,7 @@ def register_challenger(snapshot, candidate, artifacts_root):
     if current is None or int(current.version) < int(version.version):
         client.set_registered_model_alias(REGISTERED_MODEL_NAME, 'challenger', version.version)
     return {'model_version': str(version.version), 'mlflow_run_id': version.run_id,
-            'artifacts': str(destination), 'self_check': verification}
+            'artifacts': str(destination), 'self_check': verification, 'feature_contract': reloaded_contract}
 
 
 def main():

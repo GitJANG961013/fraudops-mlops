@@ -193,8 +193,9 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
     settings = settings or settings_from_env()
     request, _ = validate_request(payload,settings)
     candidate_model = candidate_model or 'lightgbm'
-    if candidate_model not in ('lightgbm','xgboost','pytorch_mlp'):
-        raise ValueError('Unknown candidate model')
+    from fraudops_retraining_contract import validate_operating_candidate
+
+    validate_operating_candidate(candidate_model)
     use_ml_source(os.environ['FRAUDOPS_ML_SOURCE'])
     from config import RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
     from training.evaluate import should_retrain

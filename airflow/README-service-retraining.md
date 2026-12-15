@@ -32,6 +32,8 @@ Airflow DAG Run을 만들 때 conf에 다음을 넣는다. 예시 시각은 실�
 
 service_request에는 위 4개 필드가 필요하며, 거래 ID는 양의 정수 목록이다. 중복 ID는 한 번만 계산한다. 백엔드에서 동일 키·동일 내용은 같은 request_id, 다른 내용은 409를 반환하는 정책과 연결한다. Airflow도 같은 request_id의 내용 변경을 거절하고 완료 요청을 재사용한다. 다시 평가할 때는 새 요청 ID를 사용한다.
 
+candidate_model은 lightgbm(기본값) 또는 xgboost다. 두 알고리즘 중 하나를 지정해 실행하는 현재 계약을 유지한다. 관리자·서비스 요청의 pytorch_mlp는 학습 전에 거절하며, 교육용 PyTorch 코드는 별도 파일 실행 경로에서 보존한다. 두 후보를 한 번에 학습·선정하는 기능은 공용 ML 판정 함수 연결 후 추가한다.
+
 ## 환경 변수
 
 DB 연결과 배포 설정은 백엔드 담당자가 주입한다. 계정은 SELECT 권한으로 제공하며 비밀번호를 Git에 넣지 않는다.
@@ -105,7 +107,7 @@ fetch_transactions는 입력 검증과 조회, check_data는 거래·라벨·건
 
 ## 실행 방법
 
-현재 코드를 dags에, 공용 ml/을 FRAUDOPS_ML_SOURCE에 배치하고 requirements-retraining.txt를 설치한다. Dockerfile.retraining의 COPY 패턴은 신규 service/admin 모듈도 포함한다. 이번 검증은 기존 이미지에 현재 코드를 마운트했으며 새 이미지 빌드는 미실행이다.
+현재 코드를 dags에, 공용 ml/을 FRAUDOPS_ML_SOURCE에 배치하고 requirements-retraining.txt를 설치한다. Dockerfile.retraining의 COPY 패턴은 신규 service/admin/contract 모듈도 포함한다. 2026-12-15 XGBoost 호환성 수정 이미지는 fraudops-retraining:xgb-contract-20261215이며, 이미지 내부 코드로 피처 계약을 포함한 테스트 43개와 합성 Registry 시험을 확인했다. [호환성 검증 보고서](../docs/evaluation/kyeongho-xgboost-compatibility.md)를 참고한다. 실제 팀 DB·공유 MLflow·백엔드 이미지의 연결 검증은 별도다.
 
 PowerShell에서 환경 변수와 입력 JSON을 준비한 후 실행한다.
 
@@ -122,6 +124,6 @@ python airflow/dags/fraudops_retraining_service.py --request-file request-4.json
 
 ## 거래 4번 증빙 상태
 
-2026-12-15 최신 main에 [기욱님 실제 MySQL 실행 증빙](../docs/evaluation/transaction-4-mysql/mysql-tx4-20261215T014538Z-5e5252/README.md)이 추가됐다. 기존 720314c 코드에서 거래 4번 label_pending 제외, 신규 확정·사기 0건, 부족 10,000건·300건과 생략을 확인했다. 새 6개 태스크로 팀 환경을 갱신한 뒤에는 finalize_result 조회까지 확인한다. 경호 환경에서 실제 DB에 독립 접속한 결과는 없으며, 기존 실DB 증빙은 백엔드 실행 자료를 근거로 연결한다.
+백엔드가 전달한 기존 720314c 실행 자료에서 거래 4번 label_pending 제외, 신규 확정·사기 0건, 부족 10,000건·300건과 생략을 확인했다. 해당 원본의 저장소 추가 커밋은 이후 되돌려져 현재 main에 없으며 전달받은 첨부를 로컬 보관 중이다. 새 6개 태스크로 팀 환경을 갱신한 뒤에는 finalize_result 조회까지 확인한다. 경호 환경에서 실제 DB에 독립 접속한 결과는 없다.
 
 현재는 미확정 서비스 ID 4를 구성한 모의 데이터에서 검증했다. evidence_source=injected_fixture로 명시했으며 실제 DB 측정값과 구분했다. [검증 결과](../docs/evaluation/kyeongho-service-retraining.md)

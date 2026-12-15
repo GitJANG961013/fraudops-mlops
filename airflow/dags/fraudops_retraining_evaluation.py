@@ -61,10 +61,9 @@ def compare_reference(snapshot, validation, candidate, independent_threshold, as
         raise ValueError('Reference was scored on a different validation snapshot')
     kind = meta['kind']
     version = str(meta['model_version'])
-    if kind not in ('offline_baseline', 'mlflow_lightgbm') or not version:
-        raise ValueError('Invalid reference model kind or version')
-    if kind == 'mlflow_lightgbm' and not (version.isascii() and version.isdecimal() and int(version) > 0):
-        raise ValueError('MLflow reference requires a positive numeric model version')
+    from fraudops_retraining_contract import reference_algorithm
+
+    algorithm = reference_algorithm(meta, allow_offline=True)
     scores = pd.read_csv(score_path, dtype={'TransactionID': 'string'})
     reference = evaluate(validation.isFraud, align_scores(validation.TransactionID, scores), meta['threshold'])
     checks = {
@@ -79,4 +78,4 @@ def compare_reference(snapshot, validation, candidate, independent_threshold, as
     else:
         status = 'rejected_metrics'
     return {'status': status, 'source': kind, 'reference_version': version,
-            'reference_metrics': reference, 'checks': checks}
+            'reference_algorithm': algorithm, 'reference_metrics': reference, 'checks': checks}
