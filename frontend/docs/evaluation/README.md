@@ -36,11 +36,11 @@
 | 6. 로그인 없이 관리자 API | L07 | dashboard·transactions·alerts | 모두 401 | [기록](07-no-session-401.txt) |
 | 7. 결제 → 관리자 화면 | P02 | POST /transactions (정상·고위험 원본) | 결제 응답 거래 #4·#5 = 목록·알림·상세 | [결제](08-payment-terminal.png) · [목록·알림](09-transactions-list-alert5.png) · [#4 응답](09-transaction-4-detail-response.png) · [#5 응답](09-transaction-5-detail-response.png) |
 | 8. 새 패턴 검토 대상 | R02 | review_only 목록 → 상세 | 거래 #5, "처음 보는 브라우저 값", 미확정 | [목록](12-review-only-list.png) · [검토 칸](12-transaction-5-review-panel.png) · [응답](12-transaction-5-review-response.png) |
-| 9. 75점 모의 인증 (PASS) | K03 이전 | 75 결제 → 모의 인증 | 같은 거래 #4 AUTH_REQUIRED → PROCEED | [인증 요청](13-payment-75-auth-required.png) · [진행](13-payment-75-verified-same-id.png) |
+| 9. 75점 모의 인증 (PASS) | 참고 · 이메일 전 PASS 모의 인증 | 75 결제 → 모의 인증 | 같은 거래 #4 AUTH_REQUIRED → PROCEED | [인증 요청](13-payment-75-auth-required.png) · [진행](13-payment-75-verified-same-id.png) |
 | 10. 81점 차단 | K05 | 81 결제 | 인증 없이 BLOCKED | [차단](13-payment-81-blocked.png) |
 | 11. main 서버로 로그인 재확인 | L01 · L04 · L06 | 새로고침 → 로그아웃 | me 200 → 204 → 401 | [200](14-main-e2d76de-refresh-me-200.png) · [204](14-main-e2d76de-logout-204.png) · [401](14-main-e2d76de-after-logout-me-401.png) |
 | 12. 없는 거래·권한 없음 | L05 · D10 (일부: 404만) | 로그인 없이·로그인 후 거래 999999 | 로그인 화면 이동 / 404 안내 | [로그인 이동](15-no-login-detail-redirect-me-401.png) · [404](15-logged-in-transaction-999999-404.png) |
-| 13. 이메일 화면 흐름 (가짜 서버) | K03 화면 | 75 결제 → 틀린 번호 → 만료 → 재발송 → 확인 | 같은 거래 #9로 PROCEED | [GIF](16-email-otp-flow-fake-server.gif) · [영상](16-email-otp-flow-fake-server.mp4) |
+| 13. 이메일 화면 흐름 (가짜 서버) | 참고 · 가짜 서버 화면 연습 | 75 결제 → 틀린 번호 → 만료 → 재발송 → 확인 | 같은 거래 #9로 PROCEED | [GIF](16-email-otp-flow-fake-server.gif) · [영상](16-email-otp-flow-fake-server.mp4) |
 | 14. 세션 만료 | L09 | 60분 그대로 둠 | 401 → 로그인 화면, 자동 조회 멈춤 | [401](17-session-expired-alerts-401.png) · [콘솔](17-session-expired-console.png) |
 | 15. 이메일 실제 메일 발송 | K03 · K05 | 75 결제 → 만료 → 재발송 → 메일 번호 입력 / 81 결제 | 같은 거래 #1 PROCEED / 81 BLOCKED | [인증 요청](18-email-75-auth-required.png) · [만료 재발송](18-email-75-expired-resend.png) · [같은 ID 진행](18-email-75-verified-same-id.png) · [받은 메일](18-email-75-mail-received.png) · [요청 본문](18-email-75-verify-payload.png) · [81 차단](18-email-81-blocked.png) |
 | 16. 거래 목록 줄 클릭 | D04 | 목록 줄 아무 칸 클릭 | 해당 거래 상세로 이동 | [화면](10-row-click-fix-transaction-4.png) |
