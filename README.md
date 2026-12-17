@@ -1,2 +1,3 @@
-# fraudops-mlops
-Financial Fraud Detection &amp; MLOps Automation
+# FraudOps
+
+카드 결제의 사기 위험을 실시간으로 평가해 추가 인증이나 차단을 적용하고, 관리자가 재학습 결과를 바탕으로 운영 모델을 선택하는 이상거래 탐지 시스템(FDS)입니다.
