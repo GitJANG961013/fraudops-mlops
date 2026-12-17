@@ -208,6 +208,8 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
     team_gold = (audit_path.is_file() and
                  json.loads(audit_path.read_text(encoding='utf-8-sig')).get('profile') == 'team_gold')
     kind = candidate_model or ('lightgbm' if team_gold else 'legacy_pytorch')
+    if kind == 'both' and not team_gold:
+        raise ValueError('Two-candidate comparison requires a team Gold snapshot')
     minimum = None
     if team_gold and (ml_source or os.getenv('FRAUDOPS_ML_SOURCE')):
         from fraudops_retraining_team import use_ml_source
@@ -238,9 +240,12 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
             if team_gold:
                 if minimum is None:
                     raise ValueError('Team Gold training requires FRAUDOPS_ML_SOURCE or --ml-source')
-                from fraudops_retraining_team import fit_team_candidate
+                from fraudops_retraining_team import fit_candidate_group, fit_team_candidate
 
-                summary.update(fit_team_candidate(snapshot, inputs, bundle, as_of_day, kind))
+                if kind == 'both':
+                    summary.update(fit_candidate_group(snapshot, inputs, bundle, as_of_day, summary))
+                else:
+                    summary.update(fit_team_candidate(snapshot, inputs, bundle, as_of_day, kind))
             else:
                 if kind != 'legacy_pytorch':
                     raise ValueError('Select a team Gold snapshot to use a team candidate algorithm')
@@ -271,7 +276,7 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--as-of-day', type=int, required=True)
     parser.add_argument('--ml-source', type=Path)
-    parser.add_argument('--candidate-model', choices=('lightgbm', 'xgboost', 'pytorch_mlp'))
+    parser.add_argument('--candidate-model', choices=('lightgbm', 'xgboost', 'pytorch_mlp', 'both'))
     args = parser.parse_args()
     print(json.dumps(run_candidate(args.snapshot, args.output, args.as_of_day, ml_source=args.ml_source,
                                    candidate_model=args.candidate_model), indent=2))

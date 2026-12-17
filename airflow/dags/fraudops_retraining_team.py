@@ -41,18 +41,10 @@ def compare_policy(labels, reference, candidate):
 
 
 def make_model(kind, pos_weight):
-    if kind == 'lightgbm':
-        from lightgbm import LGBMClassifier
+    if kind in ('lightgbm', 'xgboost'):
+        from training.candidates import make_candidate
 
-        return LGBMClassifier(n_estimators=800, learning_rate=0.05, num_leaves=255, min_child_samples=200,
-                              colsample_bytree=0.5, subsample=0.8, subsample_freq=1, max_depth=-1,
-                              scale_pos_weight=pos_weight, random_state=42, n_jobs=-1, verbosity=-1)
-    if kind == 'xgboost':
-        from xgboost import XGBClassifier
-
-        return XGBClassifier(n_estimators=800, learning_rate=0.05, max_depth=12, min_child_weight=10,
-                             colsample_bytree=0.5, subsample=0.8, tree_method='hist',
-                             scale_pos_weight=pos_weight, random_state=42, n_jobs=-1)
+        return make_candidate(kind, pos_weight)
     if kind == 'pytorch_mlp':
         from training.torch_model import TorchMLPClassifier
 
@@ -63,6 +55,7 @@ def make_model(kind, pos_weight):
 def fit_team_candidate(snapshot, data, bundle, as_of_day, kind):
     import joblib
     import numpy as np
+    from sklearn.metrics import average_precision_score
     from training.evaluate import approve, metrics, pick_threshold, policy_metrics
 
     train, validation, names, calibration = data
@@ -76,7 +69,8 @@ def fit_team_candidate(snapshot, data, bundle, as_of_day, kind):
     y_val = validation.isFraud.to_numpy(dtype=int)
     risk = checked_scores(model.predict_proba(validation[names])[:, 1])
     policy = policy_metrics(y_val, risk)
-    threshold = pick_threshold(calibration.isFraud, model.predict_proba(calibration[names])[:, 1])
+    selection_scores = checked_scores(model.predict_proba(calibration[names])[:, 1])
+    threshold = pick_threshold(calibration.isFraud, selection_scores)
     candidate = pd.DataFrame({'TransactionID': validation.TransactionID, 'risk_score': risk})
     candidate.to_csv(bundle / 'candidate_scores.csv', index=False)
     joblib.dump(model, bundle / 'candidate_model.joblib')
@@ -85,7 +79,13 @@ def fit_team_candidate(snapshot, data, bundle, as_of_day, kind):
     for name in ('feature_builder.pkl', 'feature_list.json'):
         shutil.copyfile(snapshot / name, bundle / name)
 
-    report = {'metrics': {**metrics(y_val, risk, threshold), 'threshold_source': 'calibration',
+    # XGBoost uses a NaN missing-value sentinel; retain it as text in strict JSON.
+    params = model.get_params() if hasattr(model, 'get_params') else {}
+    params = {name: str(value) if isinstance(value, float) and not np.isfinite(value) else value
+              for name, value in params.items()}
+    report = {'selection_ap': float(average_precision_score(calibration.isFraud, selection_scores)),
+              'params': params,
+              'metrics': {**metrics(y_val, risk, threshold), 'threshold_source': 'calibration',
                           'round_trip_verified': True}, 'policy_metrics': policy,
               'comparison': {'status': 'not_evaluated', 'reason': 'reference_scores_missing'}}
     reference_meta = snapshot / 'reference.json'
@@ -104,6 +104,45 @@ def fit_team_candidate(snapshot, data, bundle, as_of_day, kind):
                                      'approved': accepted, 'reason': reason, 'reference_version': version,
                                      'source': meta['kind'], 'reference_algorithm': algorithm})
     return report
+
+
+def fit_candidate_group(snapshot, data, bundle, as_of_day, summary):
+    from config import (APPROVE_MAX_BLOCK_RATE_CHANGE, APPROVE_MAX_PRECISION_DROP,
+                        APPROVE_MAX_RECALL_DROP, APPROVE_MIN_PR_AUC_GAIN, CANDIDATE_MODELS)
+    from training.evaluate import select_candidate
+
+    if not all((snapshot / name).is_file() for name in ('reference.json', 'reference_scores.csv')):
+        raise ValueError('Two-candidate comparison requires fixed reference scores and metadata')
+    reports = {}
+    for kind in CANDIDATE_MODELS:
+        directory = bundle / kind
+        directory.mkdir()
+        report = fit_team_candidate(snapshot, data, directory, as_of_day, kind)
+        reports[kind] = report
+    reference = reports[CANDIDATE_MODELS[0]]['comparison']['reference']
+    selection = select_candidate(
+        {kind: {'selection_ap': report['selection_ap'], 'policy': report['policy_metrics']}
+         for kind, report in reports.items()}, reference['metrics'])
+    selection['approval_limits'] = {
+        'minimum_ap_gain': APPROVE_MIN_PR_AUC_GAIN,
+        'maximum_recall_drop_at_71_and_81': APPROVE_MAX_RECALL_DROP,
+        'maximum_precision_drop_at_81': APPROVE_MAX_PRECISION_DROP,
+        'maximum_relative_block_rate_change': APPROVE_MAX_BLOCK_RATE_CHANGE,
+    }
+    for kind, report in reports.items():
+        selection['candidates'][kind]['policy_counts'] = {
+            key: value for key, value in report['comparison']['candidate'].items() if key != 'metrics'}
+        selection['candidates'][kind]['result_path'] = f'{kind}/result.json'
+    for kind, report in reports.items():
+        candidate_result = {**summary, **report, 'candidate_model': kind, 'status': 'candidate_ready',
+                            'selection': selection}
+        (bundle / kind / 'result.json').write_text(
+            json.dumps(candidate_result, ensure_ascii=False, indent=2), encoding='utf-8')
+    comparison = reports[CANDIDATE_MODELS[0]]['comparison']
+    return {'comparison': {**selection, 'approved': selection['selected'] is not None,
+            'status': 'serving_review_required' if selection['selected'] else 'rejected_metrics',
+            'reference_version': comparison['reference_version'],
+            'reference_algorithm': comparison['reference_algorithm'], 'reference': reference}}
 
 
 def score_registered_reference(snapshot, as_of_day, version, artifacts_root, model_uri=None):

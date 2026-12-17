@@ -58,6 +58,14 @@ class ServiceRequestTests(unittest.TestCase):
         self.assertEqual(result['missing'],{'new_confirmed':9999,'new_fraud':299})
         self.assertEqual(result['evidence_source'],'injected_fixture')
 
+    def test_two_candidate_request_keeps_insufficient_label_skip(self):
+        with patch('fraudops_retraining_service.run_candidate') as train:
+            result = run_service_request(self.request, self.root, run_id='both-skip',
+                                         candidate_model='both', settings=self.settings,
+                                         row_loader=lambda *_: fixture())
+        train.assert_not_called()
+        self.assertEqual(result['reason'], 'skipped_insufficient_labels')
+
     def test_selection_does_not_restrict_global_counts_and_exclusions(self):
         request={**self.request,'selected_transaction_ids':list(range(1,11))+[99]}
         selection,counts,_,_=assess_rows(fixture(),request,self.settings)
@@ -71,6 +79,51 @@ class ServiceRequestTests(unittest.TestCase):
         self.assertEqual(reasons[9],'duplicate_source_transaction')
         self.assertEqual(reasons[99],'transaction_not_found')
         self.assertEqual(counts['new_confirmed'],1)
+
+    def test_new_request_reuses_only_a_completed_identical_comparison(self):
+        from fraudops_retraining_candidate import sha256, snapshot_paths
+
+        counts = {'new_confirmed': 10000, 'new_fraud': 300}
+        selection = {'included_transaction_ids': [1]}
+        fixture_revision = 'initial'
+
+        def prepare(rows, records, settings, request, output, source_hash):
+            output.mkdir()
+            for name in ('train.csv', 'validation.csv', 'feature_list.json',
+                         'reference.json', 'reference_scores.csv'):
+                (output / name).write_text(fixture_revision)
+            (output / 'snapshot_audit.json').write_text('{"as_of_day": 7}')
+            return 7
+
+        def train(snapshot, output, as_of, *, candidate_model):
+            paths, _ = snapshot_paths(snapshot)
+            result = {'status': 'candidate_ready', 'counts': counts, 'candidate_model': candidate_model,
+                      'as_of_day': as_of, 'input_sha256': {name: sha256(path) for name, path in paths.items()}}
+            output.mkdir()
+            (output / 'result.json').write_text(json.dumps(result))
+            return result
+
+        def request(request_id):
+            return self.run_service({**self.request, 'request_id': request_id})
+
+        with patch('fraudops_retraining_service.assess_rows', return_value=(selection, counts, None, None)), \
+             patch('fraudops_retraining_service.prepare_service_snapshot', side_effect=prepare), \
+             patch('fraudops_retraining_service.run_candidate', side_effect=[
+                 RuntimeError('fixture training failure')]) as fit:
+            with self.assertRaisesRegex(RuntimeError, 'fixture training failure'):
+                request('first')
+            fit.side_effect = train
+            first = request('first')
+            duplicate = request('second')
+            self.assertFalse(first['reused_comparison'])
+            self.assertTrue(duplicate['reused_comparison'])
+            self.assertEqual(first['result_path'], duplicate['result_path'])
+            self.assertEqual(fit.call_count, 2)
+            fixture_revision = 'changed'
+            changed = request('third')
+            self.assertFalse(changed['reused_comparison'])
+            self.assertNotEqual(first['comparison_key'], changed['comparison_key'])
+            self.assertEqual(fit.call_count, 3)
 
     def test_same_request_is_reused_and_changed_request_rejected(self):
         first=self.run_service()

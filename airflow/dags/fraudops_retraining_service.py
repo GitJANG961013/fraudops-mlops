@@ -12,7 +12,7 @@ from filelock import FileLock
 import pandas as pd
 
 from fraudops_retraining_admin import write_status
-from fraudops_retraining_candidate import run_candidate, sha256
+from fraudops_retraining_candidate import run_candidate, sha256, snapshot_paths
 from fraudops_retraining_team import use_ml_source
 
 
@@ -186,6 +186,45 @@ def _write_service_snapshot(rows, records, settings, request, output, source_has
     return as_of
 
 
+def train_or_reuse(snapshot, output_root, as_of, candidate_model, reference_version, counts):
+    """Share completed comparisons for the same immutable inputs across request IDs."""
+    from importlib.metadata import version
+
+    ml_source = Path(os.environ['FRAUDOPS_ML_SOURCE'])
+    source_files = {
+        f'airflow/{name}': Path(__file__).with_name(f'fraudops_retraining_{name}.py')
+        for name in ('service', 'candidate', 'team', 'evaluation', 'contract')
+    }
+    for name in ('config.py', 'training/candidates.py', 'training/evaluate.py',
+                 'preprocessing/features.py', 'preprocessing/silver.py'):
+        source_files[f'ml/{name}'] = ml_source / name
+    paths, _ = snapshot_paths(snapshot)
+    inputs = {name: sha256(path) for name, path in paths.items()}
+    identity = {
+        'inputs': inputs, 'as_of_day': as_of, 'candidate_model': candidate_model,
+        'reference_version': reference_version,
+        'code': {name: sha256(path) for name, path in source_files.items()},
+        'runtime': {name: version(name) for name in
+                    ('lightgbm', 'xgboost-cpu', 'scikit-learn', 'pandas', 'numpy')},
+    }
+    key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    history = Path(output_root) / 'candidate-comparisons'
+    history.mkdir(parents=True, exist_ok=True)
+    destination = history / key
+    result_path = destination / 'result.json'
+    with FileLock(str(history / f'{key}.lock'), timeout=0):
+        reused = result_path.is_file()
+        if reused:
+            result = json.loads(result_path.read_text(encoding='utf-8'))
+        else:
+            result = run_candidate(snapshot, destination, as_of, candidate_model=candidate_model)
+        if (result['input_sha256'] != inputs or result['status'] != 'candidate_ready'
+                or result['candidate_model'] != candidate_model or result['as_of_day'] != as_of
+                or any(result['counts'][k] != counts[k] for k in ('new_confirmed', 'new_fraud'))):
+            raise ValueError('Comparison artifact differs from the prepared snapshot or eligibility counts')
+    return result, result_path, key, reused
+
+
 def run_service_request(payload, output_root, *, run_id, candidate_model='lightgbm', settings=None,
                         row_loader=None, phase='complete'):
     if phase not in ('fetch', 'assess', 'execute', 'complete'):
@@ -195,7 +234,8 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
     candidate_model = candidate_model or 'lightgbm'
     from fraudops_retraining_contract import validate_operating_candidate
 
-    validate_operating_candidate(candidate_model)
+    if candidate_model != 'both':
+        validate_operating_candidate(candidate_model)
     use_ml_source(os.environ['FRAUDOPS_ML_SOURCE'])
     from config import RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
     from training.evaluate import should_retrain
@@ -259,11 +299,11 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                         (snapshot/name).unlink(missing_ok=True)
                     score_registered_reference(snapshot,as_of,os.environ['FRAUDOPS_REFERENCE_VERSION'],
                         Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']),model_uri=os.getenv('FRAUDOPS_REFERENCE_MODEL_URI'))
-                result=run_candidate(snapshot,directory/'candidate',as_of,candidate_model=candidate_model)
-                if any(result['counts'][k] != counts[k] for k in ('new_confirmed','new_fraud')):
-                    raise ValueError('Prepared snapshot counts differ from DB eligibility counts')
+                result, result_path, comparison_key, reused = train_or_reuse(
+                    snapshot, output_root, as_of, candidate_model, contract['reference_version'], counts)
                 status.update(state='completed',reason=result['status'],comparison=result.get('comparison'),
-                              result_path=str(directory/'candidate'/'result.json'))
+                              result_path=str(result_path), comparison_key=comparison_key,
+                              reused_comparison=reused)
             write_status(status_path,status)
             return status
         except Exception as error:

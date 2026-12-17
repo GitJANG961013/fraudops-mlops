@@ -4,7 +4,7 @@
 
 ## 변경 내용
 
-기존 DAG fraudops_retraining에 service_request 경로를 추가했다. transactions.transaction_id를 서비스 ID로 받고 transactions와 fraud_labels를 조인한다. 선택 거래의 제외 사유와 별개로 학습 범위 전체의 신규 확정 건수·부족 건수를 계산한다. 기준 부족 시 학습을 생략하고, 충분할 때 공용 전처리·LightGBM 학습·기존 모델과 비교·approve() 판정을 수행한다. 이 경로는 비교 결과까지 반환하며 운영 모델 교체는 백엔드 검증 후 진행한다.
+기존 DAG fraudops_retraining에 service_request 경로를 추가했다. transactions.transaction_id를 서비스 ID로 받고 transactions와 fraud_labels를 조인한다. 선택 거래의 제외 사유와 별개로 학습 범위 전체의 신규 확정 건수·부족 건수를 계산한다. 기준 부족 시 학습을 생략하고, 충분할 때 공용 전처리로 LightGBM 또는 XGBoost를 학습한다. 두 후보를 같은 스냅샷에서 비교할 때는 candidate_model=both를 지정한다. 이 경로는 approve() 판정과 비교 결과를 반환한다. 운영 모델 교체는 백엔드 검증 후 진행한다.
 
 기존 파일 기반 실행과 임시 admin_request 경로도 유지한다. 실제 서비스 연결에는 아래 service_request를 사용한다.
 
@@ -32,9 +32,15 @@ Airflow DAG Run을 만들 때 conf에 다음을 넣는다. 예시 시각은 실�
 
 service_request에는 위 4개 필드가 필요하며, 거래 ID는 양의 정수 목록이다. 중복 ID는 한 번만 계산한다. 백엔드에서 동일 키·동일 내용은 같은 request_id, 다른 내용은 409를 반환하는 정책과 연결한다. Airflow도 같은 request_id의 내용 변경을 거절하고 완료 요청을 재사용한다. 다시 평가할 때는 새 요청 ID를 사용한다.
 
-candidate_model은 lightgbm(기본값) 또는 xgboost다. 두 알고리즘 중 하나를 지정해 실행하는 현재 계약을 유지한다. 관리자·서비스 요청의 pytorch_mlp는 학습 전에 거절하며, 교육용 PyTorch 코드는 별도 파일 실행 경로에서 보존한다. 두 후보를 한 번에 학습·선정하는 기능은 공용 ML 판정 함수 연결 후 추가한다.
+candidate_model은 lightgbm(기본값), xgboost 또는 both다. both를 지정하면 같은 Gold 스냅샷에서 두 후보를 학습하고, 선택 구간 AP 순위와 평가 구간 승인 결과를 합쳐 finalize_result에 반환한다. comparison.decision은 propose 또는 keep_champion이고 selected는 추천 알고리즘 또는 null이다. 각 후보의 결과 경로는 그룹 result.json이 있는 디렉터리 기준이다. comparison.approved는 적용 검토 후보가 있다는 뜻이다.
+
+파일 기반 Gold 실행에서도 {"as_of_day":302,"candidate_model":"both"}를 사용할 수 있다. 기준 모델 점수와 메타데이터가 필요하다. 두 후보 모드는 비교만 수행하며 register_challenger 옵션이나 기존 admin_request 경로와 함께 사용할 수 없다. 관리자·서비스 요청의 pytorch_mlp는 학습 전에 거절하며, 교육용 PyTorch 코드는 별도 파일 실행 경로에서 사용한다.
 
 ## 환경 변수
+
+서비스 요청의 학습·비교 결과는 FRAUDOPS_RETRAIN_OUTPUT 아래 candidate-comparisons에 저장된다. 준비한 스냅샷과 기준 점수, 비교하는 모델 버전, 기준일, 후보 종류, 관련 코드와 라이브러리 버전으로 비교 키를 계산한다. 다른 request_id에서도 비교 키가 같고 완료 결과가 있으면 그 결과를 재사용한다. status.json의 comparison_key, reused_comparison 및 result_path를 참고한다. 동일 후보 학습이 진행 중이면 같은 키의 잠금이 중복 실행을 막고, 기존 태스크 재시도 정책이 적용된다. 서비스 실행 인스턴스끼리 이 동작을 공유하려면 같은 결과 디렉터리가 필요하다.
+
+라벨 부족이나 부적격 선택은 기존대로 생략 처리한다. 실패한 비교는 다음 실행에서 재시도할 수 있다. 현재 저장하는 비교 결과는 운영 모델의 라벨 기준 시각을 갱신하지 않는다.
 
 DB 연결과 배포 설정은 백엔드 담당자가 주입한다. 계정은 SELECT 권한으로 제공하며 비밀번호를 Git에 넣지 않는다.
 
@@ -56,6 +62,8 @@ DB 연결과 배포 설정은 백엔드 담당자가 주입한다. 계정은 SEL
 | FRAUDOPS_REFERENCE_VERSION | 비교할 운영 모델의 숫자 버전. 실제 학습·비교 시 필요 |
 | FRAUDOPS_MODEL_ARTIFACTS | 해당 버전의 전처리·샘플 패키지가 있는 상위 디렉터리 |
 | MLFLOW_TRACKING_URI | 공유 Registry 주소. 실제 모델 비교에 사용 |
+| MLFLOW_TRACKING_USERNAME / MLFLOW_TRACKING_PASSWORD | 팀 테스트 MLflow에서 인증을 사용하는 경우 컨테이너에 주입 |
+| MLFLOW_TRACKING_SERVER_CERT_PATH | 팀 테스트 HTTPS의 CA 파일을 읽기 전용으로 마운트한 컨테이너 내부 경로 |
 | FRAUDOPS_REFERENCE_MODEL_URI | 선택 사항. 신뢰된 로컬 기준 모델 경로를 직접 사용할 때 지정 |
 
 분할 경계는 UTC 자정이고 학습 시작 < 학습 종료 < 선택 종료 < 평가 종료 ≤ as_of_time 순서다. 신규 라벨 마감은 자정이 아니어도 되며 labeled_at의 정확한 시각으로 비교한다. 서비스 거래의 학습·평가 구간은 created_at으로 나누고, 모델 입력의 상대 TransactionDT와 파생 피처는 공용 서빙 전처리 규칙을 유지한다. 범위 설정은 정길님과 합의한 운영 구간을 사용한다.
@@ -121,6 +129,20 @@ airflow dags test fraudops_retraining 2026-12-14 --conf $conf
 ```text
 python airflow/dags/fraudops_retraining_service.py --request-file request-4.json --output <결과경로> --run-id verify-transaction-4
 ```
+
+## 재실행과 결과 확인
+
+- 자동 재시도는 fetch_transactions, check_data, train_candidate에 태스크별 1회, 1분 간격으로 설정돼 있다. 첫 오류와 최종 실패는 Airflow 태스크 로그에서 확인한다.
+- 자동 재시도까지 실패하면 기존 DAG Run ID와 실패 사유를 이슈나 작업 기록에 남긴다. 원인을 조치한 뒤 같은 conf를 사용해 새로운 DAG Run ID로 트리거한다. service_request의 request_id와 설정이 같으면 저장된 조회 스냅샷을 사용한다. 조회 전에 실패한 경우에는 복구 후 처음 조회한 내용이 스냅샷이 된다.
+- 이미 완료·생략된 동일 request_id는 기존 결과를 반환한다. 새 라벨이나 평가 범위를 반영할 때는 새 request_id와 새 as_of_time을 전달한다. 새 요청의 학습·비교 입력이 이전과 같으면 완료된 비교 결과를 재사용할 수 있다.
+- 최종 확인은 finalize_result의 return_value XCom과 status.json의 dag_run_ids, state, reason, source_sha256으로 한다. 학습을 실행한 경우 result_path와 reused_comparison도 확인한다.
+
+## 통합 테스트의 데이터 출처
+
+| 실행 | 라벨 근거와 실제 동작 |
+| --- | --- |
+| IEEE-CIS 고정 백테스트 | 데이터에 포함된 isFraud를 사용하고 120일 라벨 지연을 모의했다. 가상 기준일은 302일차, 이전 라벨 기준일은 221일차다. 학습 1~145일 484,847건, 선택 146~161일 46,962건, 평가 162~182일 58,731건이다. 신규 확정 128,631건 중 사기 5,013건으로 후보 비교를 실행했다. |
+| 운영 MySQL 요청 | fraud_labels의 is_fraud, label_source, labeled_at을 사용한다. 요청 기준 시각까지 확보된 확정 라벨이며, 허용 출처와 시간 범위를 충족해야 한다. 실제 허용 출처는 팀 운영 값으로 설정한다. 아래 거래 4번은 백엔드가 검증용 설정으로 실행했다. |
 
 ## 거래 4번 증빙 상태
 

@@ -19,6 +19,8 @@ def validate_conf(conf):
     register = conf.get('register_challenger', False)
     if type(register) is not bool:
         raise ValueError('register_challenger must be a boolean')
+    if conf.get('candidate_model') == 'both' and (register or 'admin_request' in conf):
+        raise ValueError('Use two-candidate mode for comparison without automatic registration')
     if 'service_request' in conf:
         if register:
             raise ValueError('Service requests return comparison results for backend review')
@@ -100,6 +102,8 @@ def execute_snapshot_request(dag_run, expected_inputs=None):
                     registration['model_version'], registration['mlflow_run_id'])
     response = {'status': result['status'], 'result_path': str(output / 'result.json'),
                 'counts': result['counts']}
+    if conf.get('candidate_model') == 'both' and 'comparison' in result:
+        response['comparison'] = result['comparison']
     if 'admin_request' in conf:
         response.update(request_id=admin_status['request_id'], status_path=admin_status['status_path'],
                         state=admin_status['state'], selection=admin_status['selection'])
