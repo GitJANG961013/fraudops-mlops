@@ -189,8 +189,6 @@ flowchart LR
 | 모델 관리 | `/admin/models` | 고정 백테스트의 후보 비교와 전환·복구 이력 예시. 실제 모델 전환·복구 API 연결은 대기 중 |
 | 과거 거래 재생 | `/replay` | 원본 CSV가 준비된 환경에서 IEEE-CIS 운영 시뮬레이션 구간의 거래를 시간순으로 결제 API에 전송 |
 
-[재학습 검토·모델 관리 화면 인수인계](frontend/docs/guides/reply-1217/index.html)
-
 #### 재학습 요청 화면
 
 관리자 메뉴의 **재학습 검토**(`/admin/review`)에서 왼쪽 목록으로 거래의 검토 사유와 사후 확정 상태를 확인합니다. 오른쪽 **재학습 요청** 패널은 확정 거래를 선택하고 요청 사유를 입력해 Airflow 실행을 요청하기 위한 화면입니다.
@@ -199,7 +197,7 @@ flowchart LR
 | --- | --- |
 | ![재학습 검토 페이지의 요청 사유 입력란과 비활성화된 재학습 요청 버튼](frontend/docs/guides/reply-1217/3-r01-request.jpg) | ![요청 ID와 Airflow Run ID, 상태와 생략·실패 사유를 보여 주는 실행 이력 예시](frontend/docs/guides/reply-1217/4-be07-run-status.jpg) |
 
-검토 대상 조회는 서버 응답을 사용합니다. 확정 거래 선택, 사유 입력 및 제출은 요청 저장·DAG 실행 API 연동을 기다리고 있습니다. 아래쪽 실행 이력의 요청 ID, Airflow Run ID, 실행 상태와 생략·실패 사유는 상태·결과 조회 API에 연결되기 전까지 예시로 표시합니다. [프론트 인수인계](frontend/docs/guides/reply-1217/index.html) · [Airflow 재학습 실행 안내](airflow/README-service-retraining.md)
+검토 대상 조회는 서버 응답을 사용합니다. 확정 거래 선택, 사유 입력 및 제출은 요청 저장·DAG 실행 API 연동을 기다리고 있습니다. 아래쪽 실행 이력의 요청 ID, Airflow Run ID, 실행 상태와 생략·실패 사유는 상태·결과 조회 API에 연결되기 전까지 예시로 표시합니다. [Airflow 재학습 실행 안내](airflow/README-service-retraining.md)
 
 #### 사용 기술
 
