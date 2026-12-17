@@ -1,0 +1,299 @@
+2026-12-17T03:45:37.454614Z [info     ] setup plugin alembic.autogenerate.schemas [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:37.454791Z [info     ] setup plugin alembic.autogenerate.tables [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:37.454905Z [info     ] setup plugin alembic.autogenerate.types [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:37.454967Z [info     ] setup plugin alembic.autogenerate.constraints [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:37.455014Z [info     ] setup plugin alembic.autogenerate.defaults [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:37.455086Z [info     ] setup plugin alembic.autogenerate.comments [alembic.runtime.plugins] loc=plugins.py:37
+DB: sqlite:////tmp/airflow-recovery/airflow.db
+Performing upgrade to the metadata database sqlite:////tmp/airflow-recovery/airflow.db
+2026-12-17T03:45:38.746691Z [info     ] Context impl SQLiteImpl.       [alembic.runtime.migration] loc=migration.py:210
+2026-12-17T03:45:38.746833Z [info     ] Will assume non-transactional DDL. [alembic.runtime.migration] loc=migration.py:213
+2026-12-17T03:45:38.747762Z [info     ] Context impl SQLiteImpl.       [alembic.runtime.migration] loc=migration.py:210
+2026-12-17T03:45:38.747895Z [info     ] Will assume non-transactional DDL. [alembic.runtime.migration] loc=migration.py:213
+2026-12-17T03:45:38.748793Z [info     ] Creating Airflow database tables from the ORM [airflow.utils.db] loc=db.py:685
+2026-12-17T03:45:38.748940Z [info     ] Creating context               [airflow.utils.db] loc=db.py:690
+2026-12-17T03:45:38.749391Z [info     ] Binding engine                 [airflow.utils.db] loc=db.py:692
+2026-12-17T03:45:38.749529Z [info     ] Pool status: Pool size: 5  Connections in pool: 0 Current Overflow: -3 Current Checked out connections: 2 [airflow.utils.db] loc=db.py:694
+2026-12-17T03:45:38.749606Z [info     ] Creating metadata              [airflow.utils.db] loc=db.py:696
+2026-12-17T03:45:38.975612Z [info     ] Getting alembic config         [airflow.utils.db] loc=db.py:699
+2026-12-17T03:45:38.976278Z [info     ] Stamping migration head        [airflow.utils.db] loc=db.py:706
+2026-12-17T03:45:38.978257Z [info     ] Context impl SQLiteImpl.       [alembic.runtime.migration] loc=migration.py:210
+2026-12-17T03:45:38.978409Z [info     ] Will assume non-transactional DDL. [alembic.runtime.migration] loc=migration.py:213
+2026-12-17T03:45:39.035692Z [info     ] Running stamp_revision  -> 509b94a1042d [alembic.runtime.migration] loc=migration.py:621
+2026-12-17T03:45:39.039698Z [info     ] Airflow database tables created [airflow.utils.db] loc=db.py:709
+Database migrating done!
+2026-12-17T03:45:40.673571Z [info     ] setup plugin alembic.autogenerate.schemas [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:40.673756Z [info     ] setup plugin alembic.autogenerate.tables [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:40.673827Z [info     ] setup plugin alembic.autogenerate.types [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:40.673898Z [info     ] setup plugin alembic.autogenerate.constraints [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:40.673965Z [info     ] setup plugin alembic.autogenerate.defaults [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:40.674033Z [info     ] setup plugin alembic.autogenerate.comments [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T03:45:41.908693Z [info     ] DAG bundles loaded: dags-folder [airflow.dag_processing.bundles.manager.DagBundlesManager] loc=manager.py:179
+2026-12-17T03:45:41.910967Z [info     ] Added new DAG bundle dags-folder to the database [airflow.dag_processing.bundles.manager.DagBundlesManager] loc=manager.py:230
+2026-12-17T03:45:41.923621Z [info     ] Filling up the DagBag from /team/airflow/dags [airflow.models.dagbag.BundleDagBag] loc=dagbag.py:593
+2026-12-17T03:45:42.057887Z [info     ] Sync 1 DAGs                    [airflow.serialization.serialized_objects] loc=serialized_objects.py:2949
+2026-12-17T03:45:42.065559Z [info     ] Creating ORM DAG for fraudops_retraining [airflow.dag_processing.collection] loc=collection.py:89
+2026-12-17T03:45:42.066702Z [info     ] Setting next_dagrun for fraudops_retraining to None, run_after=None [airflow.models.dag] loc=dag.py:693
+2026-12-17T03:45:42.105475Z [info     ] Created dag run.               [airflow.models.dagrun] dagrun=<DagRun fraudops_retraining @ 2026-12-17 00:00:00+00:00: manual__2026-12-17T03:45:41.906268+00:00, state:running, queued_at: None. run_type: manual> loc=dagrun.py:2231
+2026-12-17T03:45:42.123425Z [info     ] [DAG TEST] starting task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:42.123684Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.fetch_transactions manual__2026-12-17T03:45:41.906268+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+/home/airflow/.local/lib/python3.12/site-packages/airflow/api_fastapi/execution_api/routes/__init__.py:23 DeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+2026-12-17T03:45:44.192239Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-12dd-70f9-b933-1f894cea5982
+2026-12-17T03:45:44.193957Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-12dd-70f9-b933-1f894cea5982
+2026-12-17T03:45:44.227496Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-12dd-70f9-b933-1f894cea5982
+2026-12-17T03:45:44.414187Z [error    ] Task failed with exception     [task] loc=task_runner.py:1186
+Traceback (most recent call last):
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py", line 1112, in run
+    result = _execute_task(context=context, ti=ti, log=log)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py", line 1528, in _execute_task
+    result = ctx.run(execute, context=context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/operator.py", line 417, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/decorator.py", line 252, in execute
+    return_value = super().execute(context)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/operator.py", line 417, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py", line 228, in execute
+    return_value = self.execute_callable()
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py", line 251, in execute_callable
+    return runner.run(*self.op_args, **self.op_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/callback_runner.py", line 82, in run
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining.py", line 128, in fetch_transactions
+    return service_phase(dag_run, 'fetch')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining.py", line 35, in service_phase
+    result = run_service_request(
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining_service.py", line 271, in run_service_request
+    rows=(row_loader or query_service_rows)(settings,request['selected_transaction_ids'])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: injected DB outage
+2026-12-17T03:45:44.441395Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=up_for_retry rows_affected=1 ti_id=01a2821b-12dd-70f9-b933-1f894cea5982
+2026-12-17T03:45:44.451556Z [info     ] [DAG TEST] end task task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:44.460806Z [info     ] [DAG TEST] starting task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:44.461352Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.fetch_transactions manual__2026-12-17T03:45:41.906268+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:45.656845Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-1bf8-74c0-9bfa-3346d9ac93d3
+2026-12-17T03:45:45.657522Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-1bf8-74c0-9bfa-3346d9ac93d3
+2026-12-17T03:45:45.674562Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-1bf8-74c0-9bfa-3346d9ac93d3
+2026-12-17T03:45:45.718958Z [error    ] Task failed with exception     [task] loc=task_runner.py:1186
+Traceback (most recent call last):
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py", line 1112, in run
+    result = _execute_task(context=context, ti=ti, log=log)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py", line 1528, in _execute_task
+    result = ctx.run(execute, context=context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/operator.py", line 417, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/decorator.py", line 252, in execute
+    return_value = super().execute(context)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/operator.py", line 417, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py", line 228, in execute
+    return_value = self.execute_callable()
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py", line 251, in execute_callable
+    return runner.run(*self.op_args, **self.op_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/callback_runner.py", line 82, in run
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining.py", line 128, in fetch_transactions
+    return service_phase(dag_run, 'fetch')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining.py", line 35, in service_phase
+    result = run_service_request(
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining_service.py", line 271, in run_service_request
+    rows=(row_loader or query_service_rows)(settings,request['selected_transaction_ids'])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py", line 1112, in run
+    result = _execute_task(context=context, ti=ti, log=log)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/task_runner.py", line 1528, in _execute_task
+    result = ctx.run(execute, context=context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/operator.py", line 417, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/decorator.py", line 252, in execute
+    return_value = super().execute(context)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/bases/operator.py", line 417, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py", line 228, in execute
+    return_value = self.execute_callable()
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/providers/standard/operators/python.py", line 251, in execute_callable
+    return runner.run(*self.op_args, **self.op_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/airflow/.local/lib/python3.12/site-packages/airflow/sdk/execution_time/callback_runner.py", line 82, in run
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining.py", line 128, in fetch_transactions
+    return service_phase(dag_run, 'fetch')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining.py", line 35, in service_phase
+    result = run_service_request(
+             ^^^^^^^^^^^^^^^^^^^^
+  File "/team/airflow/dags/fraudops_retraining_service.py", line 271, in run_service_request
+    rows=(row_loader or query_service_rows)(settings,request['selected_transaction_ids'])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: injected DB outage
+2026-12-17T03:45:45.729015Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=failed rows_affected=1 ti_id=01a2821b-1bf8-74c0-9bfa-3346d9ac93d3
+2026-12-17T03:45:45.743263Z [info     ] [DAG TEST] end task task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:45.752743Z [warning  ] No tasks to run. unrunnable tasks: {<TaskInstance: fraudops_retraining.choose_training_path manual__2026-12-17T03:45:41.906268+00:00 [None]>, <TaskInstance: fraudops_retraining.train_candidate manual__2026-12-17T03:45:41.906268+00:00 [None]>, <TaskInstance: fraudops_retraining.skip_training manual__2026-12-17T03:45:41.906268+00:00 [None]>, <TaskInstance: fraudops_retraining.finalize_result manual__2026-12-17T03:45:41.906268+00:00 [None]>} [airflow.sdk.definitions.dag] loc=dag.py:1294
+2026-12-17T03:45:46.767695Z [warning  ] No tasks to run. unrunnable tasks: {<TaskInstance: fraudops_retraining.finalize_result manual__2026-12-17T03:45:41.906268+00:00 [None]>} [airflow.sdk.definitions.dag] loc=dag.py:1294
+2026-12-17T03:45:47.778413Z [info     ] Marking run <DagRun fraudops_retraining @ 2026-12-17 00:00:00+00:00: manual__2026-12-17T03:45:41.906268+00:00, state:running, queued_at: None. run_type: manual> failed [airflow.models.dagrun.DagRun] loc=dagrun.py:1172
+2026-12-17T03:45:47.778643Z [info     ] DagRun Finished: dag_id=fraudops_retraining, logical_date=2026-12-17 00:00:00+00:00, run_id=manual__2026-12-17T03:45:41.906268+00:00, run_start_date=2026-12-17 00:00:00+00:00, run_end_date=2026-12-17 03:45:47.778583+00:00, run_duration=13547.778583, state=failed, run_type=manual, data_interval_start=2026-12-17 00:00:00+00:00, data_interval_end=2026-12-17 00:00:00+00:00, [airflow.models.dagrun.DagRun] loc=dagrun.py:1275
+2026-12-17T03:45:47.800407Z [info     ] Created dag run.               [airflow.models.dagrun] dagrun=<DagRun fraudops_retraining @ 2026-12-17 00:01:00+00:00: manual__2026-12-17T03:45:47.794201+00:00, state:running, queued_at: None. run_type: manual> loc=dagrun.py:2231
+2026-12-17T03:45:48.024432Z [info     ] [DAG TEST] starting task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:48.024585Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.fetch_transactions manual__2026-12-17T03:45:47.794201+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:49.196150Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-291d-759c-a0c2-5e94df09e9be
+2026-12-17T03:45:49.196963Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-291d-759c-a0c2-5e94df09e9be
+2026-12-17T03:45:49.209802Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-291d-759c-a0c2-5e94df09e9be
+2026-12-17T03:45:49.346995Z [info     ] dag_run_id=manual__2026-12-17T03:45:47.794201+00:00 phase=fetch state=running counts=None reason=None [fraudops_retraining] loc=fraudops_retraining.py:39
+2026-12-17T03:45:49.347218Z [info     ] Done. Returned value was: {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00'], 'state': 'running', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'queried', 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e'} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:49.347493Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-291d-759c-a0c2-5e94df09e9be'), task_id='fetch_transactions', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:47.794201+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): fetch_transactions>, max_tries=1, start_date=datetime.datetime(2026, 12, 17, 3, 45, 48, 66832, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:45:49.366273Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-291d-759c-a0c2-5e94df09e9be
+2026-12-17T03:45:49.374945Z [info     ] [DAG TEST] end task task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:49.381413Z [info     ] [DAG TEST] starting task_id=check_data map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:49.381547Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.check_data manual__2026-12-17T03:45:47.794201+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:50.584337Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-291e-79a8-b582-9cdc5a554dee
+2026-12-17T03:45:50.584983Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-291e-79a8-b582-9cdc5a554dee
+2026-12-17T03:45:50.599604Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-291e-79a8-b582-9cdc5a554dee
+2026-12-17T03:45:50.787525Z [info     ] dag_run_id=manual__2026-12-17T03:45:47.794201+00:00 phase=assess state=skipped counts={'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0} reason=skipped_insufficient_labels [fraudops_retraining] loc=fraudops_retraining.py:39
+2026-12-17T03:45:50.787760Z [info     ] Done. Returned value was: {'should_train': False, 'response': {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'}} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:50.787949Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-291e-79a8-b582-9cdc5a554dee'), task_id='check_data', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:47.794201+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): check_data>, max_tries=1, start_date=datetime.datetime(2026, 12, 17, 3, 45, 49, 420738, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:45:50.804687Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-291e-79a8-b582-9cdc5a554dee
+2026-12-17T03:45:50.813639Z [info     ] [DAG TEST] end task task_id=check_data map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:50.820460Z [info     ] [DAG TEST] starting task_id=choose_training_path map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:50.820612Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.choose_training_path manual__2026-12-17T03:45:47.794201+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:52.156955Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-291f-7e6d-8b55-c1e4800988cc
+2026-12-17T03:45:52.157668Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-291f-7e6d-8b55-c1e4800988cc
+2026-12-17T03:45:52.181359Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-291f-7e6d-8b55-c1e4800988cc
+2026-12-17T03:45:52.188916Z [info     ] Done. Returned value was: skip_training [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:52.189076Z [info     ] Branch into skip_training      [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=branch.py:44
+2026-12-17T03:45:52.188753Z [info     ] dag_run_id=manual__2026-12-17T03:45:47.794201+00:00 selected_task=skip_training [fraudops_retraining] loc=fraudops_retraining.py:148
+2026-12-17T03:45:52.189191Z [info     ] Following branch {'skip_training'} [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=skipmixin.py:146
+2026-12-17T03:45:52.189289Z [info     ] Skipping tasks [('train_candidate', -1)] [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=skipmixin.py:185
+2026-12-17T03:45:52.199247Z [info     ] Skipping downstream tasks.     [task] loc=task_runner.py:1127
+2026-12-17T03:45:52.202290Z [info     ] Skipping downstream tasks      [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:569 task_count=1 ti_id=01a2821b-291f-7e6d-8b55-c1e4800988cc
+2026-12-17T03:45:52.204505Z [info     ] Downstream tasks skipped       [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:588 tasks_skipped=1 ti_id=01a2821b-291f-7e6d-8b55-c1e4800988cc
+2026-12-17T03:45:52.215609Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-291f-7e6d-8b55-c1e4800988cc
+2026-12-17T03:45:52.224169Z [info     ] [DAG TEST] end task task_id=choose_training_path map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:52.232376Z [info     ] [DAG TEST] starting task_id=skip_training map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:52.232522Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.skip_training manual__2026-12-17T03:45:47.794201+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:53.439014Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-2921-7f09-adcd-23e10996d483
+2026-12-17T03:45:53.439750Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-2921-7f09-adcd-23e10996d483
+2026-12-17T03:45:53.458326Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-2921-7f09-adcd-23e10996d483
+2026-12-17T03:45:53.465505Z [info     ] Done. Returned value was: {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:53.465723Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-2921-7f09-adcd-23e10996d483'), task_id='skip_training', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:47.794201+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): skip_training>, max_tries=0, start_date=datetime.datetime(2026, 12, 17, 3, 45, 52, 272881, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:45:53.481515Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-2921-7f09-adcd-23e10996d483
+2026-12-17T03:45:53.489815Z [info     ] [DAG TEST] end task task_id=skip_training map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:53.495334Z [info     ] [DAG TEST] starting task_id=finalize_result map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:53.495474Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.finalize_result manual__2026-12-17T03:45:47.794201+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:54.801237Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-2922-7a59-be64-9b02f4eb675e
+2026-12-17T03:45:54.801938Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-2922-7a59-be64-9b02f4eb675e
+2026-12-17T03:45:54.815137Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-2922-7a59-be64-9b02f4eb675e
+2026-12-17T03:45:54.835026Z [info     ] dag_run_id=manual__2026-12-17T03:45:47.794201+00:00 final_result={'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'} [fraudops_retraining] loc=fraudops_retraining.py:173
+2026-12-17T03:45:54.835244Z [info     ] Done. Returned value was: {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:54.835413Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-2922-7a59-be64-9b02f4eb675e'), task_id='finalize_result', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:47.794201+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): finalize_result>, max_tries=0, start_date=datetime.datetime(2026, 12, 17, 3, 45, 53, 535466, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:45:54.851732Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-2922-7a59-be64-9b02f4eb675e
+2026-12-17T03:45:54.861726Z [info     ] [DAG TEST] end task task_id=finalize_result map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:54.863570Z [info     ] Marking run <DagRun fraudops_retraining @ 2026-12-17 00:01:00+00:00: manual__2026-12-17T03:45:47.794201+00:00, state:running, queued_at: None. run_type: manual> successful [airflow.models.dagrun.DagRun] loc=dagrun.py:1205
+2026-12-17T03:45:54.863784Z [info     ] DagRun Finished: dag_id=fraudops_retraining, logical_date=2026-12-17 00:01:00+00:00, run_id=manual__2026-12-17T03:45:47.794201+00:00, run_start_date=2026-12-17 00:01:00+00:00, run_end_date=2026-12-17 03:45:54.863720+00:00, run_duration=13494.86372, state=success, run_type=manual, data_interval_start=2026-12-17 00:01:00+00:00, data_interval_end=2026-12-17 00:01:00+00:00, [airflow.models.dagrun.DagRun] loc=dagrun.py:1275
+2026-12-17T03:45:54.915126Z [info     ] Created dag run.               [airflow.models.dagrun] dagrun=<DagRun fraudops_retraining @ 2026-12-17 00:02:00+00:00: manual__2026-12-17T03:45:54.908121+00:00, state:running, queued_at: None. run_type: manual> loc=dagrun.py:2231
+2026-12-17T03:45:54.923070Z [info     ] [DAG TEST] starting task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:54.923243Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.fetch_transactions manual__2026-12-17T03:45:54.908121+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:56.257650Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-44e8-7656-9832-d4ab93c52679
+2026-12-17T03:45:56.258293Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-44e8-7656-9832-d4ab93c52679
+2026-12-17T03:45:56.272134Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-44e8-7656-9832-d4ab93c52679
+2026-12-17T03:45:56.311748Z [info     ] dag_run_id=manual__2026-12-17T03:45:54.908121+00:00 phase=fetch state=skipped counts={'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0} reason=skipped_insufficient_labels [fraudops_retraining] loc=fraudops_retraining.py:39
+2026-12-17T03:45:56.311946Z [info     ] Done. Returned value was: {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00', 'manual__2026-12-17T03:45:54.908121+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:56.312119Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-44e8-7656-9832-d4ab93c52679'), task_id='fetch_transactions', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:54.908121+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): fetch_transactions>, max_tries=1, start_date=datetime.datetime(2026, 12, 17, 3, 45, 54, 963780, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:45:56.326821Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-44e8-7656-9832-d4ab93c52679
+2026-12-17T03:45:56.335227Z [info     ] [DAG TEST] end task task_id=fetch_transactions map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:56.342778Z [info     ] [DAG TEST] starting task_id=check_data map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:56.342939Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.check_data manual__2026-12-17T03:45:54.908121+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:57.680818Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-44e9-71ab-b9a0-a5e1dd1cbef1
+2026-12-17T03:45:57.681414Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-44e9-71ab-b9a0-a5e1dd1cbef1
+2026-12-17T03:45:57.698050Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-44e9-71ab-b9a0-a5e1dd1cbef1
+2026-12-17T03:45:57.807497Z [info     ] dag_run_id=manual__2026-12-17T03:45:54.908121+00:00 phase=assess state=skipped counts={'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0} reason=skipped_insufficient_labels [fraudops_retraining] loc=fraudops_retraining.py:39
+2026-12-17T03:45:57.807716Z [info     ] Done. Returned value was: {'should_train': False, 'response': {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00', 'manual__2026-12-17T03:45:54.908121+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'}} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:57.807870Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-44e9-71ab-b9a0-a5e1dd1cbef1'), task_id='check_data', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:54.908121+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): check_data>, max_tries=1, start_date=datetime.datetime(2026, 12, 17, 3, 45, 56, 384618, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:45:57.824684Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-44e9-71ab-b9a0-a5e1dd1cbef1
+2026-12-17T03:45:57.834521Z [info     ] [DAG TEST] end task task_id=check_data map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:57.844199Z [info     ] [DAG TEST] starting task_id=choose_training_path map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:57.844372Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.choose_training_path manual__2026-12-17T03:45:54.908121+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:45:59.283889Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-44ea-7d61-94cc-5151838125c3
+2026-12-17T03:45:59.284552Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-44ea-7d61-94cc-5151838125c3
+2026-12-17T03:45:59.309382Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-44ea-7d61-94cc-5151838125c3
+2026-12-17T03:45:59.316987Z [info     ] dag_run_id=manual__2026-12-17T03:45:54.908121+00:00 selected_task=skip_training [fraudops_retraining] loc=fraudops_retraining.py:148
+2026-12-17T03:45:59.317142Z [info     ] Done. Returned value was: skip_training [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:45:59.317298Z [info     ] Branch into skip_training      [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=branch.py:44
+2026-12-17T03:45:59.317397Z [info     ] Following branch {'skip_training'} [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=skipmixin.py:146
+2026-12-17T03:45:59.317494Z [info     ] Skipping tasks [('train_candidate', -1)] [airflow.task.operators.airflow.providers.standard.decorators.branch_python._BranchPythonDecoratedOperator] loc=skipmixin.py:185
+2026-12-17T03:45:59.327239Z [info     ] Skipping downstream tasks.     [task] loc=task_runner.py:1127
+2026-12-17T03:45:59.330121Z [info     ] Skipping downstream tasks      [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:569 task_count=1 ti_id=01a2821b-44ea-7d61-94cc-5151838125c3
+2026-12-17T03:45:59.331587Z [info     ] Downstream tasks skipped       [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:588 tasks_skipped=1 ti_id=01a2821b-44ea-7d61-94cc-5151838125c3
+2026-12-17T03:45:59.343319Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-44ea-7d61-94cc-5151838125c3
+2026-12-17T03:45:59.351777Z [info     ] [DAG TEST] end task task_id=choose_training_path map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:45:59.359090Z [info     ] [DAG TEST] starting task_id=skip_training map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:45:59.359261Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.skip_training manual__2026-12-17T03:45:54.908121+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:46:00.615411Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-44ec-79a1-996d-def15476cae9
+2026-12-17T03:46:00.616145Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-44ec-79a1-996d-def15476cae9
+2026-12-17T03:46:00.640070Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-44ec-79a1-996d-def15476cae9
+2026-12-17T03:46:00.648064Z [info     ] Done. Returned value was: {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00', 'manual__2026-12-17T03:45:54.908121+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:46:00.648288Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-44ec-79a1-996d-def15476cae9'), task_id='skip_training', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:54.908121+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): skip_training>, max_tries=0, start_date=datetime.datetime(2026, 12, 17, 3, 45, 59, 401409, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:46:00.663482Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-44ec-79a1-996d-def15476cae9
+2026-12-17T03:46:00.672933Z [info     ] [DAG TEST] end task task_id=skip_training map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:46:00.679505Z [info     ] [DAG TEST] starting task_id=finalize_result map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-17T03:46:00.679665Z [info     ] [DAG TEST] running task <TaskInstance: fraudops_retraining.finalize_result manual__2026-12-17T03:45:54.908121+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-17T03:46:01.977162Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=9aa8d830c363 loc=task_instances.py:199 previous_state=queued ti_id=01a2821b-44ed-75a3-b89f-7702bdeb8715
+2026-12-17T03:46:01.977770Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a2821b-44ed-75a3-b89f-7702bdeb8715
+2026-12-17T03:46:01.993710Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a2821b-44ed-75a3-b89f-7702bdeb8715
+2026-12-17T03:46:02.010929Z [info     ] dag_run_id=manual__2026-12-17T03:45:54.908121+00:00 final_result={'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00', 'manual__2026-12-17T03:45:54.908121+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'} [fraudops_retraining] loc=fraudops_retraining.py:173
+2026-12-17T03:46:02.011181Z [info     ] Done. Returned value was: {'request_id': 'local-dag-recovery-tx4', 'dag_run_ids': ['manual__2026-12-17T03:45:41.906268+00:00', 'manual__2026-12-17T03:45:47.794201+00:00', 'manual__2026-12-17T03:45:54.908121+00:00'], 'state': 'skipped', 'status_path': '/proof/recovery-verified/service-requests/978f7fdc188772e25f7ccd74/status.json', 'evidence_source': 'injected_fixture', 'phase': 'assess', 'selection': {'included_transaction_ids': [], 'excluded_transactions': [{'transaction_id': 4, 'reason': 'label_pending'}], 'selected_count': 1}, 'counts': {'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 0}, 'required': {'new_confirmed': 10000, 'new_fraud': 300}, 'missing': {'new_confirmed': 10000, 'new_fraud': 300}, 'source_sha256': 'c7dae09c9947bb4f0a40667404c013fe8e1c67b90aec871dab16c0dad909d54e', 'reason': 'skipped_insufficient_labels'} [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:230
+2026-12-17T03:46:02.011354Z [info     ] Pushing xcom                   [task] loc=task_runner.py:1573 ti=RuntimeTaskInstance(id=UUID('01a2821b-44ed-75a3-b89f-7702bdeb8715'), task_id='finalize_result', dag_id='fraudops_retraining', run_id='manual__2026-12-17T03:45:54.908121+00:00', try_number=1, dag_version_id=UUID('01a2821b-12c5-706d-92d3-3ed9ab951ac0'), map_index=-1, hostname='9aa8d830c363', context_carrier=None, task=<Task(_PythonDecoratedOperator): finalize_result>, max_tries=0, start_date=datetime.datetime(2026, 12, 17, 3, 46, 0, 724258, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)
+2026-12-17T03:46:02.028065Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a2821b-44ed-75a3-b89f-7702bdeb8715
+2026-12-17T03:46:02.037535Z [info     ] [DAG TEST] end task task_id=finalize_result map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-17T03:46:02.039839Z [info     ] Marking run <DagRun fraudops_retraining @ 2026-12-17 00:02:00+00:00: manual__2026-12-17T03:45:54.908121+00:00, state:running, queued_at: None. run_type: manual> successful [airflow.models.dagrun.DagRun] loc=dagrun.py:1205
+2026-12-17T03:46:02.040023Z [info     ] DagRun Finished: dag_id=fraudops_retraining, logical_date=2026-12-17 00:02:00+00:00, run_id=manual__2026-12-17T03:45:54.908121+00:00, run_start_date=2026-12-17 00:02:00+00:00, run_end_date=2026-12-17 03:46:02.039957+00:00, run_duration=13442.039957, state=success, run_type=manual, data_interval_start=2026-12-17 00:02:00+00:00, data_interval_end=2026-12-17 00:02:00+00:00, [airflow.models.dagrun.DagRun] loc=dagrun.py:1275

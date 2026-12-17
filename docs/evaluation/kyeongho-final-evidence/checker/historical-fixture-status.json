@@ -1,0 +1,35 @@
+{
+  "request_id": "day04-pending-4",
+  "dag_run_ids": [
+    "manual__2026-12-15T01:52:15.358520+00:00"
+  ],
+  "state": "skipped",
+  "status_path": "/results/runs/service-requests/39290c26c19f18efbaf64928/status.json",
+  "evidence_source": "injected_fixture",
+  "phase": "assess",
+  "selection": {
+    "included_transaction_ids": [],
+    "excluded_transactions": [
+      {
+        "transaction_id": 4,
+        "reason": "label_pending"
+      }
+    ],
+    "selected_count": 1
+  },
+  "counts": {
+    "new_confirmed": 1,
+    "new_fraud": 1,
+    "train_rows": 2
+  },
+  "required": {
+    "new_confirmed": 10000,
+    "new_fraud": 300
+  },
+  "missing": {
+    "new_confirmed": 9999,
+    "new_fraud": 299
+  },
+  "source_sha256": "6926593254e61709664b9e15b52efe7fcc88ef3193058a5b6228711fc262432c",
+  "reason": "skipped_insufficient_labels"
+}

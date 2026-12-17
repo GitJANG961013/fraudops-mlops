@@ -1,0 +1,151 @@
+{
+  "comparison": {
+    "decision": "keep_champion",
+    "selected": null,
+    "ranking": [
+      "xgboost",
+      "lightgbm"
+    ],
+    "candidates": {
+      "xgboost": {
+        "rank": 1,
+        "selection_ap": 0.9329166666666666,
+        "pr_auc": 0.9651234567901235,
+        "approved": false,
+        "reason": "OK PR-AUC +0.005 이상 (실제 +0.0145) / NG 81점+ Recall 유지 (실제 -0.6500) / NG 71점+ Recall 유지 (실제 -0.6500) / NG 81점+ Precision 하락 <= 0.02 (실제 +1.0000) / NG 81점+ 비율 변화 <= 30% (실제 100.0%)",
+        "checks": [
+          {
+            "name": "PR-AUC +0.005 이상",
+            "actual": "+0.0145",
+            "passed": true
+          },
+          {
+            "name": "81점+ Recall 유지",
+            "actual": "-0.6500",
+            "passed": false
+          },
+          {
+            "name": "71점+ Recall 유지",
+            "actual": "-0.6500",
+            "passed": false
+          },
+          {
+            "name": "81점+ Precision 하락 <= 0.02",
+            "actual": "+1.0000",
+            "passed": false
+          },
+          {
+            "name": "81점+ 비율 변화 <= 30%",
+            "actual": "100.0%",
+            "passed": false
+          }
+        ],
+        "policy_counts": {
+          "fraud_below_71": 60,
+          "normal_blocked": 0,
+          "pass_requests": 0
+        },
+        "result_path": "xgboost/result.json"
+      },
+      "lightgbm": {
+        "rank": 2,
+        "selection_ap": 0.5,
+        "pr_auc": 0.5,
+        "approved": false,
+        "reason": "NG PR-AUC +0.005 이상 (실제 -0.4506) / NG 81점+ Recall 유지 (실제 -0.6500) / NG 71점+ Recall 유지 (실제 -0.6500) / NG 81점+ Precision 하락 <= 0.02 (실제 +1.0000) / NG 81점+ 비율 변화 <= 30% (실제 100.0%)",
+        "checks": [
+          {
+            "name": "PR-AUC +0.005 이상",
+            "actual": "-0.4506",
+            "passed": false
+          },
+          {
+            "name": "81점+ Recall 유지",
+            "actual": "-0.6500",
+            "passed": false
+          },
+          {
+            "name": "71점+ Recall 유지",
+            "actual": "-0.6500",
+            "passed": false
+          },
+          {
+            "name": "81점+ Precision 하락 <= 0.02",
+            "actual": "+1.0000",
+            "passed": false
+          },
+          {
+            "name": "81점+ 비율 변화 <= 30%",
+            "actual": "100.0%",
+            "passed": false
+          }
+        ],
+        "policy_counts": {
+          "fraud_below_71": 60,
+          "normal_blocked": 0,
+          "pass_requests": 0
+        },
+        "result_path": "lightgbm/result.json"
+      }
+    },
+    "summary": "모든 후보가 승인 기준 미달 → 운영 모델 유지",
+    "champion_pr_auc": 0.950587443236329,
+    "policy_version": "backend-draft-2026-12-11",
+    "approval_limits": {
+      "minimum_ap_gain": 0.005,
+      "maximum_recall_drop_at_71_and_81": 0.0,
+      "maximum_precision_drop_at_81": 0.02,
+      "maximum_relative_block_rate_change": 0.3
+    },
+    "approved": false,
+    "status": "rejected_metrics",
+    "reference_version": "1",
+    "reference_algorithm": "lightgbm",
+    "reference": {
+      "metrics": {
+        "policy_version": "backend-draft-2026-12-11",
+        "pr_auc": 0.950587443236329,
+        "at_block": {
+          "rate": 0.325,
+          "precision": 1.0,
+          "recall": 0.65
+        },
+        "at_step_up": {
+          "rate": 0.325,
+          "precision": 1.0,
+          "recall": 0.65
+        },
+        "bands": {
+          "normal": {
+            "n": 80,
+            "share": 0.6666666666666666,
+            "fraud_rate": 0.2625,
+            "fraud_captured": 0.35
+          },
+          "risk_signal": {
+            "n": 1,
+            "share": 0.008333333333333333,
+            "fraud_rate": 0.0,
+            "fraud_captured": 0.0
+          },
+          "step_up_auth": {
+            "n": 0,
+            "share": 0.0,
+            "fraud_rate": 0.0,
+            "fraud_captured": 0.0
+          },
+          "block": {
+            "n": 39,
+            "share": 0.325,
+            "fraud_rate": 1.0,
+            "fraud_captured": 0.65
+          }
+        }
+      },
+      "fraud_below_71": 21,
+      "normal_blocked": 0,
+      "pass_requests": 0
+    }
+  },
+  "scope": "Local smoke: 120 rows per split, 5 trees per model; not a quality benchmark"
+}

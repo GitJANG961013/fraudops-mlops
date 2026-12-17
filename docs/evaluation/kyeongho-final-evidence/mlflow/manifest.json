@@ -1,0 +1,14 @@
+{
+  "image_tag": "fraudops-retraining:xgb-contract-20261215",
+  "image_id": "sha256:f5a2c0a4ed3b603139d2cf50d017a6dcfb28c6fc9353ba1fd949cf670a4813a1",
+  "base_commit": "82d81ff",
+  "source_files_verified": 33,
+  "tests_passed": 43,
+  "archive": "fraudops-retraining-xgb-contract-20261215.tar",
+  "archive_bytes": 716137984,
+  "archive_sha256": "8ce8220f345c917762a2f5bbafdcdd220d7ff0173c1bcea2a67b9a850248ab4a",
+  "scope": "synthetic compatibility and feature contract only; actual candidate not trained or registered",
+  "shared_mlflow": "pending",
+  "actual_api": "pending",
+  "source_commit": "ec657c3"
+}

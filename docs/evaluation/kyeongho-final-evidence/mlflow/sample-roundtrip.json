@@ -1,0 +1,39 @@
+{
+  "registry": "isolated-local-sqlite",
+  "absolute_tolerance": 1e-06,
+  "model_version": "1",
+  "n_samples": 5,
+  "max_abs_diff": 1.1102230246251565e-16,
+  "samples": [
+    {
+      "sample": 1,
+      "expected_score": 3.6726518167496826e-05,
+      "actual_score": 3.6726518167496826e-05,
+      "absolute_difference": 0.0
+    },
+    {
+      "sample": 2,
+      "expected_score": 0.1002686183255445,
+      "actual_score": 0.1002686183255445,
+      "absolute_difference": 0.0
+    },
+    {
+      "sample": 3,
+      "expected_score": 0.0001863286188439,
+      "actual_score": 0.0001863286188439626,
+      "absolute_difference": 6.261267546103788e-17
+    },
+    {
+      "sample": 4,
+      "expected_score": 0.9935108927880056,
+      "actual_score": 0.9935108927880055,
+      "absolute_difference": 1.1102230246251565e-16
+    },
+    {
+      "sample": 5,
+      "expected_score": 0.989315116885416,
+      "actual_score": 0.989315116885416,
+      "absolute_difference": 0.0
+    }
+  ]
+}

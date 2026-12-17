@@ -1,0 +1,41 @@
+{
+  "source": "ieee-fraud-detection.zip",
+  "source_sha256": "4cc646da09d0a9b265983ffed775b1f9ee15af5266586df610e04d6adae0b829",
+  "labeled_train_rows": 590540,
+  "normal_rows": 569877,
+  "fraud_rows": 20663,
+  "fraud_rate_pct": 3.4990009144173126,
+  "unlabeled_test_rows": 506691,
+  "day_min": 1,
+  "day_max": 182,
+  "time_definition": "TransactionDT // 86400, relative day, not calendar date",
+  "splits": {
+    "학습": {
+      "days": [
+        1,
+        145
+      ],
+      "transactions": 484847,
+      "fraud": 17052,
+      "fraud_rate_pct": 3.5169857707689234
+    },
+    "선택": {
+      "days": [
+        146,
+        161
+      ],
+      "transactions": 46962,
+      "fraud": 1402,
+      "fraud_rate_pct": 2.985392444955496
+    },
+    "평가": {
+      "days": [
+        162,
+        182
+      ],
+      "transactions": 58731,
+      "fraud": 2209,
+      "fraud_rate_pct": 3.7612163933867975
+    }
+  }
+}

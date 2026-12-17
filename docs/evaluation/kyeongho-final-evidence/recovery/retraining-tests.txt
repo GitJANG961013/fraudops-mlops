@@ -1,0 +1,72 @@
+2026-12-17T06:08:39.304798Z [info     ] setup plugin alembic.autogenerate.schemas [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T06:08:39.304989Z [info     ] setup plugin alembic.autogenerate.tables [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T06:08:39.305071Z [info     ] setup plugin alembic.autogenerate.types [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T06:08:39.305151Z [info     ] setup plugin alembic.autogenerate.constraints [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T06:08:39.305376Z [info     ] setup plugin alembic.autogenerate.defaults [alembic.runtime.plugins] loc=plugins.py:37
+2026-12-17T06:08:39.305531Z [info     ] setup plugin alembic.autogenerate.comments [alembic.runtime.plugins] loc=plugins.py:37
+test_candidate_comparison_is_preserved_without_overriding_approval (test_fraudops_retraining_admin.AdminRequestTests.test_candidate_comparison_is_preserved_without_overriding_approval) ... ok
+test_concurrent_request_cannot_train_under_same_lock (test_fraudops_retraining_admin.AdminRequestTests.test_concurrent_request_cannot_train_under_same_lock) ... 2026-12-17T06:08:40.105982Z [info     ] status=skipped_insufficient_labels as_of_day=4 counts={'new_confirmed': 2, 'new_fraud': 1, 'train_rows': 2, 'train_fraud': 1} audit={'train': {'input_rows': 4, 'input_day_range': [1, 1], 'duplicate_transaction_ids': 0, 'excluded_pending': 1, 'excluded_after_cutoff': 1, 'normal': 1, 'fraud': 1, 'used_day_range': [1, 1]}} comparison_status=None [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+ok
+test_duplicate_request_reuses_execution_and_conflicts_are_rejected (test_fraudops_retraining_admin.AdminRequestTests.test_duplicate_request_reuses_execution_and_conflicts_are_rejected) ... 2026-12-17T06:08:40.122631Z [info     ] status=skipped_insufficient_labels as_of_day=4 counts={'new_confirmed': 2, 'new_fraud': 1, 'train_rows': 2, 'train_fraud': 1} audit={'train': {'input_rows': 4, 'input_day_range': [1, 1], 'duplicate_transaction_ids': 0, 'excluded_pending': 1, 'excluded_after_cutoff': 1, 'normal': 1, 'fraud': 1, 'used_day_range': [1, 1]}} comparison_status=None [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+ok
+test_failure_is_recorded_and_retry_can_finish (test_fraudops_retraining_admin.AdminRequestTests.test_failure_is_recorded_and_retry_can_finish) ... 2026-12-17T06:08:40.146409Z [info     ] status=skipped_insufficient_labels as_of_day=4 counts={'new_confirmed': 2, 'new_fraud': 1, 'train_rows': 2, 'train_fraud': 1} audit={'train': {'input_rows': 4, 'input_day_range': [1, 1], 'duplicate_transaction_ids': 0, 'excluded_pending': 1, 'excluded_after_cutoff': 1, 'normal': 1, 'fraud': 1, 'used_day_range': [1, 1]}} comparison_status=None [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+ok
+test_input_change_under_same_request_is_rejected (test_fraudops_retraining_admin.AdminRequestTests.test_input_change_under_same_request_is_rejected) ... 2026-12-17T06:08:40.160349Z [info     ] status=skipped_insufficient_labels as_of_day=4 counts={'new_confirmed': 2, 'new_fraud': 1, 'train_rows': 2, 'train_fraud': 1} audit={'train': {'input_rows': 4, 'input_day_range': [1, 1], 'duplicate_transaction_ids': 0, 'excluded_pending': 1, 'excluded_after_cutoff': 1, 'normal': 1, 'fraud': 1, 'used_day_range': [1, 1]}} comparison_status=None [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+ok
+test_no_eligible_selection_does_not_train (test_fraudops_retraining_admin.AdminRequestTests.test_no_eligible_selection_does_not_train) ... ok
+test_request_validation (test_fraudops_retraining_admin.AdminRequestTests.test_request_validation) ... ok
+test_selected_rows_do_not_bypass_existing_minimums (test_fraudops_retraining_admin.AdminRequestTests.test_selected_rows_do_not_bypass_existing_minimums) ... 2026-12-17T06:08:40.189696Z [info     ] status=skipped_insufficient_labels as_of_day=4 counts={'new_confirmed': 2, 'new_fraud': 1, 'train_rows': 2, 'train_fraud': 1} audit={'train': {'input_rows': 4, 'input_day_range': [1, 1], 'duplicate_transaction_ids': 0, 'excluded_pending': 1, 'excluded_after_cutoff': 1, 'normal': 1, 'fraud': 1, 'used_day_range': [1, 1]}} comparison_status=None [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+ok
+test_selection_excludes_pending_future_heldout_and_missing (test_fraudops_retraining_admin.AdminRequestTests.test_selection_excludes_pending_future_heldout_and_missing) ... ok
+test_candidate_scores_reload_and_repeat_uses_same_artifact (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_candidate_scores_reload_and_repeat_uses_same_artifact) ... /home/airflow/.local/lib/python3.12/site-packages/joblib/numpy_pickle.py:207 DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+2026-12-17T06:08:42.385253Z [info     ] status=candidate_ready as_of_day=183 counts={'new_confirmed': 38, 'new_fraud': 19, 'train_rows': 38, 'train_fraud': 19, 'validation_rows': 16} audit={'train': {'input_rows': 40, 'input_day_range': [20, 20], 'duplicate_transaction_ids': 0, 'excluded_pending': 1, 'excluded_after_cutoff': 1, 'normal': 19, 'fraud': 19, 'used_day_range': [20, 20]}, 'validation': {'input_rows': 16, 'input_day_range': [40, 40], 'duplicate_transaction_ids': 0, 'excluded_pending': 0, 'excluded_after_cutoff': 0, 'normal': 8, 'fraud': 8, 'used_day_range': [40, 40]}} comparison_status=not_evaluated [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+/home/airflow/.local/lib/python3.12/site-packages/joblib/numpy_pickle.py:207 DeprecationWarning: Setting the shape on a NumPy array has been deprecated in NumPy 2.5.
+As an alternative, you can create a new view using np.reshape (with copy=False if needed).
+ok
+test_earlier_validation_window_is_rejected (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_earlier_validation_window_is_rejected) ... ok
+test_mysql_snapshot_keeps_only_trusted_labels_and_counts_join_exclusions (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_mysql_snapshot_keeps_only_trusted_labels_and_counts_join_exclusions) ... ok
+test_overlap_is_rejected (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_overlap_is_rejected) ... ok
+test_pending_zero_and_future_confirmed_excluded (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_pending_zero_and_future_confirmed_excluded) ... ok
+test_policy_bands_use_exact_raw_boundaries (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_policy_bands_use_exact_raw_boundaries) ... ok
+test_skipped_run_does_not_create_model_files (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_skipped_run_does_not_create_model_files) ... 2026-12-17T06:08:42.476074Z [info     ] status=skipped_insufficient_labels as_of_day=183 counts={'new_confirmed': 38, 'new_fraud': 19, 'train_rows': 38, 'train_fraud': 19} audit={'train': {'input_rows': 40, 'input_day_range': [20, 20], 'duplicate_transaction_ids': 0, 'excluded_pending': 1, 'excluded_after_cutoff': 1, 'normal': 19, 'fraud': 19, 'used_day_range': [20, 20]}} comparison_status=None [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+ok
+test_snapshot_gate_counts_historical_and_new_fraud_in_training_only (test_fraudops_retraining_candidate.RetrainingCandidateTest.test_snapshot_gate_counts_historical_and_new_fraud_in_training_only) ... ok
+test_ambiguous_request_and_invalid_registration_are_rejected_before_query (test_fraudops_retraining_dag.RetrainingDagTests.test_ambiguous_request_and_invalid_registration_are_rejected_before_query) ... ok
+test_legacy_skip_check_preserves_existing_threshold_gate (test_fraudops_retraining_dag.RetrainingDagTests.test_legacy_skip_check_preserves_existing_threshold_gate) ... ok
+test_snapshot_change_cannot_start_training_after_validation (test_fraudops_retraining_dag.RetrainingDagTests.test_snapshot_change_cannot_start_training_after_validation) ... ok
+test_training_and_skip_paths_join_after_validation (test_fraudops_retraining_dag.RetrainingDagTests.test_training_and_skip_paths_join_after_validation) ... ok
+test_db_timestamps_control_splits_and_newness_without_changing_feature_clock (test_fraudops_retraining_service.ServiceRequestTests.test_db_timestamps_control_splits_and_newness_without_changing_feature_clock) ... ok
+test_empty_db_still_returns_shortages_and_missing_transaction (test_fraudops_retraining_service.ServiceRequestTests.test_empty_db_still_returns_shortages_and_missing_transaction) ... ok
+test_failed_query_can_be_retried (test_fraudops_retraining_service.ServiceRequestTests.test_failed_query_can_be_retried) ... ok
+test_fetch_and_assess_reuse_cached_query_without_training (test_fraudops_retraining_service.ServiceRequestTests.test_fetch_and_assess_reuse_cached_query_without_training) ... ok
+test_invalid_id_time_and_range_are_rejected (test_fraudops_retraining_service.ServiceRequestTests.test_invalid_id_time_and_range_are_rejected) ... ok
+test_new_request_reuses_only_a_completed_identical_comparison (test_fraudops_retraining_service.ServiceRequestTests.test_new_request_reuses_only_a_completed_identical_comparison) ... ok
+test_same_request_is_reused_and_changed_request_rejected (test_fraudops_retraining_service.ServiceRequestTests.test_same_request_is_reused_and_changed_request_rejected) ... ok
+test_selection_does_not_restrict_global_counts_and_exclusions (test_fraudops_retraining_service.ServiceRequestTests.test_selection_does_not_restrict_global_counts_and_exclusions) ... ok
+test_sufficient_assessment_waits_for_training_task (test_fraudops_retraining_service.ServiceRequestTests.test_sufficient_assessment_waits_for_training_task) ... ok
+test_total_fraud_gate_advances_to_training_at_both_boundaries (test_fraudops_retraining_service.ServiceRequestTests.test_total_fraud_gate_advances_to_training_at_both_boundaries) ... ok
+test_transaction_four_pending_and_full_scope_shortages (test_fraudops_retraining_service.ServiceRequestTests.test_transaction_four_pending_and_full_scope_shortages) ... ok
+test_two_candidate_request_keeps_insufficient_label_skip (test_fraudops_retraining_service.ServiceRequestTests.test_two_candidate_request_keeps_insufficient_label_skip) ... ok
+test_feature_list_rejects_label_and_management_fields (test_fraudops_retraining_team.TeamRetrainingTest.test_feature_list_rejects_label_and_management_fields) ... ok
+test_fit_only_uses_mature_training_rows_and_excludes_metadata (test_fraudops_retraining_team.TeamRetrainingTest.test_fit_only_uses_mature_training_rows_and_excludes_metadata) ... 2026-12-17T06:08:43.479931Z [info     ] status=skipped_insufficient_labels as_of_day=121 counts={'new_confirmed': 0, 'new_fraud': 0, 'train_rows': 2, 'train_fraud': 1} audit={'train': {'input_rows': 2, 'input_day_range': [1, 1], 'duplicate_transaction_ids': 0, 'excluded_pending': 0, 'excluded_after_cutoff': 0, 'normal': 1, 'fraud': 1, 'used_day_range': [1, 1]}, 'source': {'profile': 'team_gold', 'source_zip_sha256': 'fixture', 'as_of_day': 121, 'previous_label_cutoff_day': 121, 'simulated_label_delay_days': 120, 'feature_count': 21, 'snapshot_format': 'csv', 'splits': {'train': {'days': [1, 2], 'transactions': 4, 'eligible': 2, 'excluded_not_confirmed_at_cutoff': 2}, 'calibration': {'days': [3, 3], 'transactions': 1, 'eligible': 0, 'excluded_not_confirmed_at_cutoff': 1}, 'validation': {'days': [4, 4], 'transactions': 1, 'eligible': 0, 'excluded_not_confirmed_at_cutoff': 1}}}} comparison_status=None [fraudops_retraining_candidate] loc=fraudops_retraining_candidate.py:269
+ok
+test_gold_candidate_waits_for_v1_and_then_uses_team_approval (test_fraudops_retraining_team.TeamRetrainingTest.test_gold_candidate_waits_for_v1_and_then_uses_team_approval) ... ok
+test_policy_counts_use_team_bands_and_match_scores_by_id (test_fraudops_retraining_team.TeamRetrainingTest.test_policy_counts_use_team_bands_and_match_scores_by_id) ... ok
+test_admin_rejects_pytorch_before_output_creation (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_admin_rejects_pytorch_before_output_creation) ... ok
+test_educational_comparison_can_read_xgboost_scores (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_educational_comparison_can_read_xgboost_scores) ... ok
+test_feature_contract_matches_both_algorithms (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_feature_contract_matches_both_algorithms) ... ok
+test_missing_or_duplicate_feature_names_are_rejected (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_missing_or_duplicate_feature_names_are_rejected) ... ok
+test_old_reference_identity_and_new_xgboost_identity (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_old_reference_identity_and_new_xgboost_identity) ... ok
+test_reference_algorithm_mismatch_and_invalid_version_fail (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_reference_algorithm_mismatch_and_invalid_version_fail) ... ok
+test_reference_export_supports_both_algorithms_and_fixed_uri (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_reference_export_supports_both_algorithms_and_fixed_uri) ... <frozen importlib._bootstrap>:488 DeprecationWarning: Type google._upb._message.MessageMapContainer uses PyType_Spec with a metaclass that has custom tp_new. This is deprecated and will no longer be allowed in Python 3.14.
+<frozen importlib._bootstrap>:488 DeprecationWarning: Type google._upb._message.ScalarMapContainer uses PyType_Spec with a metaclass that has custom tp_new. This is deprecated and will no longer be allowed in Python 3.14.
+ok
+test_reordered_features_are_rejected (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_reordered_features_are_rejected) ... ok
+test_service_rejects_pytorch_before_db_query (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_service_rejects_pytorch_before_db_query) ... ok
+test_team_approval_reads_xgboost_reference (test_fraudops_retraining_xgboost.XGBoostCompatibilityTests.test_team_approval_reads_xgboost_reference) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 4.730s
+
+OK

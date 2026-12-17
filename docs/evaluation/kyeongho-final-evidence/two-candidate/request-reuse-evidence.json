@@ -1,0 +1,38 @@
+{
+  "scope": "Local service function; synthetic rows; snapshot and training substituted",
+  "runs": [
+    {
+      "request_id": "request-a",
+      "state": "completed",
+      "counts": {
+        "new_confirmed": 10000,
+        "new_fraud": 300,
+        "train_rows": 10000
+      },
+      "source_sha256": "f9dcad78621d06d93d7c828069e142b0c51d20f80911216e68a1a291369bc6c8",
+      "training_calls": 1
+    },
+    {
+      "request_id": "request-a",
+      "state": "completed",
+      "counts": {
+        "new_confirmed": 10000,
+        "new_fraud": 300,
+        "train_rows": 10000
+      },
+      "source_sha256": "f9dcad78621d06d93d7c828069e142b0c51d20f80911216e68a1a291369bc6c8",
+      "training_calls": 0
+    },
+    {
+      "request_id": "request-b",
+      "state": "completed",
+      "counts": {
+        "new_confirmed": 10000,
+        "new_fraud": 300,
+        "train_rows": 10000
+      },
+      "source_sha256": "f9dcad78621d06d93d7c828069e142b0c51d20f80911216e68a1a291369bc6c8",
+      "training_calls": 1
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "archive_matches_repository": true,
+  "dag_run_id": "manual__2026-12-15T01:45:41.181372+00:00",
+  "review_scope": "ZIP hash, text comparison after LF/CRLF normalization, request/status/log consistency",
+  "archive_sha256": "caf80cb40ff1a6ba7fa518150fb1db024c066456b6d5bef74d031abf0e43db24",
+  "outcome": "verified",
+  "request_id": "mysql-tx4-20261215T014538Z-5e5252",
+  "source": "backend_provided_mysql_evidence",
+  "agent_executed_db_query": false,
+  "code_version": "720314c",
+  "files": [
+    {
+      "name": "airflow-dag-test.log",
+      "normalized_text_matches_repository": true
+    },
+    {
+      "name": "dag-conf.json",
+      "normalized_text_matches_repository": true
+    },
+    {
+      "name": "README.md",
+      "normalized_text_matches_repository": true
+    },
+    {
+      "name": "settings.json",
+      "normalized_text_matches_repository": true
+    },
+    {
+      "name": "status.json",
+      "normalized_text_matches_repository": true
+    }
+  ],
+  "repository_comparison_commit": "1c9466e",
+  "latest_remote_reverted_evidence_commit": "c23ebb8"
+}

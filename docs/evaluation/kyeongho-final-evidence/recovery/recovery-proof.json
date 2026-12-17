@@ -1,0 +1,28 @@
+{
+  "evidence_source": "injected_db_failure_and_rows",
+  "configured_retry_delay_seconds": 60.0,
+  "test_retry_delay_seconds": 0,
+  "failed_run": "manual__2026-12-17T03:45:41.906268+00:00",
+  "retried_queries_before_recovery": 2,
+  "recovery_run": "manual__2026-12-17T03:45:47.794201+00:00",
+  "duplicate_run": "manual__2026-12-17T03:45:54.908121+00:00",
+  "db_calls_total": 3,
+  "finalize_result": "success",
+  "training_task": "skipped",
+  "reason": "skipped_insufficient_labels",
+  "counts": {
+    "new_confirmed": 0,
+    "new_fraud": 0,
+    "train_rows": 0
+  },
+  "selection": {
+    "included_transaction_ids": [],
+    "excluded_transactions": [
+      {
+        "transaction_id": 4,
+        "reason": "label_pending"
+      }
+    ],
+    "selected_count": 1
+  }
+}

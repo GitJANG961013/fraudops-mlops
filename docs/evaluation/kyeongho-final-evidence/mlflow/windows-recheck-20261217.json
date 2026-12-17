@@ -1,0 +1,15 @@
+{
+  "checked_at_utc": "2026-12-17T03:16:53.3150544+00:00",
+  "version_http": "200",
+  "curl_exit": null,
+  "model_version": "1",
+  "mlflow_run_id": "99eafec5092f4ca98a2267cf2c1b3bff",
+  "serving_http": "200",
+  "serving_files": [
+    "serving/feature_builder.pkl",
+    "serving/feature_list.json",
+    "serving/input_schema.json",
+    "serving/meta.json",
+    "serving/samples.json"
+  ]
+}
