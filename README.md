@@ -151,19 +151,19 @@ flowchart LR
 
 #### 화면
 
-대시보드·알림·거래 상세는 테스트 서버에 연결한 화면입니다. 이메일 인증은 로컬 백엔드에서 실제 메일 발송까지 확인한 기록이며, 모델 관리 화면은 고정 백테스트 예시입니다.
+아래 화면은 2026년 12월 17일 공유 데모 사이트의 **샘플 모드**에서 캡처했습니다. 모델 관리 화면에는 고정 백테스트 예시가 표시됩니다. 실제 이메일 발송과 인증 결과는 [이메일 인증 검증 기록](frontend/docs/evaluation/README.md#단계별-결과)에서 확인할 수 있습니다.
 
 | 운영 대시보드 | 고위험 알림 |
 | --- | --- |
-| ![선택일 집계와 최근 거래 대응 현황을 보여 주는 운영 대시보드](frontend/docs/guides/demo-flow-1217/1-dashboard.jpg) | ![미확인 고위험 거래와 읽음 처리를 보여 주는 알림 목록](frontend/docs/guides/demo-flow-1217/2-alerts.jpg) |
+| ![샘플 집계와 모델 운영 단계를 보여 주는 운영 대시보드](frontend/docs/guides/readme-demo/dashboard.png) | ![샘플 고위험 거래와 읽음 처리를 보여 주는 알림 목록](frontend/docs/guides/readme-demo/alerts.png) |
 
 | 거래 상세 | 새 패턴 검토 대상 |
 | --- | --- |
-| ![위험 점수와 판정 사유, 모델·정책 버전을 보여 주는 거래 상세](frontend/docs/guides/demo-flow-1217/3-detail.jpg) | ![처음 보는 브라우저 값이 들어온 거래의 검토 사유를 보여 주는 목록](frontend/docs/guides/reply-1217/1-r02-list.jpg) |
+| ![샘플 거래의 위험 점수와 차단 사유를 보여 주는 거래 상세](frontend/docs/guides/readme-demo/transaction-detail.png) | ![샘플 거래 목록과 실행 이력을 보여 주는 재학습 검토 화면](frontend/docs/guides/readme-demo/retraining-review.png) |
 
-| 모의 결제 · 이메일 추가 인증 | 모델 관리 · 백테스트 예시 |
+| 모의 결제 | 모델 관리 · 백테스트 예시 |
 | --- | --- |
-| ![75점 거래에서 6자리 이메일 인증을 요청하는 화면](frontend/docs/guides/demo-flow-1217/18-email-75-auth-required.png) | ![기준 모델과 재학습 후보를 비교하는 모델 관리 화면](frontend/docs/guides/demo-flow-1217/5-models.jpg) |
+| ![금액을 입력하고 결제 판정을 요청하는 모의 결제 화면](frontend/docs/guides/readme-demo/payment.png) | ![기준 모델과 재학습 후보를 비교하는 모델 관리 화면](frontend/docs/guides/readme-demo/models.png) |
 
 #### 시연 순서
 
@@ -190,9 +190,7 @@ flowchart LR
 
 관리자 메뉴의 **재학습 검토**(`/admin/review`)에서 왼쪽 목록으로 거래의 검토 사유와 사후 확정 상태를 확인합니다. 오른쪽 **재학습 요청** 패널은 확정 거래를 선택하고 요청 사유를 입력해 Airflow 실행을 요청하기 위한 화면입니다.
 
-| 재학습 요청 패널 · 연동 전 캡처 | 실행 이력 · 연동 전 캡처 |
-| --- | --- |
-| ![재학습 검토 페이지의 요청 사유 입력란과 비활성화된 재학습 요청 버튼](frontend/docs/guides/reply-1217/3-r01-request.jpg) | ![요청 ID와 Airflow Run ID, 상태와 생략·실패 사유를 보여 주는 실행 이력 예시](frontend/docs/guides/reply-1217/4-be07-run-status.jpg) |
+![공유 데모 사이트의 재학습 검토 전체 화면. 왼쪽에 샘플 거래와 실행 이력, 오른쪽에 비활성화된 요청 패널이 표시됩니다.](frontend/docs/guides/readme-demo/retraining-review.png)
 
 ##### 재학습과 운영 모델 교체
 
