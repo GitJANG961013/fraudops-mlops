@@ -32,22 +32,47 @@ ml/
 └── artifacts/              feature_list.json, meta.json, model_comparison.csv (git 제외)
 ```
 
+팀 통합용 안내(데이터 위치, v1 라벨 기준, 저장소 밖 파일)는 [docs/ml-initial-training.md](../docs/ml-initial-training.md)에 정리했다.
+
+## 데이터 받기
+원본 CSV는 저장소에 넣지 않는다. 둘 중 하나로 받는다.
+- Kaggle [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection/data) (대회 규칙 동의 후 다운로드): `kaggle competitions download -c ieee-fraud-detection`
+- 팀장님 PC 공유 폴더 (팀 통합용 학습 데이터 모음)
+
+필요한 파일은 `train_transaction.csv`, `train_identity.csv` 두 개다 (.csv.gz 도 가능). `train_transaction.csv` SHA-256 = `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642`.
+
+## 필요 버전
+- **Python 3.13** + `requirements.txt` 고정 버전 (pandas 3.1.2, numpy 2.5.5, scikit-learn 1.10.0, lightgbm 4.7.0, mlflow 3.18.1)
+- `feature_builder.pkl` 은 pickle 이라 pandas 버전이 다르면 백엔드·재학습에서 못 열 수 있다. 버전을 못 맞추면 아래 Docker 로 실행한다.
+- 메모리 8GB 이상 권장. 소요 약 6분 (CPU 4코어, PyTorch MLP 제외).
+
 ## 실행 (Windows 기준)
 ```bat
 cd ml
-python -m venv .venv
+py -3.13 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-set RAW_DIR=D:\workspace\mlo-02-p4\ieee-fraud-detection
+set RAW_DIR=<원본 CSV 폴더>
 python run_all.py
 python -m training.final_report
 mlflow ui --backend-store-uri sqlite:///mlflow/mlflow.db
 ```
-- `RAW_DIR` 에 `train_transaction.csv`, `train_identity.csv` 가 있어야 한다 (.csv.gz 도 가능).
-- 메모리 8GB 이상 권장.
+- `RAW_DIR` 에 `train_transaction.csv`, `train_identity.csv` 가 있어야 한다. 지정하지 않으면 `ml/data/raw/`.
 - MLflow 서버를 쓰면 `set MLFLOW_TRACKING_URI=http://127.0.0.1:5000`.
 
-## Docker 로 재현 (학습 이미지)
+## 결과 확인 (v1 기준값)
+| 확인 항목 | 기대값 |
+|---|---|
+| `[silver]` 출력 | 590,540행 × 430칸 |
+| `[gold] train` | 356,216건, day 1~101, 피처 470개 |
+| `[gold] valid / sim / final` | 88,957 / 86,636 / 58,731건 |
+| LightGBM valid PR-AUC | 0.6663 (ROC-AUC 0.9288) |
+| 샘플 점수 | 저장소 루트에서 `python ml/serving/example_predict.py --version 1` 세 건 모두 차이 0 (허용 오차 1e-5) |
+
+CPU 스레드 차이로 점수가 1e-5 수준 다를 수 있다. 결과 위치: `data/{bronze,silver,gold}/`, `artifacts/` (그림·지표·`models/1/` 서빙 묶음), `mlflow/` (추적 DB).
+
+## Docker 로 재현 (학습 이미지, 선택)
+venv 로 버전을 맞출 수 있으면 Docker 는 필요 없다. 백엔드·Airflow 는 이 이미지를 쓰지 않고 ml/ 코드를 직접 가져간다. 아래 예시의 `D:\data\ieee` 는 원본 CSV 폴더, `D:\fraudops-out` 은 결과 폴더로 바꿔 쓴다.
 환경: Python 3.13.18, pandas 3.1.2, numpy 2.5.5, scikit-learn 1.10.0, lightgbm 4.7.0, mlflow 3.18.1 (requirements.txt 고정)
 ```powershell
 # 빌드 (저장소 루트에서). PyTorch MLP 후보까지 비교하려면 --build-arg WITH_TORCH=1
@@ -55,7 +80,7 @@ docker build -t fraudops-training:v1 ./ml
 
 # 실행 1회 = 원본 읽기 → 전처리 → 학습·비교 → 평가 → MLflow 등록 → 서빙 묶음
 docker run --rm `
-  -v D:\workspace\mlo-02-p4\ieee-fraud-detection:/data/raw:ro `
+  -v D:\data\ieee:/data/raw:ro `
   -v D:\fraudops-out\data:/app/ml/data `
   -v D:\fraudops-out\artifacts:/app/ml/artifacts `
   -v D:\fraudops-out\mlflow:/app/ml/mlflow `
