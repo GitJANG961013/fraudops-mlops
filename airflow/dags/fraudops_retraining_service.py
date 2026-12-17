@@ -12,7 +12,7 @@ from filelock import FileLock
 import pandas as pd
 
 from fraudops_retraining_admin import write_status
-from fraudops_retraining_candidate import run_candidate, sha256, snapshot_paths
+from fraudops_retraining_candidate import run_candidate, sha256, snapshot_paths, training_shortages
 from fraudops_retraining_team import use_ml_source
 
 
@@ -123,9 +123,11 @@ def assess_rows(rows, request, settings):
     exclude(rows.index.isin(order.index[duplicates]),'duplicate_source_transaction')
     in_train = created.ge(times['train_start']) & created.lt(times['train_end'])
     eligible = reasons.eq('')
-    new = eligible & in_train & labeled.gt(times['new_after'])
-    counts = {'new_confirmed':int(new.sum()), 'new_fraud':int((new & rows.is_fraud.eq(1)).sum()),
-              'train_rows':int((eligible & in_train).sum())}
+    training = eligible & in_train
+    new = training & labeled.gt(times['new_after'])
+    fraud = rows.is_fraud.eq(1)
+    counts = {'new_confirmed':int(new.sum()), 'new_fraud':int((new & fraud).sum()),
+              'train_rows':int(training.sum()), 'train_fraud':int((training & fraud).sum())}
     included, excluded = [], []
     index = rows.set_index('transaction_id').index
     positions = dict(zip(index,rows.index))
@@ -220,7 +222,8 @@ def train_or_reuse(snapshot, output_root, as_of, candidate_model, reference_vers
             result = run_candidate(snapshot, destination, as_of, candidate_model=candidate_model)
         if (result['input_sha256'] != inputs or result['status'] != 'candidate_ready'
                 or result['candidate_model'] != candidate_model or result['as_of_day'] != as_of
-                or any(result['counts'][k] != counts[k] for k in ('new_confirmed', 'new_fraud'))):
+                or any(result['counts'][k] != counts[k] for k in
+                       ('new_confirmed', 'new_fraud', 'train_rows', 'train_fraud'))):
             raise ValueError('Comparison artifact differs from the prepared snapshot or eligibility counts')
     return result, result_path, key, reused
 
@@ -238,7 +241,6 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
         validate_operating_candidate(candidate_model)
     use_ml_source(os.environ['FRAUDOPS_ML_SOURCE'])
     from config import RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
-    from training.evaluate import should_retrain
 
     key=hashlib.sha256(request['request_id'].encode()).hexdigest()[:24]
     directory=Path(output_root)/'service-requests'/key
@@ -275,12 +277,12 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                 write_status(status_path,status)
                 return status
             selection,counts,eligible,records=assess_rows(rows,request,settings)
+            missing = training_shortages(counts, RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD)
             status.update(selection=selection,counts=counts,
-                required={'new_confirmed':RETRAIN_MIN_NEW_LABELS,'new_fraud':RETRAIN_MIN_NEW_FRAUD},
-                missing={'new_confirmed':max(0,RETRAIN_MIN_NEW_LABELS-counts['new_confirmed']),
-                         'new_fraud':max(0,RETRAIN_MIN_NEW_FRAUD-counts['new_fraud'])},
+                required={'new_confirmed':RETRAIN_MIN_NEW_LABELS,'train_fraud':RETRAIN_MIN_NEW_FRAUD},
+                missing=missing,
                 source_sha256=sha256(cache))
-            if not should_retrain(counts['new_confirmed'],counts['new_fraud']):
+            if any(missing.values()):
                 status.update(state='skipped',reason='skipped_insufficient_labels')
             elif not selection['included_transaction_ids']:
                 status.update(state='skipped',reason='no_eligible_selected_transactions')

@@ -49,7 +49,7 @@ def snapshot_check(conf):
         selection = selected_transactions(snapshot, normalize_request(conf['admin_request']), conf['as_of_day'])
         if not selection['included_count']:
             return {'should_train': False, 'counts': {}, 'reason': 'no_eligible_selected_transactions'}
-    minimum_labels, minimum_fraud, minimum_check = 10000, 300, None
+    minimum_labels, minimum_fraud = 10000, 300
     audit_path = snapshot / 'snapshot_audit.json'
     team_gold = audit_path.exists() and json.loads(audit_path.read_text(encoding='utf-8-sig')).get('profile') == 'team_gold'
     if team_gold and os.getenv('FRAUDOPS_ML_SOURCE'):
@@ -57,10 +57,8 @@ def snapshot_check(conf):
 
         use_ml_source(os.environ['FRAUDOPS_ML_SOURCE'])
         from config import RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
-        from training.evaluate import should_retrain
-
-        minimum_labels, minimum_fraud, minimum_check = RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD, should_retrain
-    summary, _ = prepare_inputs(snapshot, conf['as_of_day'], minimum_labels, minimum_fraud, min_check=minimum_check)
+        minimum_labels, minimum_fraud = RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
+    summary, _ = prepare_inputs(snapshot, conf['as_of_day'], minimum_labels, minimum_fraud)
     return {'should_train': summary['status'] == 'ready', 'counts': summary['counts'],
             'reason': summary['status'], 'input_sha256': summary['input_sha256']}
 

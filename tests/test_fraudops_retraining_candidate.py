@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'airflow' / 'dags'))
-from fraudops_retraining_candidate import load_labels, predict_candidate, run_candidate
+from fraudops_retraining_candidate import load_labels, predict_candidate, prepare_inputs, run_candidate
 from fraudops_retraining_evaluation import evaluate
 from fraudops_retraining_inputs import write_snapshot
 
@@ -50,6 +50,29 @@ class RetrainingCandidateTest(unittest.TestCase):
         self.assertEqual(report['status'], 'skipped_insufficient_labels')
         self.assertEqual(report['counts']['new_confirmed'], 38)
         self.assertEqual([p.name for p in output.iterdir()], ['result.json'])
+
+    def test_snapshot_gate_counts_historical_and_new_fraud_in_training_only(self):
+        eligible = self.frame(1, 10_250, 20)
+        eligible['isFraud'] = 0
+        eligible['is_new'] = 1
+        eligible.loc[:249, ['isFraud', 'is_new']] = [1, 0]
+        eligible.loc[250:299, 'isFraud'] = 1
+        pending = self.frame(30_001, 2, 21).assign(
+            isFraud=1, is_new=1, label_status='pending', label_available_day=np.nan)
+        future = self.frame(30_003, 2, 22).assign(isFraud=1, is_new=1, label_available_day=200)
+        self.frame(20_001, 16, 30).to_csv(self.snapshot / 'calibration.csv', index=False)
+        self.frame(21_001, 16, 40).to_csv(self.snapshot / 'validation.csv', index=False)
+        for total_fraud, new_confirmed, expected in ((299, 10_000, False), (300, 9_999, False), (300, 10_000, True)):
+            with self.subTest(total_fraud=total_fraud, new_confirmed=new_confirmed):
+                train = eligible.copy()
+                train.loc[0, 'isFraud'] = int(total_fraud == 300)
+                train.loc[300, 'is_new'] = int(new_confirmed == 10_000)
+                pd.concat([train, pending, future]).to_csv(self.snapshot / 'train.csv', index=False)
+                summary, inputs = prepare_inputs(self.snapshot, 183, 10_000, 300)
+                self.assertEqual(inputs is not None, expected)
+                self.assertEqual(summary['counts']['new_fraud'], 50)
+                self.assertEqual(summary['counts']['train_fraud'], total_fraud)
+                self.assertEqual(summary['counts']['new_confirmed'], new_confirmed)
 
     def test_candidate_scores_reload_and_repeat_uses_same_artifact(self):
         import torch

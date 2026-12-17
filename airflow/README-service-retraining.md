@@ -68,6 +68,8 @@ DB 연결과 배포 설정은 백엔드 담당자가 주입한다. 계정은 SEL
 
 분할 경계는 UTC 자정이고 학습 시작 < 학습 종료 < 선택 종료 < 평가 종료 ≤ as_of_time 순서다. 신규 라벨 마감은 자정이 아니어도 되며 labeled_at의 정확한 시각으로 비교한다. 서비스 거래의 학습·평가 구간은 created_at으로 나누고, 모델 입력의 상대 TransactionDT와 파생 피처는 공용 서빙 전처리 규칙을 유지한다. 범위 설정은 정길님과 합의한 운영 구간을 사용한다.
 
+학습 시작 조건은 신규 확정 정상·사기 합계 10,000건 이상과 이번 학습셋의 전체 확정 사기 300건 이상이다. 전체 확정 사기는 기존·신규를 합산한다. 미확정, 기준 시각 뒤에 확정된 라벨, 허용되지 않은 출처, 중복 원본, 선택·평가 구간은 학습 건수에서 제외한다. 기존 데이터가 운영 DB 밖에 있으면 이번 학습 스냅샷에 포함하고 원본 키로 중복 제거한 뒤 집계해야 한다.
+
 ## 결과 JSON과 조회
 
 아래는 형식을 설명하기 위한 예시다. 건수는 실제 DB 측정값이 아니다.
@@ -79,9 +81,9 @@ DB 연결과 배포 설정은 백엔드 담당자가 주입한다. 계정은 SEL
   "state": "skipped",
   "reason": "skipped_insufficient_labels",
   "evidence_source": "mysql",
-  "counts": {"new_confirmed": 0, "new_fraud": 0, "train_rows": 0},
-  "required": {"new_confirmed": 10000, "new_fraud": 300},
-  "missing": {"new_confirmed": 10000, "new_fraud": 300},
+  "counts": {"new_confirmed": 0, "new_fraud": 0, "train_rows": 0, "train_fraud": 0},
+  "required": {"new_confirmed": 10000, "train_fraud": 300},
+  "missing": {"new_confirmed": 10000, "train_fraud": 300},
   "selection": {
     "selected_count": 1,
     "included_transaction_ids": [],
@@ -92,6 +94,8 @@ DB 연결과 배포 설정은 백엔드 담당자가 주입한다. 계정은 SEL
 ```
 
 실제 status_path는 FRAUDOPS_RETRAIN_OUTPUT/service-requests/<request_id SHA-256 앞 24자>/status.json이다. 위 예시의 경로 문자열은 자리표시자다. 결과 파일의 source_sha256은 이번 실행이 읽은 DB 스냅샷 해시다. 재시도는 처음 저장한 DB 스냅샷을 재사용해 요청 중간의 데이터 변경이 결과에 섞이지 않게 한다.
+
+신규 사기 수는 counts.new_fraud로 남긴다. 학습 조건을 표시하는 화면은 counts.train_fraud와 required.train_fraud, missing.train_fraud를 사용한다. 이전에 완료·생략된 요청은 당시 결과를 반환하므로 새 정책으로 다시 판정할 때는 새 request_id로 요청한다.
 
 state는 running/completed/skipped/failed다. completed는 학습 처리가 끝났다는 뜻이며, 운영 배포를 의미하지 않는다. 조건 미달이면 skipped_insufficient_labels, 건수는 충족했지만 선택 거래가 전부 제외되면 no_eligible_selected_transactions다. 성공한 학습에는 result_path와 comparison이 추가되며 comparison의 approved·reason·reference·candidate에서 승인·지표를 확인한다.
 

@@ -77,26 +77,30 @@ def snapshot_paths(snapshot):
     return paths, ext
 
 
-def prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud, *, min_check=None):
-    if type(as_of_day) is not int or as_of_day < 0 or min_new_labels < 1 or min_new_fraud < 1:
+def training_shortages(counts, min_new_labels, min_train_fraud):
+    return {'new_confirmed': max(0, min_new_labels - counts['new_confirmed']),
+            'train_fraud': max(0, min_train_fraud - counts['train_fraud'])}
+
+
+def prepare_inputs(snapshot, as_of_day, min_new_labels, min_train_fraud):
+    if type(as_of_day) is not int or as_of_day < 0 or min_new_labels < 1 or min_train_fraud < 1:
         raise ValueError('as_of_day must be a nonnegative integer and label minimums must be positive')
     snapshot = Path(snapshot)
     paths, ext = snapshot_paths(snapshot)
     fingerprint = {name: sha256(path) for name, path in paths.items()}
     train = load_labels(paths[f'train.{ext}'], as_of_day, require_new=True)
     new = train.loc[train.is_new.eq(1)]
-    counts = {'new_confirmed': len(new), 'new_fraud': int(new.isFraud.eq(1).sum()), 'train_rows': len(train)}
+    counts = {'new_confirmed': len(new), 'new_fraud': int(new.isFraud.eq(1).sum()),
+              'train_rows': len(train), 'train_fraud': int(train.isFraud.eq(1).sum())}
     summary = {'as_of_day': as_of_day, 'input_sha256': fingerprint, 'counts': counts,
                'audit': {'train': train.attrs['audit']},
-               'min_new_labels': min_new_labels, 'min_new_fraud': min_new_fraud}
+               'min_new_labels': min_new_labels, 'min_train_fraud': min_train_fraud}
     if 'snapshot_audit.json' in paths:
         source = json.loads(paths['snapshot_audit.json'].read_text(encoding='utf-8-sig'))
         if source.get('profile') == 'team_gold' and source['as_of_day'] != as_of_day:
             raise ValueError('The team snapshot was fitted at a different label cutoff')
         summary['audit']['source'] = source
-    enough = (min_check(counts['new_confirmed'], counts['new_fraud']) if min_check else
-              counts['new_confirmed'] >= min_new_labels and counts['new_fraud'] >= min_new_fraud)
-    if not enough:
+    if any(training_shortages(counts, min_new_labels, min_train_fraud).values()):
         return {**summary, 'status': 'skipped_insufficient_labels'}, None
 
     validation = load_labels(paths[f'validation.{ext}'], as_of_day)
@@ -210,25 +214,25 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
     kind = candidate_model or ('lightgbm' if team_gold else 'legacy_pytorch')
     if kind == 'both' and not team_gold:
         raise ValueError('Two-candidate comparison requires a team Gold snapshot')
-    minimum = None
+    ml_configured = False
     if team_gold and (ml_source or os.getenv('FRAUDOPS_ML_SOURCE')):
         from fraudops_retraining_team import use_ml_source
 
         use_ml_source(ml_source or os.environ['FRAUDOPS_ML_SOURCE'])
         from config import RETRAIN_MIN_NEW_FRAUD, RETRAIN_MIN_NEW_LABELS
-        from training.evaluate import should_retrain
 
         if (min_new_labels, min_new_fraud) != (10000, 300):
             raise ValueError('Use team configuration for Gold retraining minimums')
         min_new_labels, min_new_fraud = RETRAIN_MIN_NEW_LABELS, RETRAIN_MIN_NEW_FRAUD
-        minimum = should_retrain
-    summary, inputs = prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud, min_check=minimum)
+        ml_configured = True
+    # The existing min_new_fraud keyword supplies the training-set fraud threshold.
+    summary, inputs = prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud)
     summary['candidate_model'] = kind
     report = output / 'result.json'
     if output.exists():
         existing = json.loads(report.read_text(encoding='utf-8'))
         if any(existing.get(key) != summary[key] for key in (
-            'as_of_day', 'input_sha256', 'min_new_labels', 'min_new_fraud', 'candidate_model'
+            'as_of_day', 'input_sha256', 'min_new_labels', 'min_train_fraud', 'candidate_model'
         )):
             raise ValueError('Existing run has different inputs; use a new output path')
         return existing
@@ -238,7 +242,7 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
         bundle = Path(staging)
         if inputs is not None:
             if team_gold:
-                if minimum is None:
+                if not ml_configured:
                     raise ValueError('Team Gold training requires FRAUDOPS_ML_SOURCE or --ml-source')
                 from fraudops_retraining_team import fit_candidate_group, fit_team_candidate
 

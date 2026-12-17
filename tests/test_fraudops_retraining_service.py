@@ -54,8 +54,8 @@ class ServiceRequestTests(unittest.TestCase):
         self.assertEqual(result['state'],'skipped')
         self.assertEqual(result['reason'],'skipped_insufficient_labels')
         self.assertEqual(result['selection']['excluded_transactions'],[{'transaction_id':4,'reason':'label_pending'}])
-        self.assertEqual(result['counts'],{'new_confirmed':1,'new_fraud':1,'train_rows':2})
-        self.assertEqual(result['missing'],{'new_confirmed':9999,'new_fraud':299})
+        self.assertEqual(result['counts'],{'new_confirmed':1,'new_fraud':1,'train_rows':2,'train_fraud':1})
+        self.assertEqual(result['missing'],{'new_confirmed':9999,'train_fraud':299})
         self.assertEqual(result['evidence_source'],'injected_fixture')
 
     def test_two_candidate_request_keeps_insufficient_label_skip(self):
@@ -66,9 +66,29 @@ class ServiceRequestTests(unittest.TestCase):
         train.assert_not_called()
         self.assertEqual(result['reason'], 'skipped_insufficient_labels')
 
+    def test_total_fraud_gate_advances_to_training_at_both_boundaries(self):
+        request = {**self.request, 'selected_transaction_ids': [1]}
+        for total_fraud, new_confirmed, expected in ((299, 10000, False), (300, 9999, False), (300, 10000, True)):
+            with self.subTest(total_fraud=total_fraud, new_confirmed=new_confirmed):
+                counts = {'new_confirmed': new_confirmed, 'new_fraud': 50,
+                          'train_rows': 10250, 'train_fraud': total_fraud}
+                selection = {'included_transaction_ids': [1]}
+                with patch('fraudops_retraining_service.assess_rows',
+                           return_value=(selection, counts, None, None)), \
+                     patch('fraudops_retraining_service.run_candidate') as train:
+                    result = run_service_request(
+                        {**request, 'request_id': f'gate-{total_fraud}-{new_confirmed}'}, self.root,
+                        run_id='boundary', settings=self.settings, row_loader=lambda *_: fixture(), phase='assess')
+                train.assert_not_called()
+                self.assertEqual(result['state'], 'running' if expected else 'skipped')
+                self.assertEqual(result['missing']['train_fraud'], 300 - total_fraud)
+                self.assertEqual(result['required']['train_fraud'], 300)
+
     def test_selection_does_not_restrict_global_counts_and_exclusions(self):
         request={**self.request,'selected_transaction_ids':list(range(1,11))+[99]}
-        selection,counts,_,_=assess_rows(fixture(),request,self.settings)
+        rows = fixture()
+        rows.loc[rows.transaction_id.eq(1), 'is_fraud'] = 1
+        selection,counts,_,_=assess_rows(rows,request,self.settings)
         self.assertEqual(selection['included_transaction_ids'],[1,2])
         reasons={r['transaction_id']:r['reason'] for r in selection['excluded_transactions']}
         self.assertEqual(reasons[3],'label_after_cutoff')
@@ -79,11 +99,13 @@ class ServiceRequestTests(unittest.TestCase):
         self.assertEqual(reasons[9],'duplicate_source_transaction')
         self.assertEqual(reasons[99],'transaction_not_found')
         self.assertEqual(counts['new_confirmed'],1)
+        self.assertEqual(counts['new_fraud'],1)
+        self.assertEqual(counts['train_fraud'],2)
 
     def test_new_request_reuses_only_a_completed_identical_comparison(self):
         from fraudops_retraining_candidate import sha256, snapshot_paths
 
-        counts = {'new_confirmed': 10000, 'new_fraud': 300}
+        counts = {'new_confirmed': 10000, 'new_fraud': 300, 'train_fraud': 300, 'train_rows': 10000}
         selection = {'included_transaction_ids': [1]}
         fixture_revision = 'initial'
 
@@ -166,7 +188,7 @@ class ServiceRequestTests(unittest.TestCase):
 
     def test_empty_db_still_returns_shortages_and_missing_transaction(self):
         result=self.run_service(loader=lambda *_:fixture().iloc[:0])
-        self.assertEqual(result['missing'],{'new_confirmed':10000,'new_fraud':300})
+        self.assertEqual(result['missing'],{'new_confirmed':10000,'train_fraud':300})
         self.assertEqual(result['selection']['excluded_transactions'][0]['reason'],'transaction_not_found')
 
     def test_fetch_and_assess_reuse_cached_query_without_training(self):
@@ -187,7 +209,7 @@ class ServiceRequestTests(unittest.TestCase):
         rows=fixture().iloc[:2].copy()
         rows.labeled_at='2026-12-03T00:00:00Z'
         request={**self.request,'selected_transaction_ids':[1]}
-        with patch('training.evaluate.should_retrain',return_value=True):
+        with patch('config.RETRAIN_MIN_NEW_LABELS', 2), patch('config.RETRAIN_MIN_NEW_FRAUD', 1):
             with patch('fraudops_retraining_service.run_candidate') as train:
                 checked=run_service_request(request,self.root,run_id='staged',settings=self.settings,
                     row_loader=lambda *_:rows,phase='assess')
