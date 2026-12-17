@@ -25,13 +25,14 @@ figcaption{font-size:12.5px;color:var(--ink3);margin-top:6px}
 .side{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink2);font-weight:600;font-size:13px}
 .legend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
-@media(max-width:800px){.two,.side{grid-template-columns:1fr}}
+@page{size:A4;margin:10mm}@media(max-width:800px){.two,.side{grid-template-columns:1fr}}
+@media print{html,body{background:var(--bg)}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}main{padding:0}figure,tr,.ev,.hd{break-inside:avoid}.two{grid-template-columns:1fr 1fr}.side{grid-template-columns:200px 1fr}figure img{max-height:150mm;object-fit:contain;object-position:left top}}
 </style></head><body><main>
 
 <h1>12/17 최종 요청 회신 · 관리자 화면</h1>
-<p class="sub">「FraudOps 재학습 운영 결정과 담당별 요청 · 12/17」의 관리자 화면 항목을 하나씩 대조했습니다. 요구사항 번호는 <code>frontend/docs/evaluation/frontend-requirements-status.md</code> 기준입니다.</p>
+<p class="sub">「FraudOps 재학습 운영 결정과 담당별 요청 · 12/17」의 관리자 화면 항목을 하나씩 대조했습니다. 요구사항 번호는 <code>frontend/docs/evaluation/frontend-requirements-status.md</code> 기준입니다. 화면과 이 문서는 main의 같은 커밋에 들어 있습니다 (경로 <code>frontend/docs/guides/reply-1217/</code>).</p>
 
-<div class="legend"><span class="st done">main 반영 완료</span><span class="st local">로컬 통합본에만 있음 (예시 데이터)</span><span class="st wait">자리만 있음 · API 대기</span><span class="st no">미구현 · API 대기</span></div>
+<div class="legend"><span class="st done">main 반영 완료</span><span class="st local">main 반영 · 예시 데이터</span><span class="st wait">자리만 있음 · API 대기</span><span class="st no">미구현 · API 대기</span></div>
 
 <section class="card">
   <div class="hd"><h2>요청 흐름 정리</h2></div>
@@ -57,20 +58,20 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </section>
 
 <section class="card">
-  <div class="hd"><span class="id">M04</span><h2>운영 버전 · 후보 비교 · 전환·복구 이력</h2><span class="st done">main: 시안</span><span class="st local">웹 화면: 로컬 통합본</span></div>
+  <div class="hd"><span class="id">M04</span><h2>운영 버전 · 후보 비교 · 전환·복구 이력</h2><span class="st local">main 반영 (예시 데이터)</span></div>
   <p class="ask">현재 운영 버전과 후보를 나란히, 추천 순위·승인 여부·판정 근거, 전환·복구 이력(이전·이후 버전, 담당자, 시각, 사유)</p>
   <ul>
     <li>현재 운영 모델(v1 · @champion), 점수 정책 51·71·81</li>
-    <li>그래프 ① 교체 조건 5개: 기준선 대비 후보 위치, 모두 통과해야 자동 교체</li>
+    <li>그래프 ① 교체 조건 5개: 기준선 대비 후보 위치, 모두 통과해야 자동 교체. <b>커밋된 고정 백테스트(시드 42) 기준</b>이라 XGBoost도 통과로 보입니다. 12/16 Airflow 검증에서 XGBoost가 71·81점 재현율에 미달한 결과는 화면의 노란 칸에 따로 적었습니다</li>
     <li>그래프 ② 판정 결과 비교: 사기 확정 정답(약 120일 뒤) 기준으로 막힌 정상 결제·추가 인증·놓친 사기 건수, v1 대비 %</li>
     <li>후보 비교 표(v1 · LightGBM 튜닝 · XGBoost 튜닝)와 출처</li>
     <li>전환·복구 이력 표: 시각, 구분, 버전, 담당자, 사유</li>
     <li>숫자는 백테스트 문서의 예시 데이터이고, 승격 승인·복구 버튼은 실행 API·권한이 정해지기 전까지 꺼져 있습니다</li>
   </ul>
-  <figure><img src="2-m04-charts.jpg" alt="모델 비교 그래프"><figcaption>모델 관리 · 교체 조건 그래프, 판정 결과 비교 그래프 (LightGBM 청록 · XGBoost 파랑)</figcaption></figure>
+  <figure><img src="2-m04-charts.jpg" alt="모델 비교 그래프"><figcaption>모델 관리 · 교체 조건 그래프(고정 백테스트 기준, 시드 42), 판정 결과 비교 그래프 (LightGBM 청록 · XGBoost 파랑)</figcaption></figure>
   <figure><img src="2-m04-top.jpg" alt="모델 관리 상단"><figcaption>모델 관리 · 현재 운영 모델, 점수 정책, 후보 모델 비교</figcaption></figure>
-  <figure><img src="2-m04-history.jpg" alt="전환 복구 이력"><figcaption>교체 조건 통과 표시, 승격 승인·복구 버튼(미연동), 전환·복구 이력(예시)</figcaption></figure>
-  <div class="ev"><b>M04 증거:</b> main <code>frontend/design-drafts/dashboard-f-model-view.html</code> (시안) · 로컬 웹 <code>/admin/models</code></div>
+  <figure><img src="2-m04-history.jpg" alt="전환 복구 이력"><figcaption>Airflow 검증 결과와 다른 점(노란 칸), 승격 승인·복구 버튼(미연동), 전환·복구 이력(예시)</figcaption></figure>
+  <div class="ev"><b>M04 증거:</b> main <code>frontend/src/ModelCharts.tsx</code> (그래프 2개) · <code>frontend/src/OpsViews.tsx</code> (모델 관리 화면) · 웹 <code>/admin/models</code> · 숫자 출처 <code>docs/evaluation/02-retrain-seed-results.md</code></div>
 </section>
 
 <section class="card">
@@ -84,16 +85,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
         <li>요청 형식은 합의됨: <code>{"selected_transaction_ids": [...], "reason": "..."}</code></li>
         <li>켜는 조건: 재학습 요청 API(요청 저장 → Airflow DAG 실행)와 요청 상태·결과 조회 API</li>
       </ul>
-      <div class="ev"><b>R01·M03:</b> 로컬 웹 <code>/admin/review</code> · Airflow 경로 <code>airflow/README-service-retraining.md</code></div>
+      <div class="ev"><b>R01·M03:</b> main <code>frontend/src/OpsViews.tsx</code> · 웹 <code>/admin/review</code> · Airflow 경로 <code>airflow/README-service-retraining.md</code></div>
     </div>
   </div>
 </section>
 
 <section class="card">
-  <div class="hd"><span class="id">R02 · BE-07</span><h2>요청 ID·Run ID 실행 상태, 생략·실패 사유</h2><span class="st local">로컬 웹 반영 (예시 데이터)</span><span class="st wait">API 대기</span></div>
+  <div class="hd"><span class="id">R02 · BE-07</span><h2>요청 ID·Run ID 실행 상태, 생략·실패 사유</h2><span class="st local">main 반영 (예시 데이터)</span><span class="st wait">API 대기</span></div>
   <p class="ask">요청 ID ↔ Run ID, 대기·진행·완료·생략·실패, 생략 시 신규 확정 10,000건 / 사기 300건 대비 부족분</p>
   <p>프론트에서 먼저 화면을 만들어 웹(재학습 검토 화면 아래)에 넣었습니다. 아래 화면과 필드 이름을 보고 API 응답을 정해 주시면, 받는 대로 예시 데이터를 실제 값으로 바꾸겠습니다.</p>
   <figure><img src="4-be07-run-status.jpg" alt="재학습 실행 이력 시안"><figcaption>웹 /admin/review · 재학습 실행 이력 (예시 데이터)</figcaption></figure>
+  <div class="ev"><b>BE-07 증거:</b> main <code>frontend/src/RunHistory.tsx</code> · 웹 <code>/admin/review</code> 아래쪽</div>
   <h3>화면에 필요한 응답 필드 (제안)</h3>
   <table>
     <tr><th style="width:220px">필드</th><th>화면에서 쓰는 곳</th></tr>
@@ -110,7 +112,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </section>
 
 <section class="card">
-  <div class="hd"><span class="id">수동 재실행</span><h2>원래 실행 → 재실행 사유 → 새 실행 결과</h2><span class="st local">로컬 웹 반영 (예시 데이터)</span><span class="st wait">계약 확정 후 대조</span></div>
+  <div class="hd"><span class="id">수동 재실행</span><h2>원래 실행 → 재실행 사유 → 새 실행 결과</h2><span class="st local">main 반영 (예시 데이터)</span><span class="st wait">계약 확정 후 대조</span></div>
   <p>위 실행 이력 화면에 같이 넣었습니다. 실패한 REQ-0004 → 재실행 사유 → 새 실행 REQ-0005로 이어서 보이고, 재실행 버튼은 API 연결 전이라 꺼져 있습니다. 최종 요청대로 백엔드 계약이 확정되면 <code>rerun_of</code> 기준으로 같이 대조하겠습니다.</p>
 </section>
 

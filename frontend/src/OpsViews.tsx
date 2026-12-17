@@ -145,8 +145,8 @@ export function ModelView({ username }: { username: string }) {
 function ModelOverview({ username }: { username: string }) {
   const [open, setOpen] = useState<false | 'approve' | 'rollback'>(false), [reason, setReason] = useState(''), [checked, setChecked] = useState(false);
   const history: [string, string, string, string, string][] = [
-    ['2026-12-18 10:20', '전환', 'v1 → v2 (LightGBM 후보)', 'fraudops', '드리프트로 재현율 하락, 후보 AP 개선'],
-    ['2026-12-18 15:05', '복구', 'v2 → v1', 'fraudops', '오탐 늘어 원래 모델로 되돌림'],
+    ['2026-12-15 10:20', '전환', 'v1 → v2 (LightGBM 후보)', 'fraudops', '드리프트로 재현율 하락, 후보 AP 개선'],
+    ['2026-12-16 15:05', '복구', 'v2 → v1', 'fraudops', '오탐 늘어 원래 모델로 되돌림'],
     ['2026-12-11 14:02', '첫 배포', 'v1', 'fraudops', '첫 배포'],
   ];
   // [항목, v1, LightGBM 튜닝, XGBoost 튜닝, 낮을수록 좋음] · 시드 3개 평균, 02-retrain-model-evidence.md
