@@ -192,7 +192,7 @@ flowchart LR
 
 ![공유 데모 사이트의 재학습 검토 전체 화면. 왼쪽에 샘플 거래와 실행 이력, 오른쪽에 비활성화된 요청 패널이 표시됩니다.](frontend/docs/guides/readme-demo/retraining-review.png)
 
-관리자가 로그인한 뒤 **확정 거래 선택 → 요청 사유 입력 → 재학습 요청** 순서로 실행합니다. 아래쪽 이력에서 요청 ID, Airflow Run ID, 진행 상태와 완료·실패한 실행의 결과를 확인할 수 있습니다. 백엔드의 Airflow 연결 설정이 필요합니다. [Airflow 재학습 실행 안내](airflow/README-service-retraining.md#관리자-화면-연결)
+관리자가 로그인한 뒤 **확정 거래 선택 → 요청 사유 입력 → 재학습 요청** 순서로 실행합니다. 아래쪽 이력에서 요청 ID, Airflow Run ID, 진행 상태와 완료·실패한 실행의 결과를 확인할 수 있습니다.
 
 ##### 재학습 운영모델 교체 기준
 
