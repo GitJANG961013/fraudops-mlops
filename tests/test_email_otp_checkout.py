@@ -12,6 +12,7 @@ from backend.scoring import DemoScorer
 from backend.storage import Store, email_payment_codes, schema
 
 HEADERS = {"X-API-Key": "test-pg", "Authorization": "Bearer " + "t" * 40}
+ADMIN_HEADERS = {"X-API-Key": "admin-test"}
 
 
 @pytest.fixture
@@ -92,8 +93,25 @@ def test_wrong_codes_are_limited_and_payment_stays_blocked(checkout):
         response = verify(client, route, challenge_id, wrong_code)
         assert response.status_code == 422
         assert response.json()["detail"]["attempts_remaining"] == remaining
+    assert client.get("/admin/alerts", headers=ADMIN_HEADERS).json()["items"] == []
     assert verify(client, route, challenge_id, wrong_code).json()["status"] == "BLOCKED"
     assert verify(client, route, challenge_id, code).json()["status"] == "BLOCKED"
+    high_risk, _ = pay(client, "high-risk", 81)
+
+    alerts = client.get("/admin/alerts", headers=ADMIN_HEADERS).json()["items"]
+    assert [(alert["transaction_id"], alert["reason"]) for alert in alerts] == [
+        (high_risk["transaction_id"], "HIGH_RISK"), (payment["transaction_id"], "EMAIL_OTP_FAILED"),
+    ]
+    dashboard = client.get("/admin/dashboard", headers=ADMIN_HEADERS).json()
+    assert dashboard["high_risk_blocked_count"] == 1
+    assert dashboard["unread_alert_count"] == 2
+    read = client.post(f"/admin/alerts/{alerts[1]['alert_id']}/read", headers=ADMIN_HEADERS)
+    assert read.status_code == 200
+    assert read.json()["reason"] == "EMAIL_OTP_FAILED"
+    assert read.json()["read_at"] is not None
+    dashboard = client.get("/admin/dashboard", headers=ADMIN_HEADERS).json()
+    assert dashboard["high_risk_blocked_count"] == 1
+    assert dashboard["unread_alert_count"] == 1
 
 
 def test_expired_code_can_be_resent_once(checkout):
@@ -106,6 +124,7 @@ def test_expired_code_can_be_resent_once(checkout):
     assert deliver.call_count == 1
     now[0] += timedelta(minutes=3)
     assert verify(client, route, first_id, first_code).json()["status"] == "AUTH_RETRY_AVAILABLE"
+    assert client.get("/admin/alerts", headers=ADMIN_HEADERS).json()["items"] == []
     with patch("backend.email_otp.secrets.randbelow", side_effect=[int(first_code), (int(first_code) + 1) % 1_000_000]):
         resent = client.post(route + "/email/retry", headers=HEADERS).json()
     assert resent["authentication"]["attempt"] == 2
@@ -116,6 +135,13 @@ def test_expired_code_can_be_resent_once(checkout):
     now[0] += timedelta(minutes=3)
     assert client.post(route + "/email/retry", headers=HEADERS).json()["status"] == "BLOCKED"
     assert deliver.call_count == 2
+    alerts = client.get("/admin/alerts", headers=ADMIN_HEADERS).json()["items"]
+    assert [(alert["transaction_id"], alert["reason"], alert["status"]) for alert in alerts] == [
+        (payment["transaction_id"], "EMAIL_OTP_EXPIRED", "BLOCKED"),
+    ]
+    dashboard = client.get("/admin/dashboard", headers=ADMIN_HEADERS).json()
+    assert dashboard["high_risk_blocked_count"] == 0
+    assert dashboard["unread_alert_count"] == 1
 
 
 def test_delivery_failure_can_be_retried_without_using_an_attempt(checkout):

@@ -95,7 +95,10 @@ passkey_transactions = Table(
     Column("account_id", String(64), nullable=False),
     Column("challenge", LargeBinary(32)),
 )
-HIGH_RISK_ALERT = (decisions.c.response_status == "BLOCKED") & (decisions.c.reason == "HIGH_RISK")
+HIGH_RISK_BLOCK = (decisions.c.response_status == "BLOCKED") & (decisions.c.reason == "HIGH_RISK")
+TRANSACTION_ALERT = (decisions.c.response_status == "BLOCKED") & decisions.c.reason.in_(
+    ("HIGH_RISK", "EMAIL_OTP_FAILED", "EMAIL_OTP_EXPIRED"),
+)
 EMAIL_DEMO_ACCOUNT = "fraudops-email-demo"
 
 
@@ -367,7 +370,7 @@ class Store:
                 decisions.c.decided_at.label("created_at"), alert_reads.c.read_at,
             )
             .select_from(decisions.join(predictions).outerjoin(alert_reads))
-            .where(HIGH_RISK_ALERT)
+            .where(TRANSACTION_ALERT)
         )
 
     def list_alerts(self, limit, before_id, unread_only):
@@ -411,9 +414,9 @@ class Store:
         )
         blocked_count = select(func.count(predictions.c.transaction_id.distinct())).select_from(
             decisions.join(predictions)
-        ).where(decisions_today, HIGH_RISK_ALERT)
+        ).where(decisions_today, HIGH_RISK_BLOCK)
         unread_count = select(func.count()).select_from(decisions.outerjoin(alert_reads)).where(
-            HIGH_RISK_ALERT, alert_reads.c.read_at.is_(None),
+            TRANSACTION_ALERT, alert_reads.c.read_at.is_(None),
         )
         query = select(
             risk_count.scalar_subquery().label("risk_detected_count"),
