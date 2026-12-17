@@ -76,6 +76,14 @@ IEEE-CIS 거래를 시간순으로 나누고, **102~130일차의 같은 검증 �
 
 ### 2-2. 아키텍처와 기술 스택
 
+#### 결제 흐름에서 FraudOps의 위치
+
+온라인 쇼핑몰이 결제를 요청하면 PG사(결제대행사)가 요청을 카드사 등 결제기관에 전달합니다. 아래 그림은 이 결제 요청과 정산의 흐름을 보여줍니다. [토스페이먼츠 개발자센터 · PG 결제 흐름](https://docs.tosspayments.com/resources/glossary/pg#pg-결제-흐름)
+
+![일반 온라인 결제 흐름 — 고객, 쇼핑몰, PG사, 카드사 등 결제기관 간 주문·결제 요청·정산](https://static.tosspayments.com/docs/glossary/pg-overview.png)
+
+FraudOps는 **승인 요청 전에 거래 위험을 확인하는 단계**를 모의 결제로 구현했습니다. 쇼핑몰에서 거래가 들어오면 위험 점수를 산출하고, 결제 진행·이메일 추가 인증·차단 중 하나를 결정합니다.
+
 #### 동작 흐름
 
 ![FraudOps 운영 흐름 — 위쪽은 모의 결제와 위험 판정, 아래쪽은 확정 거래 조회와 후보 비교](docs/evaluation/fraudops-workflow.png)
