@@ -41,16 +41,16 @@ Kaggle 은 대회 규칙 동의 후 `kaggle competitions download -c ieee-fraud-
 
 재학습 DAG 의 `FRAUDOPS_NEW_LABELS_AFTER` 는 UTC 시각을 받는다. 일차 ↔ UTC 변환 규칙이 정해지면 221일차를 그 규칙으로 바꿔 설정한다.
 
-## 4. Docker 는 선택
-- 초기 학습은 1회 실행이라 venv 로 충분하다. 단 **Python 3.13 + pandas 3.1.2** 등 `ml/requirements.txt` 고정 버전을 맞춰야 `feature_builder.pkl` 이 백엔드·재학습에서 그대로 열린다.
-- 버전을 맞추기 어렵거나 똑같이 재현해야 하면 기존 학습 이미지를 쓴다: `docker build -t fraudops-training:v1 ./ml` → 실행 방법은 [ml/README.md](../ml/README.md) "Docker 로 재현" 절.
-- 백엔드(`backend/Dockerfile`)는 ml/ 의 전처리·서빙 코드만 복사해 가고, Airflow 는 ml/ 을 `/team/ml` 로 마운트한다. 둘 다 학습 이미지에 의존하지 않는다. 새 Docker 구성은 필요 없다.
+## 4. 환경 셋팅
+- **Python 3.13** 으로 가상환경을 만들고 `pip install -r ml/requirements.txt` 로 고정 버전을 설치한다 (1절 명령).
+- 고정 버전: pandas 3.1.2, numpy 2.5.5, pyarrow 26.0.1, scikit-learn 1.10.0, lightgbm 4.7.0, xgboost-cpu 3.4.1, mlflow 3.18.1.
+- `feature_builder.pkl` 은 pickle 이라 pandas 버전이 다르면 백엔드·재학습에서 못 열 수 있다. 다른 버전을 쓰지 않는다.
+- 메모리 8GB 이상. PyTorch MLP 후보까지 비교하려면 `ml/requirements-torch.txt` 를 추가 설치한다 (선택).
 
 ## 5. 저장소 밖 결과물 (받는 곳)
 | 파일 | 내용 | 받는 곳 |
 |---|---|---|
-| `fraudops-training-v1.tar.gz` (316,501,186 bytes, SHA-256 `9c4d24a4ecf9e4bc3f10ff61fa34ae08751352d0b19557edb6335abb5a01487d`) | 학습 이미지 (`docker load -i`) | 서정길 인계 폴더 → 팀장님 공유 폴더 |
-| `fraudops-model-v1.zip` (SHA-256 `1c5ed802184d573ff8860a1bb5396199f0b58b382dc0818b2d78228161f7b9d7`) | v1 MLflow DB + 서빙 묶음 `artifacts/models/1/` | 같음 |
+| `fraudops-model-v1.zip` (SHA-256 `1c5ed802184d573ff8860a1bb5396199f0b58b382dc0818b2d78228161f7b9d7`) | v1 MLflow DB + 서빙 묶음 `artifacts/models/1/` | 서정길 인계 폴더 → 팀장님 공유 폴더 |
 | `ml-handover-v1.md/.pdf` | v1 인계 문서 (run ID `298ae926020949f791d59daf51068a9e`, 체크섬, 샘플 점수) | 같음 |
 | Gold 스냅샷 `gold/{train,valid,sim,final}.parquet` + `snapshot_manifest.json` | v1 전처리기로 변환한 학습·평가 데이터 (아래 해시) | 같음. 없으면 1절 실행으로 재생성 |
 

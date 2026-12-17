@@ -25,7 +25,6 @@ ml/
 │   ├── example_predict.py  샘플 요청 → 기대 점수 확인
 │   └── examples/           샘플 요청 3건 + expected_scores.json
 ├── docs/input-contract.md  모델 입력 계약 (필수·선택 칸, 타입, 결측·범주 처리)
-├── Dockerfile              학습 이미지 (fraudops-training)
 ├── requirements.txt        고정 버전 (Python 3.13), requirements-torch.txt 는 선택
 ├── data/{raw,bronze,silver,gold}/   데이터 (git 제외)
 ├── mlflow/                 로컬 추적 DB·모델 파일 (git 제외)
@@ -41,9 +40,9 @@ ml/
 
 필요한 파일은 `train_transaction.csv`, `train_identity.csv` 두 개다 (.csv.gz 도 가능). `train_transaction.csv` SHA-256 = `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642`.
 
-## 필요 버전
+## 환경 셋팅
 - **Python 3.13** + `requirements.txt` 고정 버전 (pandas 3.1.2, numpy 2.5.5, scikit-learn 1.10.0, lightgbm 4.7.0, mlflow 3.18.1)
-- `feature_builder.pkl` 은 pickle 이라 pandas 버전이 다르면 백엔드·재학습에서 못 열 수 있다. 버전을 못 맞추면 아래 Docker 로 실행한다.
+- `feature_builder.pkl` 은 pickle 이라 pandas 버전이 다르면 백엔드·재학습에서 못 열 수 있다. 반드시 `requirements.txt` 버전 그대로 설치한다.
 - 메모리 8GB 이상 권장. 소요 약 6분 (CPU 4코어, PyTorch MLP 제외).
 
 ## 실행 (Windows 기준)
@@ -71,33 +70,12 @@ mlflow ui --backend-store-uri sqlite:///mlflow/mlflow.db
 
 CPU 스레드 차이로 점수가 1e-5 수준 다를 수 있다. 결과 위치: `data/{bronze,silver,gold}/`, `artifacts/` (그림·지표·`models/1/` 서빙 묶음), `mlflow/` (추적 DB).
 
-## Docker 로 재현 (학습 이미지, 선택)
-venv 로 버전을 맞출 수 있으면 Docker 는 필요 없다. 백엔드·Airflow 는 이 이미지를 쓰지 않고 ml/ 코드를 직접 가져간다. 아래 예시의 `D:\data\ieee` 는 원본 CSV 폴더, `D:\fraudops-out` 은 결과 폴더로 바꿔 쓴다.
-환경: Python 3.13.18, pandas 3.1.2, numpy 2.5.5, scikit-learn 1.10.0, lightgbm 4.7.0, mlflow 3.18.1 (requirements.txt 고정)
-```powershell
-# 빌드 (저장소 루트에서). PyTorch MLP 후보까지 비교하려면 --build-arg WITH_TORCH=1
-docker build -t fraudops-training:v1 ./ml
-
-# 실행 1회 = 원본 읽기 → 전처리 → 학습·비교 → 평가 → MLflow 등록 → 서빙 묶음
-docker run --rm `
-  -v D:\data\ieee:/data/raw:ro `
-  -v D:\fraudops-out\data:/app/ml/data `
-  -v D:\fraudops-out\artifacts:/app/ml/artifacts `
-  -v D:\fraudops-out\mlflow:/app/ml/mlflow `
-  fraudops-training:v1
-
-# 최종 구간 평가 (선택)
-docker run --rm (위와 같은 -v 4개) fraudops-training:v1 python -m training.final_report
-```
+## 환경 변수
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|
-| `RAW_DIR` | `/data/raw` | `train_transaction.csv`, `train_identity.csv` (.csv.gz 가능) |
-| `MLFLOW_TRACKING_URI` | `sqlite:////app/ml/mlflow/mlflow.db` | 공유 MLflow 서버를 쓰면 `http://host.docker.internal:5000` 등 |
-| `MLFLOW_ARTIFACT_LOCATION` | sqlite 일 때 `/app/ml/mlflow/artifacts` | 서버 사용 시 서버 설정을 따름 |
-
-- 메모리 8GB 이상 (Docker Desktop 메모리 설정 확인). 소요 약 6분 (CPU 4코어 기준, MLP 제외).
-- 결과: `artifacts/models/1/` (서빙 묶음), `artifacts/figures/`, `mlflow/` (추적 DB·모델 파일)
-- 로컬 sqlite 로 등록한 모델 파일 경로는 컨테이너 안 경로(`/app/ml/mlflow/artifacts`)로 기록된다. 다른 컨테이너에서 읽을 때는 같은 폴더를 같은 경로에 마운트한다.
+| `RAW_DIR` | `ml/data/raw` | `train_transaction.csv`, `train_identity.csv` (.csv.gz 가능) |
+| `MLFLOW_TRACKING_URI` | `sqlite:///ml/mlflow/mlflow.db` | 공유 MLflow 서버를 쓰면 그 주소 |
+| `MLFLOW_ARTIFACT_LOCATION` | sqlite 일 때 `ml/mlflow/artifacts` | 서버 사용 시 서버 설정을 따름 |
 
 ## 분할 (기획안 60/15/15/10 → 실제 거래 수로 일차 환산)
 | 구간 | 일차 | 건수 | 사기 % | 용도 |
