@@ -1,0 +1,26 @@
+{
+  "dataset": {
+    "kind": "example", "source": "seo-data-model.md §1 · 3b23127",
+    "tool": "IEEE-CIS", "transactions": 590540, "fraudPercent": 3.5, "splits": 4
+  },
+  "model": {
+    "kind": "example", "source": "seo-data-model.md · 기준 모델 · 3b23127",
+    "tool": "LightGBM", "version": "v1", "features": 470, "validationAP": 0.6663
+  },
+  "registry": {
+    "kind": "example", "source": "seo-data-model.md · MLflow 등록 기록 · 3b23127",
+    "tool": "MLflow", "name": "fraud-model", "version": "v1", "alias": "champion"
+  },
+  "monitor": {
+    "kind": "backtest", "source": "seo-data-model.md §2 · §3-3-1 · 3b23127",
+    "tool": "검증 → 최종 평가", "threshold": 81, "recallBefore": 46.9, "recallAfter": 36.9
+  },
+  "retraining": {
+    "kind": "backtest", "source": "02-retrain-seed-results.md · 3b23127",
+    "tool": "LightGBM 튜닝", "passed": 3, "runs": 3
+  },
+  "deployment": {
+    "kind": "pending", "source": "배포 이력 조회 미연동",
+    "tool": "Docker · K8s", "version": null
+  }
+}

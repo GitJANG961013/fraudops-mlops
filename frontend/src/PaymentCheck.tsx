@@ -107,7 +107,7 @@ export function PaymentCheck() {
     record('인증번호 확인', await pay<PayResult>(`/transactions/${current.transaction_id}/email/verify`, { method: 'POST', body: JSON.stringify({ challenge_id: auth.challenge_id, code }) }));
   });
 
-  const tag = !auth ? 'TEST · 인증 없음' : isEmail ? 'TEST · EMAIL_OTP' : 'TEST · PASS_MOCK';
+  const tag = !current ? 'TEST' : !auth ? 'TEST · 인증 없음' : isEmail ? 'TEST · EMAIL_OTP' : 'TEST · PASS_MOCK';
   return <section className="panel detail"><div className="panel-title"><div><h2>결제 판정 흐름 확인</h2><p>모의 점수 서버: 금액이 곧 위험 점수 (75 → 75점)</p></div><span className="subtle-tag">{tag}</span></div>
     <div className="actions"><label>금액 (USD) <input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} /></label>{['30', '60', '75', '81'].map(v => <button key={v} className="secondary" onClick={() => setAmount(v)}>{v}</button>)}<button className="primary" disabled={busy || amount === ''} onClick={submit}><Send size={14} />결제 요청</button></div>
     {error && <p className="error">{error}</p>}

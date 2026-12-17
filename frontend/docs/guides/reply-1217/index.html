@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12/17 최종 요청 회신 · 관리자 화면</title>
+<style>
+:root{--bg:#070b14;--panel:#0f1629;--line:#1e2944;--ink:#e6ecff;--ink2:#9aa7c7;--ink3:#5d6a8a;--brand:#38d6f5;--ok:#34e2a0;--auth:#ffd166;--blk:#ff4d6d;--sig:#8b7bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,'Noto Sans KR','Malgun Gothic',sans-serif;line-height:1.6}
+main{max-width:1180px;margin:auto;padding:32px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:18px;margin:0}h3{font-size:15px;margin:18px 0 8px;color:var(--ink2)}
+.sub{color:var(--ink2);margin:0 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:0 0 18px}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.id{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--brand);font-size:15px}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;border:1px solid}
+.st.done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 50%,transparent);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.st.local{color:var(--sig);border-color:color-mix(in srgb,var(--sig) 50%,transparent);background:color-mix(in srgb,var(--sig) 10%,transparent)}
+.st.wait{color:var(--auth);border-color:color-mix(in srgb,var(--auth) 50%,transparent);background:color-mix(in srgb,var(--auth) 10%,transparent)}
+.st.no{color:var(--blk);border-color:color-mix(in srgb,var(--blk) 50%,transparent);background:color-mix(in srgb,var(--blk) 10%,transparent)}
+p{margin:6px 0}ul{margin:6px 0;padding-left:20px}li{margin:2px 0}
+.ask{color:var(--ink2);font-size:14px;border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:4px 0 12px}
+.ev{font-size:13px;color:var(--ink2);background:color-mix(in srgb,var(--brand) 6%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:12px}
+.ev b{color:var(--brand)}code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--ink)}
+figure{margin:12px 0 0}figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}
+figcaption{font-size:12.5px;color:var(--ink3);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.side{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink2);font-weight:600;font-size:13px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+@media(max-width:800px){.two,.side{grid-template-columns:1fr}}
+</style></head><body><main>
+
+<h1>12/17 최종 요청 회신 · 관리자 화면</h1>
+<p class="sub">「FraudOps 재학습 운영 결정과 담당별 요청 · 12/17」의 관리자 화면 항목을 하나씩 대조했습니다. 요구사항 번호는 <code>frontend/docs/evaluation/frontend-requirements-status.md</code> 기준입니다.</p>
+
+<div class="legend"><span class="st done">main 반영 완료</span><span class="st local">로컬 통합본에만 있음 (예시 데이터)</span><span class="st wait">자리만 있음 · API 대기</span><span class="st no">미구현 · API 대기</span></div>
+
+<section class="card">
+  <div class="hd"><h2>요청 흐름 정리</h2></div>
+  <p>앞서 받은 요청들은 순서대로 새로 생긴 일이 아니라, 같은 요청이 반복되면서 좁혀진 것으로 보고 최종 요청 기준으로 답드립니다.</p>
+  <table>
+    <tr><th style="width:130px">요청</th><th>내용</th><th style="width:220px">최종 요청과의 관계</th></tr>
+    <tr><td>1차</td><td>모델 관리: 운영 버전, 후보 성능 차이, 적용·복구 이력, 자동 전환 조건</td><td>2차에 그대로 포함</td></tr>
+    <tr><td>2차</td><td>거래 검토(결제 판정·사후 확정 분리, 처음 보는 값), 재학습 요청·이력, 수동 재실행, 모델 비교·전환 이력</td><td>최종에서 범위 확인으로 좁혀짐</td></tr>
+    <tr><td>3차</td><td>main 푸시, 커밋 해시·시연 범위·남은 연결 공유</td><td>기능이 아니라 진행 방식</td></tr>
+    <tr><td>최종 12/17</td><td>요청 ID·Run ID 기준 실행 상태, 생략·실패 사유, 추천 후보와 운영 버전 표시 범위 확인. 수동 재실행은 백엔드 계약 확정 후 대조</td><td>이 문서의 기준</td></tr>
+  </table>
+</section>
+
+<section class="card">
+  <div class="hd"><span class="id">R02</span><h2>검토 대상 조회</h2><span class="st done">main 반영 완료</span></div>
+  <p class="ask">처음 보는 브라우저·기기 값은 검토 사유로 표시, 결제 판정과 사후 확정 상태 분리</p>
+  <ul><li>검토 대상 목록: <code>review_only=true</code>, 검토 이유·확정 여부 칸</li><li>거래 상세 검토 칸: 결제 판정과 별도로 검토 이유, 확정 여부(미확정), 확정 시각 표시</li></ul>
+  <div class="two">
+    <figure><img src="1-r02-list.jpg" alt="검토 대상 목록"><figcaption>검토 대상 목록 · 거래 #5 "처음 보는 브라우저 값", 미확정</figcaption></figure>
+    <figure><img src="1-r02-detail.jpg" alt="거래 상세 검토 칸"><figcaption>거래 #5 상세 · 검토 칸</figcaption></figure>
+  </div>
+  <div class="ev"><b>R02 증거:</b> <code>frontend/docs/evaluation/README.md</code> 8단계 · <code>12-review-only-list.png</code> · <code>12-transaction-5-review-panel.png</code> · <code>12-transaction-5-review-response.png</code></div>
+</section>
+
+<section class="card">
+  <div class="hd"><span class="id">M04</span><h2>운영 버전 · 후보 비교 · 전환·복구 이력</h2><span class="st done">main: 시안</span><span class="st local">웹 화면: 로컬 통합본</span></div>
+  <p class="ask">현재 운영 버전과 후보를 나란히, 추천 순위·승인 여부·판정 근거, 전환·복구 이력(이전·이후 버전, 담당자, 시각, 사유)</p>
+  <ul>
+    <li>현재 운영 모델(v1 · @champion), 점수 정책 51·71·81</li>
+    <li>그래프 ① 교체 조건 5개: 기준선 대비 후보 위치, 모두 통과해야 자동 교체</li>
+    <li>그래프 ② 판정 결과 비교: 사기 확정 정답(약 120일 뒤) 기준으로 막힌 정상 결제·추가 인증·놓친 사기 건수, v1 대비 %</li>
+    <li>후보 비교 표(v1 · LightGBM 튜닝 · XGBoost 튜닝)와 출처</li>
+    <li>전환·복구 이력 표: 시각, 구분, 버전, 담당자, 사유</li>
+    <li>숫자는 백테스트 문서의 예시 데이터이고, 승격 승인·복구 버튼은 실행 API·권한이 정해지기 전까지 꺼져 있습니다</li>
+  </ul>
+  <figure><img src="2-m04-charts.jpg" alt="모델 비교 그래프"><figcaption>모델 관리 · 교체 조건 그래프, 판정 결과 비교 그래프 (LightGBM 청록 · XGBoost 파랑)</figcaption></figure>
+  <figure><img src="2-m04-top.jpg" alt="모델 관리 상단"><figcaption>모델 관리 · 현재 운영 모델, 점수 정책, 후보 모델 비교</figcaption></figure>
+  <figure><img src="2-m04-history.jpg" alt="전환 복구 이력"><figcaption>교체 조건 통과 표시, 승격 승인·복구 버튼(미연동), 전환·복구 이력(예시)</figcaption></figure>
+  <div class="ev"><b>M04 증거:</b> main <code>frontend/design-drafts/dashboard-f-model-view.html</code> (시안) · 로컬 웹 <code>/admin/models</code></div>
+</section>
+
+<section class="card">
+  <div class="hd"><span class="id">R01 · M03</span><h2>확정 거래 선택 + 요청 사유</h2><span class="st wait">자리만 있음 · API 대기</span></div>
+  <div class="side">
+    <figure style="margin:0"><img src="3-r01-request.jpg" alt="재학습 요청 패널"><figcaption>재학습 검토 오른쪽 · 재학습 요청 (꺼짐)</figcaption></figure>
+    <div>
+      <p class="ask">재학습 요청에서 확정 거래 선택 + 요청 사유 입력</p>
+      <ul>
+        <li>요청 사유 칸과 요청 버튼 자리는 있고, 꺼져 있습니다</li>
+        <li>요청 형식은 합의됨: <code>{"selected_transaction_ids": [...], "reason": "..."}</code></li>
+        <li>켜는 조건: 재학습 요청 API(요청 저장 → Airflow DAG 실행)와 요청 상태·결과 조회 API</li>
+      </ul>
+      <div class="ev"><b>R01·M03:</b> 로컬 웹 <code>/admin/review</code> · Airflow 경로 <code>airflow/README-service-retraining.md</code></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="hd"><span class="id">R02 · BE-07</span><h2>요청 ID·Run ID 실행 상태, 생략·실패 사유</h2><span class="st local">로컬 웹 반영 (예시 데이터)</span><span class="st wait">API 대기</span></div>
+  <p class="ask">요청 ID ↔ Run ID, 대기·진행·완료·생략·실패, 생략 시 신규 확정 10,000건 / 사기 300건 대비 부족분</p>
+  <p>프론트에서 먼저 화면을 만들어 웹(재학습 검토 화면 아래)에 넣었습니다. 아래 화면과 필드 이름을 보고 API 응답을 정해 주시면, 받는 대로 예시 데이터를 실제 값으로 바꾸겠습니다.</p>
+  <figure><img src="4-be07-run-status.jpg" alt="재학습 실행 이력 시안"><figcaption>웹 /admin/review · 재학습 실행 이력 (예시 데이터)</figcaption></figure>
+  <h3>화면에 필요한 응답 필드 (제안)</h3>
+  <table>
+    <tr><th style="width:220px">필드</th><th>화면에서 쓰는 곳</th></tr>
+    <tr><td><code>request_id</code> · <code>dag_run_id</code></td><td>요청 ID · Run ID (자동 실행은 request_id 없음)</td></tr>
+    <tr><td><code>trigger</code></td><td>실행 구분: <code>manual</code> 관리자 요청 · <code>daily</code> 일간 자동(드리프트+라벨) · <code>monthly</code> 월간 자동(라벨)</td></tr>
+    <tr><td><code>requested_at</code> · <code>requested_by</code> · <code>reason</code></td><td>요청 시각 · 요청자 · 요청 사유</td></tr>
+    <tr><td><code>status</code></td><td><code>queued</code> 대기 · <code>running</code> 진행 · <code>success</code> 완료 · <code>skipped</code> 생략 · <code>failed</code> 실패</td></tr>
+    <tr><td><code>stage</code></td><td>진행 중 단계, 실패한 단계</td></tr>
+    <tr><td><code>new_labeled_count</code> · <code>new_fraud_count</code></td><td>생략 시 부족분: 10,000 / 300 대비 (기준값도 같이 주면 화면에 고정하지 않음)</td></tr>
+    <tr><td><code>error_message</code></td><td>실패 사유</td></tr>
+    <tr><td><code>recommended_candidate</code> · <code>approve_checks</code> · <code>decision</code></td><td>완료 시 추천 후보, 교체 조건 5개 결과, <code>promote</code> / <code>keep_champion</code></td></tr>
+    <tr><td><code>rerun_of</code></td><td>재실행이면 원래 요청 ID (원래 실행 → 재실행 사유 → 새 실행 연결)</td></tr>
+  </table>
+</section>
+
+<section class="card">
+  <div class="hd"><span class="id">수동 재실행</span><h2>원래 실행 → 재실행 사유 → 새 실행 결과</h2><span class="st local">로컬 웹 반영 (예시 데이터)</span><span class="st wait">계약 확정 후 대조</span></div>
+  <p>위 실행 이력 화면에 같이 넣었습니다. 실패한 REQ-0004 → 재실행 사유 → 새 실행 REQ-0005로 이어서 보이고, 재실행 버튼은 API 연결 전이라 꺼져 있습니다. 최종 요청대로 백엔드 계약이 확정되면 <code>rerun_of</code> 기준으로 같이 대조하겠습니다.</p>
+</section>
+
+</main></body></html>

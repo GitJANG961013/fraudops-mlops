@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>정상 결제 → 75점 이메일 인증 → 81점 즉시 차단 → 관리자 로그인 → 대시보드 → 알림·거래 상세 → 검토 대상 → 모델 관리 시안</title>
+<style>body{margin:0;background:#0F1424;color:#E6E9F5;font-family:system-ui,'Noto Sans KR',sans-serif;line-height:1.6}main{max-width:1180px;margin:auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 6px}.lead{color:#A9B0CC;margin:0 0 28px}section{background:#171D31;border:1px solid #2A3250;border-radius:12px;padding:20px 22px;margin-bottom:26px}h2{font-size:20px;margin:0 0 6px}h2 span{color:#8C97F2;margin-right:8px}h2 small{color:#8A92B2;font-weight:400;font-size:14px}p{margin:0 0 6px;color:#C3C9E0}ul{margin:4px 0 14px;padding-left:20px;color:#C3C9E0}img{width:100%;height:auto;border:1px solid #2A3250;border-radius:8px}b{color:#FFFFFF}.src{display:inline-block;font-size:12.5px;color:#C9CEF7;background:#262E52;border-radius:4px;padding:1px 8px;margin-left:6px;vertical-align:middle}</style></head>
+<body><main>
+<h1>정상 결제 → 75점 이메일 인증 → 81점 즉시 차단 → 관리자 로그인 → 대시보드 → 알림·거래 상세 → 검토 대상 → 모델 관리 시안</h1>
+<p class="lead">75점·81점 화면은 12/16 실제 이메일을 보내며 찍어 깃헙에 올린 증빙이고, 나머지는 오늘 아침 제 테스트 서버(금액이 곧 위험 점수)에서 찍었습니다. 메일 주소는 가려져 있습니다.</p>
+<h2 style="margin:8px 0 14px">① 결제 (고객 쪽)</h2>
+<section><h2><span>1</span>정상 결제 · 30점 <small>/payment</small><span class="src">오늘 테스트 서버</span></h2>
+<p>금액 30을 넣고 <b>결제 요청</b> → 위험 점수 30, "정상 진행 (LOW_RISK)". 인증 없이 바로 결제됩니다.</p>
+<img src="0-pay30.jpg" alt="30점 정상 결제"></section>
+<section><h2><span>2</span>75점 → 이메일 인증 <small>/payment</small><span class="src">12/16 깃헙 증빙</span></h2>
+<p>71~80점은 <b>추가 본인 확인</b>. 등록된 메일로 6자리 번호를 보내고(남은 시간 표시), 맞게 넣으면 <b>같은 거래 번호</b>로 결제가 이어집니다. 요구사항 K03 · 증빙 README 15단계.</p>
+<img src="18-email-75-auth-required.png" alt="75점 이메일 인증 요청">
+<p style="margin-top:12px">인증번호를 넣은 뒤: 같은 거래 #1이 EMAIL_OTP_VERIFIED → 정상 진행으로 바뀜.</p>
+<img src="18-email-75-verified-same-id.png" alt="이메일 인증 후 같은 거래로 결제 진행"></section>
+<section><h2><span>3</span>81점 → 즉시 차단 <small>/payment</small><span class="src">12/16 깃헙 증빙</span></h2>
+<p>81점 이상은 인증 없이 바로 <b>차단 (HIGH_RISK)</b>. 이 거래가 관리자 쪽 고위험 알림으로 갑니다. 요구사항 K05.</p>
+<img src="18-email-81-blocked.png" alt="81점 즉시 차단"></section>
+<h2 style="margin:30px 0 14px">② 관리자 업무</h2>
+<section><h2><span>4</span>관리자 로그인 <small>/admin/login</small><span class="src">오늘 테스트 서버</span></h2>
+<p>관리자 아이디·비밀번호로 들어갑니다. 새로고침해도 로그인 유지, 로그아웃 가능 (L01·L04·L06). 결제 고객용 로그인은 아님.</p>
+<img src="0-login.jpg" alt="관리자 로그인 화면"></section>
+<section><h2><span>5</span>대시보드 <small>/admin</small><span class="src">오늘 테스트 서버</span></h2>
+<p>로그인하면 처음 보이는 화면. "오늘 무엇부터 봐야 하나"를 한눈에 봅니다.</p>
+<ul><li><b>오늘 할 일</b>: 확인 안 한 고위험 알림 수, 새 패턴 검토 대상 수 (누르면 해당 목록으로 이동)</li><li><b>숫자 카드 4개</b>: 위험 탐지 · 고위험 차단 · 확정 사기 · 미확인 알림</li><li>아래로 내리면 거래 대응 현황(도넛), 고위험 알림, 최근 거래</li></ul>
+<img src="1-dashboard.jpg" alt="운영 대시보드 화면"></section>
+<section><h2><span>6</span>고위험 알림 <small>/admin/alerts</small><span class="src">오늘 테스트 서버</span></h2>
+<p>81점 이상으로 즉시 차단된 거래가 알림으로 쌓이는 곳. 왼쪽 메뉴 빨간 숫자가 아직 안 본 알림 수입니다.</p>
+<ul><li>알림을 누르면 그 거래의 상세 화면(7번)으로 이동</li><li><b>읽음 처리</b>를 누르면 미확인 수와 대시보드 숫자가 같이 줄어듦</li></ul>
+<img src="2-alerts.jpg" alt="고위험 알림 화면"></section>
+<section><h2><span>7</span>거래 상세 <small>/admin/transactions/203</small><span class="src">오늘 테스트 서버</span></h2>
+<p>알림이나 거래 내역에서 거래 하나를 누르면 열리는 화면. 이 거래가 왜 막혔는지 확인합니다.</p>
+<ul><li><b>거래 판정</b>: 위험 점수 81, 판정 사유 "고위험 즉시 차단", 모델·정책 버전</li><li><b>최근 인증</b>: 75점 거래라면 여기에 이메일 인증 결과가 나옴 (81점은 인증 없이 바로 차단)</li><li><b>연결된 알림</b>: 여기서도 읽음 처리 가능</li><li><b>새 패턴 검토</b>: 학습 때 없던 값이 들어온 거래인지 (이 거래는 "검토 대상 아님")</li></ul>
+<img src="3-detail.jpg" alt="거래 상세 화면"></section>
+<section><h2><span>8</span>검토 대상 (재학습 검토) <small>/admin/review</small><span class="src">오늘 테스트 서버</span></h2>
+<p>학습 때 본 적 없는 값(새 브라우저·기기·카드 그룹 등)이 들어온 거래를 모아 두는 곳. 나중에 재학습 대상으로 고르는 화면입니다.</p>
+<ul><li>지금은 <b>0건</b>: 모의 점수 서버는 "처음 보는 값" 판정을 하지 않아서 비어 있음. 빈 이유가 화면에 적혀 있음</li><li>오른쪽 <b>재학습 요청</b> 카드: 버튼이 꺼져 있고, 왜 꺼졌는지·언제 켜지는지·남은 일이 적혀 있음</li></ul>
+<img src="4-review.jpg" alt="재학습 검토 화면"></section>
+<section><h2><span>9</span>모델 관리 시안 <small>/admin/models</small><span class="src">오늘 테스트 서버</span></h2>
+<p>지금 쓰는 모델과 후보 모델을 비교표로 봅니다. 기본은 성능 지표(교체 조건 5가지)로 자동 교체되고, 필요하면 담당자가 <b>승격 승인 요청</b> 또는 <b>이전 버전으로 복구</b>를 요청합니다.</p>
+<ul><li>비교표, 승인·복구 확인 창까지 열림</li><li>마지막 실행 버튼은 꺼져 있음: 승인·복구 API가 생겨야 켜짐 (이유는 화면에 적혀 있음)</li><li>수치는 백테스트 예시 값 (운영 데이터 아님)</li></ul>
+<img src="5-models.jpg" alt="모델 관리 화면"></section>
+
+</main></body></html>

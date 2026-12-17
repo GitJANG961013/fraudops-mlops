@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Activity, Database, Play, Square } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Play, Square } from 'lucide-react';
 
 type Sample = { source_id: number; amount: number; label: number; features: Record<string, unknown> };
 type Dataset = { source: string; selection: string; items: Sample[] };
 
 export function Simulation() {
-  const [mode, setMode] = useState('card');
-  return <div className="simulation"><h1>거래 시연</h1><p className="muted">시연에 사용할 데이터 소스를 선택하세요.</p><div className="source-options" role="group" aria-label="시연 데이터 소스">
-    {[['card', 'ieee_fraud_detection', 'IEEE-CIS 저장 데이터 재생', Database], ['live', 'live stream', '외부 스트림 · 연결 준비', Activity]].map(([id, title, description, Icon]) => { const Symbol = Icon as typeof Activity; return <button key={String(id)} aria-pressed={mode === id} onClick={() => setMode(String(id))}><Symbol size={20} /><strong>{String(title)}</strong><small>{String(description)}</small></button>; })}
-  </div>{mode === 'card' ? <CardReplay /> : <section className="panel detail"><h2>live stream 연결 준비</h2><p className="muted">수집 소스와 접속 주소가 확정되면 실시간 거래를 표시합니다.</p><div className="notice">현재 연결되지 않았습니다. 저장된 카드 거래는 ieee_fraud_detection에서 재생할 수 있습니다.</div></section>}</div>;
+  return <div className="simulation"><h1>거래 시연</h1><p className="muted">IEEE-CIS 저장 데이터를 재생합니다. 실시간 데이터가 아닙니다. 시간별 흐름은 <Link to="/replay">과거 거래 재생</Link>에서 볼 수 있습니다.</p><CardReplay /></div>;
 }
 
 function CardReplay() {
