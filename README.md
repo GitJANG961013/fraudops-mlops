@@ -37,4 +37,4 @@ fraudops-mlops/
 
 ### 1-4. 사용한 데이터와 출처
 
-강사님을 통해 제공받은 **Kaggle IEEE-CIS Fraud Detection 데이터셋**을 사용했습니다. 거래 데이터 `train_transaction.csv` 590,540건과 기기·브라우저 등 식별 정보 `train_identity.csv` 144,233건을 `TransactionID`로 연결했습니다. 거래 데이터의 `isFraud` 값을 사기 여부의 정답으로 사용해 모델을 학습하고 평가했습니다. [원본 데이터셋](https://www.kaggle.com/competitions/ieee-fraud-detection/data)
+**Kaggle IEEE-CIS Fraud Detection 데이터셋**을 사용했습니다. 거래 데이터 `train_transaction.csv` 590,540건과 기기·브라우저 등 식별 정보 `train_identity.csv` 144,233건을 `TransactionID`로 연결했습니다. 거래 데이터의 `isFraud` 값을 사기 여부의 정답으로 사용해 모델을 학습하고 평가했습니다. [원본 데이터셋](https://www.kaggle.com/competitions/ieee-fraud-detection/data)
