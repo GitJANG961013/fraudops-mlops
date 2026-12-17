@@ -78,12 +78,20 @@ IEEE-CIS 거래를 시간순으로 나누고, **102~130일차의 같은 검증 �
 
 #### 업무 흐름
 
-결제 판정부터 거래의 사후 확정, 후보 모델 비교, 관리자의 전환 결정까지 이어지는 흐름입니다. **카드사 결과 수신은 연동 설계 단계**이며, **기존·신규 사기 확정 합산 300건**은 검토 중인 집계 변경안입니다.
+![FraudOps 업무 흐름 — 위쪽은 모의 결제와 위험 판정, 아래쪽은 사후 확정과 재학습, 관리자 결정](docs/evaluation/fraudops-workflow.png)
 
-![FraudOps 업무 흐름 — 결제 판정, 카드사 결과 수신 설계, 재학습, 관리자 모델 선택](docs/evaluation/fraudops-workflow-vertical.png)
+1. **결제 판정** — 51점부터 위험 신호를 기록합니다. 71점 이상 81점 미만은 이메일 6자리 인증을 요청하고, 81점 이상은 즉시 차단합니다. 처음 보는 기기나 브라우저는 관리자 검토 사유로 표시합니다.
+2. **사후 확정** — 신고 접수는 미확정으로 둡니다. 카드사의 최종 조사 결과를 거래 ID로 연결해 정상·사기 여부, 확정 시각, 출처를 기록하는 방식으로 설계했습니다. 카드사 직접 연동은 예정입니다.
+3. **재학습과 모델 선택** — Airflow는 확정 거래를 집계하고 조건 충족 시 후보를 학습합니다. **신규 확정 1만 건과 기존·신규 사기 확정 합산 300건**은 검토 중인 집계 변경안입니다. 관리자는 같은 평가 거래로 작성한 비교 리포트를 보고 운영 모델 유지 또는 전환을 직접 결정합니다.
 
-#### 기술 스택과 연동 구조
+#### 역할별 기술 스택
 
-React 프론트와 FastAPI 백엔드가 결제와 관리자 조회를 처리합니다. Airflow는 MySQL에서 확정 거래를 읽어 재학습을 실행하고, MLflow는 모델 버전과 서빙 파일을 관리합니다. 프론트와 FastAPI의 **Docker Desktop Kubernetes 배포는 계획 단계**입니다.
-
-![FraudOps 기술 스택 — React, FastAPI, MySQL, MLflow, Airflow와 로컬 배포 구성](docs/evaluation/fraudops-tech-stack-vertical.png)
+| 영역 | 역할 | 기술 |
+| --- | --- | --- |
+| 프론트엔드 | 모의 결제, 이메일 인증, 관리자 대시보드 | `React` `TypeScript` `Vite` |
+| 백엔드 | 거래·관리자 API, 위험 점수 산출, 결제 정책, 인증 메일 발송 | `Python` `FastAPI` `SQLAlchemy` `SMTP` |
+| 저장 | 거래·예측·결제 판정·확정 라벨 저장 | `MySQL` |
+| 모델 학습 | 거래 데이터 전처리, 최초 모델 선정, 후보 학습 및 성능 비교 | `pandas` `scikit-learn` `LightGBM` `XGBoost` |
+| 재학습 자동화 | 확정 거래 조회, 재학습 조건 확인, 후보 평가 | `Apache Airflow` |
+| 모델 관리 | 실험 지표, 모델 버전, 서빙 파일 관리 | `MLflow` |
+| 배포·실행 | 로컬 Airflow 실행, 프론트와 FastAPI의 Kubernetes 배포 계획 | `Docker` `Docker Compose` `Docker Desktop Kubernetes` |
