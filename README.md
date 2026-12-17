@@ -38,3 +38,27 @@ fraudops-mlops/
 ### 1-4. 사용한 데이터와 출처
 
 **Kaggle IEEE-CIS Fraud Detection 데이터셋**을 사용했습니다. 거래 데이터 `train_transaction.csv` 590,540건과 기기·브라우저 등 식별 정보 `train_identity.csv` 144,233건을 `TransactionID`로 연결했습니다. 거래 데이터의 `isFraud` 값을 사기 여부의 정답으로 사용해 모델을 학습하고 평가했습니다. [원본 데이터셋](https://www.kaggle.com/competitions/ieee-fraud-detection/data)
+
+## 2. 메인
+
+### 2-1. 모델 선정
+
+**최초 운영 모델 선정**
+
+IEEE-CIS 거래를 시간순으로 나누고, **102~130일차의 같은 검증 데이터**에서 다섯 모델을 PR-AUC로 비교했습니다.
+
+| 모델 | 검증 PR-AUC |
+| --- | ---: |
+| **LightGBM** | **0.666** |
+| PyTorch MLP | 0.557 |
+| Random Forest | 0.556 |
+| 로지스틱 회귀 | 0.488 |
+| 결정 트리 | 0.443 |
+
+실제 사기의 **70%를 잡는 같은 조건**에서도, 사기로 표시한 거래 중 실제 사기 비율은 LightGBM **41.8%**, Random Forest **27.8%**, PyTorch MLP **27.2%**였습니다. 정상 거래를 덜 잘못 표시한 LightGBM을 **최초 운영 모델 v1**로 선정했습니다. [최초 학습 결과서](docs/evaluation/01-initial-training-report.md)
+
+**재학습 후보와 평가 결과**
+
+전체 입력값의 **44.2%가 비어 있었고**, 비어 있는 항목 자체도 사기 판단에 도움이 됐습니다. 이런 결측값과 여러 거래 특성의 조합을 다룰 수 있는 **LightGBM과 XGBoost**를 재학습 후보로 선정했습니다. [모델 선정 리포트](docs/evaluation/03-data-characteristics-model-fit.pdf)
+
+동일한 평가 거래 **58,731건**에서 LightGBM은 승인 조건 5개를 통과했고, XGBoost는 **71점·81점 구간의 사기 탐지 기준**에 미달했습니다. 이에 **재학습한 LightGBM을 적용 검토 후보**로 제안했습니다.
