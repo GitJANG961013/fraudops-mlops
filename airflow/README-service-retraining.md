@@ -8,6 +8,12 @@
 
 기존 파일 기반 실행과 임시 admin_request 경로도 유지한다. 실제 서비스 연결에는 아래 service_request를 사용한다.
 
+## 관리자 화면 연결
+
+FastAPI 프로세스에 `FRAUDOPS_AIRFLOW_URL`(예: `http://127.0.0.1:8081`), `FRAUDOPS_AIRFLOW_USERNAME`, `FRAUDOPS_AIRFLOW_PASSWORD`를 지정한다. 백엔드 컨테이너에서 실행할 경우 컨테이너가 접속할 수 있는 Airflow 주소를 사용한다. 계정에는 `fraudops_retraining` DAG 실행 생성·조회 및 XCom 조회 권한이 필요하다. Airflow에서 DAG를 활성화하고 아래 데이터 환경 변수도 설정한다.
+
+`/admin/review`에서 확정 거래와 사유를 제출하면 `POST /admin/retraining/requests`가 Airflow에 비교 실행을 생성한다. `GET /admin/retraining/requests`로 최근 요청을 읽고, `GET /admin/retraining/requests/{key}`로 최종 실행 결과를 조회한다. 같은 `Idempotency-Key`로 같은 내용을 재전송하면 기존 실행을 반환하고, 내용이 다르면 409를 반환한다.
+
 ## 백엔드가 전달할 JSON
 
 브라우저 요청은 아래 형태로 정리됐으며, request_id와 as_of_time은 백엔드가 생성한다. 요청자 인증은 백엔드 로그인 세션에서 처리한다.

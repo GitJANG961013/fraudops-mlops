@@ -11,6 +11,7 @@ from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Path as PathParameter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StrictFloat, StrictInt, StrictStr, field_validator
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.email_otp import EmailOTP
 from backend.passkeys import Passkeys
+from backend.retraining import AirflowRetraining, KEY_PATTERN, RetrainingRequest
 from backend.scoring import DemoScorer, MLflowScorer
 from backend.storage import (
     AlertMissing, Store, TransactionConflict, TransactionMissing, alert_reads, challenges,
@@ -123,8 +125,9 @@ def serialize_review(row):
     }
 
 
-def create_app(*, store=None, scorer=None, admin_sessions=None):
+def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None):
     store = store if store is not None else Store(mysql_engine())
+    retraining = retraining if retraining is not None else AirflowRetraining()
     passkeys = Passkeys.from_env(store)
     email_otp = EmailOTP(store) if os.getenv("FRAUDOPS_AUTH_METHOD") == "EMAIL_OTP" else None
     checkout_auth = email_otp or passkeys
@@ -306,6 +309,23 @@ def create_app(*, store=None, scorer=None, admin_sessions=None):
     @app.post("/transactions/{transaction_id}/passkey/retry", dependencies=[pg])
     def retry_payment_passkey(transaction_id: int, account_id: Annotated[str, Depends(passkey_account)]):
         return serialize(transaction_id, store.retry(transaction_id, account_id))
+
+    @app.post("/admin/retraining/requests", status_code=202, dependencies=[admin])
+    def request_retraining(payload: RetrainingRequest, idempotency_key: Annotated[str, Header(pattern=KEY_PATTERN)]):
+        def validate_selection(ids):
+            reviews = store.review_details(ids)
+            if any(serialize_review(reviews.get(tx_id))["label_status"] != "confirmed" for tx_id in ids):
+                raise HTTPException(422, "Select only confirmed transactions")
+
+        return retraining.submit(idempotency_key, payload, validate_selection)
+
+    @app.get("/admin/retraining/requests", dependencies=[admin])
+    def retraining_requests():
+        return retraining.list_runs()
+
+    @app.get("/admin/retraining/requests/{key}", dependencies=[admin])
+    def retraining_request(key: Annotated[str, PathParameter(pattern=KEY_PATTERN)]):
+        return retraining.get_run(key)
 
     @app.get("/admin/transactions", dependencies=[admin])
     def list_transactions(

@@ -1,41 +1,126 @@
-/** 재학습 실행 이력 (R02·BE-07 시안) / Retraining run history
- * 예시 데이터. 실행 상태 조회 API가 생기면 request_id, dag_run_id, trigger, status, stage,
- * new_labeled_count, new_fraud_count, error_message, recommended_candidate, rerun_of 값으로 바꿈. */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { ApiError, dateTime } from './api';
 
-type Status = '대기' | '진행' | '완료' | '생략' | '실패';
-type Run = { req: string; run: string; trigger: string; at: string; by: string; reason: string; status: Status; result: ReactNode };
+type Api = <T>(path: string, init?: RequestInit) => Promise<T>;
+export type ReviewSelection = { ids: number[]; toggle: (id: number) => void };
+type Run = {
+  key: string; request_id: string; dag_run_id: string; state: string;
+  reason: string; as_of_time: string;
+  result?: { state: string; reason: string; missing?: { new_confirmed?: number; train_fraud?: number };
+    recommended_candidate?: string };
+};
 
-const MIN_LABELED = 10000, MIN_FRAUD = 300;
+const REQUESTS = '/admin/retraining/requests';
+const STATUS: Record<string, string> = { queued: '대기', running: '진행', success: '완료', completed: '완료', skipped: '생략', failed: '실패' };
+const REASON: Record<string, string> = {
+  skipped_insufficient_labels: '학습 기준을 충족하지 못했습니다.',
+  no_eligible_selected_transactions: '학습에 포함할 수 있는 선택 거래가 없습니다.',
+};
 
-function Short({ n, goal, label }: { n: number; goal: number; label: string }) {
-  return <span className="o-run-short">{label}<i><b style={{ width: `${Math.min(n / goal, 1) * 100}%` }} /></i>{n.toLocaleString()} / {goal.toLocaleString()} <em>−{(goal - n).toLocaleString()}</em></span>;
-}
+export function RetrainingReview({ api, demo, children }: {
+  api: Api; demo: boolean; children: (selection?: ReviewSelection) => ReactNode;
+}) {
+  const [ids, setIds] = useState<number[]>([]);
+  const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [accepted, setAccepted] = useState('');
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [historyError, setHistoryError] = useState('');
+  const [detail, setDetail] = useState<Run>();
+  const [detailError, setDetailError] = useState('');
+  const pending = useRef<{ body: string; key: string } | null>(null);
 
-const RUNS: Run[] = [
-  { req: 'REQ-0006', run: '—', trigger: '관리자 요청', at: '12-16 10:52', by: 'fraudops', reason: '추가 확정 거래 18건', status: '대기', result: '앞선 실행(REQ-0005) 끝나면 시작' },
-  { req: 'REQ-0005', run: 'manual__2026-12-16T10:40', trigger: '관리자 요청', at: '12-16 10:40', by: 'fraudops', reason: 'REQ-0004 재실행 · MLflow 복구 확인', status: '진행', result: <>학습 중 · 3/5 단계 (데이터 → 검증 → <b>학습</b> → 평가 → 등록)</> },
-  { req: 'REQ-0004', run: 'manual__2026-12-16T09:12', trigger: '관리자 요청', at: '12-16 09:12', by: 'fraudops', reason: '새 브라우저 값 거래 42건 확정', status: '실패', result: <>평가 단계 · MLflow 연결 시간 초과 → <b>재실행 REQ-0005</b></> },
-  { req: '—', run: 'scheduled__2026-12-16T02:00', trigger: '일간 자동 (드리프트+라벨)', at: '12-16 02:00', by: '시스템', reason: 'PSI 0.27 (기준 0.2 초과)', status: '생략', result: <><Short label="신규 확정" n={6420} goal={MIN_LABELED} /><br /><Short label="사기" n={212} goal={MIN_FRAUD} /></> },
-  { req: 'REQ-0003', run: 'manual__2026-12-15T16:30', trigger: '관리자 요청', at: '12-15 16:30', by: 'fraudops', reason: '오탐 늘어난 카드 그룹 확인', status: '완료', result: <>추천 <b>LightGBM 튜닝</b> · 교체 조건 5/5 통과 → 승격 대기</> },
-  { req: '—', run: 'scheduled__2026-12-01T03:00', trigger: '월간 자동 (라벨)', at: '12-01 03:00', by: '시스템', reason: '월간 정기', status: '완료', result: '추천 없음 · 교체 조건 3/5 → 현재 모델 유지' },
-];
+  useEffect(() => {
+    if (demo) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const page = await api<{ items: Run[] }>(REQUESTS);
+        if (!stopped) { setRuns(page.items); setHistoryError(''); }
+      } catch (error) {
+        if (!stopped) setHistoryError((error as Error).message);
+      }
+      if (!stopped) timer = setTimeout(load, 10000);
+    }
+    void load();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [api, demo]);
 
-const TONE: Record<Status, string> = { 대기: 'wait', 진행: 'run', 완료: 'ok', 생략: 'skip', 실패: 'fail' };
+  function toggle(id: number) {
+    setIds(current => current.includes(id) ? current.filter(selected => selected !== id)
+      : current.length < 100 ? [...current, id] : current);
+  }
 
-export function RunHistory({ tags }: { tags: ReactNode }) {
-  return <section className="o-card o-runs">
-    <div className="o-hd"><h2>재학습 실행 이력 · 요청 ID ↔ Run ID</h2><span>{tags}</span></div>
-    <p className="o-muted">상태: 대기 · 진행 · 완료 · 생략 · 실패 | 생략 기준: 신규 확정 {MIN_LABELED.toLocaleString()}건, 사기 {MIN_FRAUD}건 | 자동 실행: 일간(드리프트+라벨) · 월간(라벨)</p>
-    <div className="o-table"><table><thead><tr><th>요청 ID · Run ID</th><th>실행 구분 · 시각</th><th>요청 사유</th><th>상태</th><th>결과 · 생략/실패 사유</th></tr></thead>
-      <tbody>{RUNS.map(r => <tr key={r.run + r.req}>
-        <td><b>{r.req}</b><br /><code>{r.run}</code></td>
-        <td>{r.trigger}<br /><span className="o-muted">{r.at} · {r.by}</span></td>
-        <td>{r.reason}</td>
-        <td><span className={`o-run-st ${TONE[r.status]}`}>{r.status}</span></td>
-        <td>{r.result}</td>
-      </tr>)}</tbody></table></div>
-    <div className="o-actions"><span className="o-muted" style={{ marginRight: 'auto' }}>실패한 실행은 사유를 적고 재실행 → 새 요청 ID로 이어서 표시 (원래 실행 → 재실행 사유 → 새 실행 결과)</span><button className="secondary" disabled title="재실행 API가 생기면 켜짐">REQ-0004 재실행 (API 연결 전)</button></div>
-    <p className="o-muted o-src">출처 · 예시 데이터. 실행 상태 조회 API가 생기면 실제 값으로 바뀝니다.</p>
-  </section>;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (demo || submitting || !ids.length || !reason.trim()) return;
+    const body = JSON.stringify({ selected_transaction_ids: [...ids].sort((a, b) => a - b), reason: reason.trim() });
+    if (pending.current?.body !== body) {
+      const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      pending.current = { body, key };
+    }
+    setSubmitting(true);
+    setSubmitError('');
+    setAccepted('');
+    try {
+      const run = await api<Run>(REQUESTS, { method: 'POST', headers: { 'Idempotency-Key': pending.current.key }, body });
+      setRuns(current => [run, ...current.filter(item => item.key !== run.key)]);
+      setAccepted(`재학습 요청을 접수했습니다. 실행 ID ${run.dag_run_id}`);
+      setIds([]);
+      setReason('');
+      pending.current = null;
+    } catch (error) {
+      const messages: Record<number, string> = {
+        422: '확정 상태가 바뀐 거래가 있는지 확인한 후 다시 선택해 주세요.',
+        503: 'Airflow 연결 설정과 재학습 DAG 활성화 상태를 확인해 주세요.',
+      };
+      setSubmitError(error instanceof ApiError ? messages[error.status] ?? error.message : (error as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function showResult(key: string) {
+    setDetailError('');
+    setDetail(undefined);
+    try { setDetail(await api<Run>(`${REQUESTS}/${key}`)); }
+    catch (error) { setDetailError((error as Error).message); }
+  }
+
+  const selection = demo ? undefined : { ids, toggle: submitting ? () => {} : toggle };
+  return <div className="o-review"><div>{children(selection)}
+    <section className="o-card o-runs">
+      <h2>재학습 실행 이력</h2>
+      {historyError && <p className="error" role="alert">{historyError}</p>}
+      {demo || !runs.length ? <p className="o-muted">{demo ? '관리자 로그인 후 실제 실행을 확인할 수 있습니다.' : '조회된 재학습 요청이 없습니다.'}</p>
+        : <div className="o-table"><table><thead><tr><th>요청 ID · Run ID</th><th>요청 시각</th><th>요청 사유</th><th>상태</th><th>결과</th></tr></thead>
+          <tbody>{runs.map(run => <tr key={run.key}>
+            <td>{run.request_id}<br /><code>{run.dag_run_id}</code></td><td>{dateTime(run.as_of_time)}</td><td>{run.reason}</td>
+            <td>{STATUS[detail?.key === run.key ? detail.result?.state ?? run.state : run.state] ?? run.state}</td>
+            <td>{['success', 'failed'].includes(run.state) && <button className="secondary" onClick={() => void showResult(run.key)}>결과 보기</button>}</td>
+          </tr>)}</tbody></table></div>}
+      {detailError && <p className="error" role="alert">{detailError}</p>}
+      {detail && <div className="notice" role="status">
+        <p><b>{detail.dag_run_id}</b> · {STATUS[detail.result?.state ?? detail.state] ?? detail.state}</p>
+        <p>{detail.result?.reason ? REASON[detail.result.reason] ?? detail.result.reason : 'Airflow에서 확인 가능한 상세 결과가 없습니다.'}</p>
+        {detail.result?.missing && <p>부족한 거래 · 신규 확정 {detail.result.missing.new_confirmed ?? '—'}건 · 학습셋 확정 사기 {detail.result.missing.train_fraud ?? '—'}건</p>}
+        {detail.result?.recommended_candidate && <p>추천 후보 · {detail.result.recommended_candidate}</p>}
+      </div>}
+    </section></div>
+    <form className="o-card" onSubmit={submit}>
+      <div className="o-hd"><h2>재학습 요청</h2></div>
+      <p className="o-muted">{demo ? '관리자 로그인 후 재학습을 요청할 수 있습니다.' : '확정 거래를 선택하고 요청 사유를 입력하세요.'}</p>
+      <p>선택한 거래 {ids.length} / 100건</p>
+      <label className="o-field">요청 사유<textarea rows={3} value={reason} maxLength={500} required
+        disabled={demo || submitting} onChange={event => setReason(event.target.value)} /></label>
+      <button className="primary full" disabled={demo || submitting || !ids.length || !reason.trim()}>
+        {submitting ? '요청 중…' : '재학습 요청'}
+      </button>
+      {accepted && <p role="status">{accepted}</p>}
+      {submitError && <p className="error" role="alert">{submitError}</p>}
+    </form>
+  </div>;
 }

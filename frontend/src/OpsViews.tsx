@@ -104,30 +104,6 @@ export function PipelineStrip({status,demo}:{status:SystemStatus;demo:boolean}) 
   </section>;
 }
 
-/** 재학습 검토 오른쪽 안내 / Retraining request panel */
-export function RetrainSide() {
-  const rules = ['AP +0.005 이상 오름', '81점 이상 재현율 유지', '71점 이상 재현율 유지', '81점 이상 정밀도 하락 2%p 이내', '81점 이상 비율 변화 30% 이내'];
-  return <section className="o-card"><div className="o-hd"><h2>재학습 요청</h2><Tag kind="backend" title="재학습 요청 API가 아직 없음 · 아래 남은 일 참고" /></div>
-    <p className="o-muted">확정된 거래를 골라 재학습을 요청하는 자리입니다.</p>
-    <div className="o-wait">
-      <b>왜 꺼져 있나</b><p>요청을 받아 Airflow에 넘길 백엔드 API가 아직 없습니다.</p>
-      <b>켜지는 조건</b><p>백엔드에 재학습 요청 API(요청 저장 → Airflow DAG 실행)와 요청 상태·결과 조회 API가 생기면 켭니다.</p>
-      <b>남은 일</b>
-      <ul>
-        <li><i className="done">완료</i>ML·Airflow: DAG fraudops_retraining에 service_request 경로 (airflow/README-service-retraining.md)</li>
-        <li><i className="done">합의</i>요청 형식: {'{"selected_transaction_ids": [...], "reason": "..."}'}</li>
-        <li><i>필요</i>백엔드: 요청 받는 API, request_id·as_of_time 생성, DAG Run 만들기, 같은 요청 중복 방지(409)</li>
-        <li><i>필요</i>백엔드: 요청 상태·비교 결과 조회 API</li>
-        <li><i>필요</i>프론트: 이 목록에서 거래 고르기(체크) + 사유 입력 연결, 진행 상태 표시</li>
-      </ul>
-    </div>
-    <label className="o-field">요청 사유<textarea rows={3} placeholder="예: 새 브라우저 값이 많이 들어옴" disabled /></label>
-    <button className="primary full" disabled title="재학습 요청 API가 생기면 켜짐">재학습 요청 (API 연결 전)</button>
-    <div className="o-hd o-gap"><h2>교체 조건 5가지</h2><Tag kind="example" /></div>
-    <ol className="o-rules">{rules.map(r => <li key={r}>{r}</li>)}</ol>
-    <Source>ml/training/evaluate.py approve() · docs/evaluation/kyeongho-comparison-review.md</Source></section>;
-}
-
 /** 모델 관리 (M04 시안을 앱으로) / Model management */
 export function ModelView({ username }: { username: string }) {
   const [params] = useSearchParams();
@@ -298,7 +274,7 @@ export function ConnectionView({ status }: { status: SystemStatus }) {
     ['고위험 알림 · 읽음', 'GET /admin/alerts, POST /admin/alerts/{id}/read', 'live', ''],
     ['재학습 검토 대상', 'GET /admin/transactions?review_only=true', 'live', ''],
     ['모의 결제 · 이메일 인증', 'POST /transactions, /email/send·verify·retry', 'live', '결제 테스트 키는 개발 서버가 붙임'],
-    ['재학습 요청', '없음', 'backend', '요청·상태·결과 API 필요 (docs/admin-retraining.md 초안)'],
+    ['재학습 요청', 'GET · POST /admin/retraining/requests', 'live', '백엔드에 Airflow 연결 설정 필요'],
     ['모델 전환 · 복구 (담당자 기록)', '없음', 'backend', '전환·이력 API 필요 (담당자·사유·시각 저장)'],
     ['모델 성능 · 후보 비교', '없음', 'example', 'MLflow 조회 API 생기면 교체'],
     ['드리프트 감시', '없음', 'example', '감시 DAG 결과 API 필요'],
@@ -333,7 +309,7 @@ const NOTES: Record<string, { tag: string; title: string; body: string; why: str
   dash: { tag: '임시 집계', title: '거래 대응 현황', body: '날짜별 판정 분포를 주는 API가 없어서, 거래 목록 최신 100건으로 진행·추가 인증·차단·보류를 셉니다.', why: ['제대로 하려면 (백엔드): /admin/dashboard 응답에 상태별 건수 추가', '위쪽 "운영 모델 성능" 줄은 서버 값이 아니라 백테스트 숫자', '숫자 카드·최근 거래·알림은 20초마다 자동 갱신'] },
   replay: { tag: '시연용', title: 'IEEE 재생 → 결제 API', body: '캐글 IEEE-CIS 131~161일차 86,636건을 시간순으로 결제 API에 보내서, 서버 판정 → DB → 대시보드가 실제로 움직이게 합니다.', why: ['원본 CSV는 각자 PC의 ieee-fraud-detection 폴더 (깃에 없음)', '개발 서버(npm run dev)에서만 동작. 배포 서버용은 같은 일을 하는 파이썬 스크립트가 필요 (프론트)', '"사기 섞기"는 같은 기간 실제 사기 거래를 끼워 넣음. 이때 사기 비율·성능은 운영 수치 아님', '연결 서버가 모의 점수면 노란 경고가 뜸. 실제 모델 서버로 다시 보내야 함'] },
   errors: { tag: '백테스트', title: '성능·비용 분석', body: '확정 정답과 시드 42 예측을 비교합니다. 비용은 화면에서 바꿀 수 있는 가정입니다.', why: ['71점 이상에서 81점 이상을 빼면 인증 대상입니다.', '인증 사기 방지율은 실측값이 아닙니다.', '거래일 +120일은 라벨 지연 시연용 설정입니다.'] },
-  review: { tag: '그림보다 최신', title: '재학습 요청', body: '그림엔 Airflow 주기 실행만 있지만, 신경호님이 관리자 선택 경로를 문서로 추가했어요 (airflow/README-service-retraining.md).', why: ['왜 꺼져 있나 · 남은 일: 오른쪽 재학습 요청 카드에 정리', '보내는 모양: 거래 번호 목록 + 사유, 요청자는 로그인 정보', '미확정 거래는 학습에서 빠지고, 10,000건 조건은 못 건너뜀'] },
+  review: { tag: '운영 흐름', title: '재학습 요청', body: '관리자가 확정 거래와 요청 사유를 제출하면 FastAPI가 Airflow에 실행을 등록합니다.', why: ['확정 거래만 선택할 수 있습니다.', '신규 확정 거래 1만 건과 학습셋 확정 사기 300건 기준을 Airflow에서 확인합니다.', '실행 이력에서 최종 상태와 생략·실패 사유를 확인합니다.'] },
   status: { tag: '그림에 없음', title: '시스템 상태', body: '새 화면이지만, 04 배포 그림의 "Readiness 확인"(/health, /health/ready)을 화면에 보여 주는 거예요.', why: ['왜 넣었나: 회의에서 "왜 안 돼요?"를 바로 확인하려고', 'Evidently 카드는 그림에 없음 (드리프트 화면과 같은 이유)'] },
 };
 /** 화면 오른쪽 위 노란 메모지 / Sticky note */
