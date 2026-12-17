@@ -44,6 +44,7 @@
 | 14. 세션 만료 | L09 | 60분 그대로 둠 | 401 → 로그인 화면, 자동 조회 멈춤 | [401](17-session-expired-alerts-401.png) · [콘솔](17-session-expired-console.png) |
 | 15. 이메일 실제 메일 발송 | K03 · K05 | 75 결제 → 만료 → 재발송 → 메일 번호 입력 / 81 결제 | 같은 거래 #1 PROCEED / 81 BLOCKED | [인증 요청](18-email-75-auth-required.png) · [만료 재발송](18-email-75-expired-resend.png) · [같은 ID 진행](18-email-75-verified-same-id.png) · [받은 메일](18-email-75-mail-received.png) · [요청 본문](18-email-75-verify-payload.png) · [81 차단](18-email-81-blocked.png) |
 | 16. 거래 목록 줄 클릭 | D04 | 목록 줄 아무 칸 클릭 | 해당 거래 상세로 이동 | [화면](10-row-click-fix-transaction-4.png) |
+| 17. 인증 실패 → 차단 | K03 | 75 결제 → 틀린 번호 5회 / 만료 → 재발송 → 또 만료 (테스트 서버, 메일 대신 번호를 파일로 받음) | 둘 다 BLOCKED (EMAIL_OTP_FAILED / EMAIL_OTP_EXPIRED), 관리자 목록·상세 차단. 고위험 알림은 안 생김 | [5회 틀림](19-email-75-wrong-5-blocked.png) · [두 번 만료](19-email-75-expired-twice-blocked.png) · [목록](19-admin-list-auth-fail-blocked.png) · [상세 #2](19-admin-transaction-2-expired-blocked.png) |
 | 참고. 모델 전환·복구 | M04 (시안, 조회만) | API 없음 | 화면 시안 | [시안](../../design-drafts/dashboard-f-model-view.html) |
 
 13번 이메일 인증번호 화면 흐름 (가짜 서버, 인증번호 고정·시간 40초):
