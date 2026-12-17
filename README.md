@@ -87,10 +87,12 @@ IEEE-CIS 거래를 시간순으로 나누고, **102~130일차의 같은 검증 �
 
 #### 운영 흐름
 
-![FraudOps 운영 흐름 — 모의 결제와 위험 판정, 확정 거래 조회와 후보 비교, 카드사 조사 결과 수신 경로는 연동 예정](docs/evaluation/fraudops-operating-flow.png)
+![FraudOps 운영 흐름. 모의 결제와 위험 판정, 확정 거래 조회, 재학습 후보 평가와 관리자 검토](docs/evaluation/fraudops-operating-flow.png)
 
 1. **결제 시점** — FastAPI가 운영 모델로 거래의 위험 점수를 계산하고, 결제 판정과 사유를 거래 ID에 연결해 저장합니다.
 2. **결제 이후** — Airflow가 확정 거래를 읽어 재학습 조건을 확인합니다. 조건을 충족하면 후보를 학습하고, 학습에 쓰지 않은 동일한 평가 거래로 운영 모델과 비교합니다. 관리자는 비교 리포트를 보고 현재 모델을 유지할지 후보로 전환할지 직접 결정합니다.
+
+프론트에서 요청을 시작하는 화면은 [재학습 요청 화면](#재학습-요청-화면)에서 확인할 수 있습니다.
 
 #### 결제 판정 기준
 
@@ -188,6 +190,16 @@ flowchart LR
 | 과거 거래 재생 | `/replay` | 원본 CSV가 준비된 환경에서 IEEE-CIS 운영 시뮬레이션 구간의 거래를 시간순으로 결제 API에 전송 |
 
 [재학습 검토·모델 관리 화면 인수인계](frontend/docs/guides/reply-1217/index.html)
+
+#### 재학습 요청 화면
+
+관리자 메뉴의 **재학습 검토**(`/admin/review`)에서 왼쪽 목록으로 거래의 검토 사유와 사후 확정 상태를 확인합니다. 오른쪽 **재학습 요청** 패널은 확정 거래를 선택하고 요청 사유를 입력해 Airflow 실행을 요청하기 위한 화면입니다.
+
+| 재학습 요청 패널 · API 연결 대기 | 실행 이력 · 예시 데이터 |
+| --- | --- |
+| ![재학습 검토 페이지의 요청 사유 입력란과 비활성화된 재학습 요청 버튼](frontend/docs/guides/reply-1217/3-r01-request.jpg) | ![요청 ID와 Airflow Run ID, 상태와 생략·실패 사유를 보여 주는 실행 이력 예시](frontend/docs/guides/reply-1217/4-be07-run-status.jpg) |
+
+검토 대상 조회는 서버 응답을 사용합니다. 확정 거래 선택, 사유 입력 및 제출은 요청 저장·DAG 실행 API 연동을 기다리고 있습니다. 아래쪽 실행 이력의 요청 ID, Airflow Run ID, 실행 상태와 생략·실패 사유는 상태·결과 조회 API에 연결되기 전까지 예시로 표시합니다. [프론트 인수인계](frontend/docs/guides/reply-1217/index.html) · [Airflow 재학습 실행 안내](airflow/README-service-retraining.md)
 
 #### 사용 기술
 
