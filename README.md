@@ -307,9 +307,6 @@ flowchart LR
 
 ![FraudOps AS-IS와 TO-BE. 과거 거래와 모의 결제 검증에서 PG·카드사 테스트 환경 검증으로, 전체 평가 거래의 모델 비교에서 새 사기 패턴별 재학습 검증으로 확장하는 계획](docs/evaluation/fraudops-as-is-to-be.png)
 
-- **업무 이상과 파이프라인 장애 알림** — 거래 이상은 고위험 거래·인증 실패 알림으로 확인했습니다. Airflow 파이프라인 장애는 거래 알림과 별도로 실행 상태와 로그에서 확인하며, 최종 실패의 외부 채널 발송·수신 검증은 남아 있습니다. 격리 Airflow에서 DB 조회 장애를 주입해 자동 재시도 1회 후 최종 실패, 원인 해소 뒤 수동 재실행 및 결과 재사용을 확인했습니다. 복구 시 라벨 조건이 부족한 입력은 학습을 생략했습니다. [Airflow 장애 주입과 재실행 증빙](docs/evaluation/kyeongho-final-evidence/recovery/recovery-proof.json)
-- **분포 변화와 조치 기준** — 과거 학습 구간(1–145일차)과 테스트 구간(162–182일차)의 수치 피처 302개를 비교한 결과, 15개 피처에서 PSI가 0.25를 넘었습니다. 이 결과는 분포 변화의 사례이며, 운영 감시의 비교 기간·최소 표본·조치 임계값과 확정 라벨 기반 재현율 추이는 추가 검증이 필요합니다. [기간별 분포 분석](docs/evaluation/03-data-characteristics-model-fit.md#3-5-시간에-따른-분포-이동) · [운영 감시 연동 범위](docs/evaluation/kyeongho-monitoring-data-request.md)
-
 ## 5. 참조 문서
 
 ### 5-1 문서 모음
