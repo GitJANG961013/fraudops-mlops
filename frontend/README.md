@@ -2,23 +2,38 @@
 
 React + TypeScript + Vite. 관리자 로그인, 대시보드, 거래 목록/상세, 고위험 알림/읽음, 모의 결제 화면을 제공합니다.
 
+## 데이터 엔지니어 관점에서의 프론트 설계
+
+| 원칙 | 화면에서 한 것 | 근거 |
+| --- | --- | --- |
+| 숫자는 한 곳에서 | 평가 숫자를 `src/backtestResults.ts` 하나로 모으고, 표·혼동행렬·설명 문장을 모두 여기서 계산 | [17fcbe9](https://github.com/GitJANG961013/fraudops-mlops/commit/17fcbe9) · [1bba371](https://github.com/GitJANG961013/fraudops-mlops/commit/1bba371) |
+| 실제와 예시를 구분 | 서버 값은 '연결됨', 문서 값은 '예시', 없는 기능은 '미연동', 확인하지 못한 값은 '미확인' | [09c1dab](https://github.com/GitJANG961013/fraudops-mlops/commit/09c1dab) |
+| 성능을 비용으로 | 놓친 사기·정상 차단·추가 인증을 비용 가정으로 바꿔 임계값별 예상 비용 비교 | [09c1dab](https://github.com/GitJANG961013/fraudops-mlops/commit/09c1dab) |
+| 모델 교체는 운영 흐름으로 | 성능 기준 5개를 충족하면 모델이 자동 승격되도록 설계하고, 담당자 승인·복구 확인 화면과 예시 이력을 구현함. 해당 커밋 시점에는 API 미연동. | [09c1dab](https://github.com/GitJANG961013/fraudops-mlops/commit/09c1dab) |
+| 시간 순서 지키기 | 거래일 일차로 구간 표시, 원본 거래를 시간순으로 재생 | [09c1dab](https://github.com/GitJANG961013/fraudops-mlops/commit/09c1dab) |
+| 확인한 것만 완료 | 요구사항마다 요청·응답·캡처를 남긴 [진행 현황표](docs/evaluation/frontend-requirements-status.md) | [83a4720](https://github.com/GitJANG961013/fraudops-mlops/commit/83a4720) |
+
+## 현재 상태
+
+- 개발 중에는 팀원이 별도 설치 없이 최신 화면을 확인할 수 있도록 매일 임시 터널을 열고, 접속 주소를 팀 디스코드에 공유합니다.
+- 샘플 모드는 로그인 화면의 ‘샘플 데이터로 둘러보기’에서 명시적으로 시작합니다. 로그인 성공을 흉내 내거나 계정/비밀번호를 비교하지 않습니다. 페이지 새로고침 시 샘플 상태는 초기화됩니다.
+- 2026-12-14 팀 LAN 테스트 API(LightGBM v1)와 로그인·세션·대시보드·거래·알림·읽음·로그아웃을 연동해 확인했습니다. 결과: [`frontend/docs/evaluation/`](docs/evaluation/README.md), 진행 현황: [`frontend/docs/evaluation/frontend-requirements-status.md`](docs/evaluation/frontend-requirements-status.md).
+- 비밀번호 변경 화면은 백엔드 API가 준비되면 연결합니다(연동 대기). 재학습은 요청 화면을 API에 연결했고, 실제 실행은 서버의 Airflow 설정이 필요합니다. 패스키는 제외하고 이메일 인증으로 확정했습니다.
+- 샘플 거래 3건, 고위험 알림 1건. 모두 팀 레포 `ml/serving/examples/`(커밋 9fddb2e)에서 왔습니다. 거래 ID는 요청 파일의 IEEE 원본 TransactionID(3343244, 3350152, 3418703), 점수는 `expected_scores.json`의 기대 확률 x 100, 상태·사유는 `backend/main.py` `choose_action` 규칙, 정책 버전은 `draft-v1-block-81`입니다. 모델 버전은 확인된 값이 없어 '버전 미확인'으로 표시합니다. 실제 API 응답이 아니며, 51~80점 구간(위험 신호·추가 인증)은 실제 샘플이 없어 넣지 않았습니다. 점수는 floor(확률 x 100) 정수로 표시합니다. 날짜 필터는 실제 API 모드에서만 적용됩니다.
+- 확정 사기 집계는 모델 차단과 분리했습니다. 금액/생성시각/전체 이력처럼 관리자 API에서 제공하지 않는 항목을 만들어내지 않습니다.
+- 화면 오른쪽 아래의 라이트/다크 버튼으로 테마를 선택합니다. 최초 방문은 기기의 색상 설정을 따르고, 선택은 `fraudops-theme`에 저장해 새로고침과 다른 탭에 반영합니다. 저장소가 차단된 환경에서도 현재 페이지에서 전환할 수 있습니다.
+
+## 로컬 실행·빌드
+
+자기 PC에서 직접 실행할 때만 필요합니다.
+
 ```powershell
 cd frontend
 npm.cmd ci
 npm.cmd run dev
 ```
 
-주소: http://localhost:5173 (루프백 및 포트 고정). 빌드: `npm.cmd run build`.
-
-화면 오른쪽 아래의 라이트/다크 버튼으로 테마를 선택합니다. 최초 방문은 기기의 색상 설정을 따르고, 선택은 `fraudops-theme`에 저장해 새로고침과 다른 탭에 반영합니다. 저장소가 차단된 환경에서도 현재 페이지에서 전환할 수 있습니다.
-
-## 현재 상태
-
-- 샘플 모드는 로그인 화면의 ‘샘플 데이터로 둘러보기’에서 명시적으로 시작합니다. 로그인 성공을 흉내 내거나 계정/비밀번호를 비교하지 않습니다. 페이지 새로고침 시 샘플 상태는 초기화됩니다.
-- 2026-12-14 팀 LAN 테스트 API(LightGBM v1)와 로그인·세션·대시보드·거래·알림·읽음·로그아웃을 연동해 확인했습니다. 결과: [`frontend/docs/evaluation/`](docs/evaluation/README.md), 진행 현황: [`frontend/docs/evaluation/frontend-requirements-status.md`](docs/evaluation/frontend-requirements-status.md).
-- 비밀번호 변경·패스키·재학습 화면은 백엔드 API가 준비되면 연결합니다(연동 대기).
-- 샘플 거래 3건, 고위험 알림 1건. 모두 팀 레포 `ml/serving/examples/`(커밋 9fddb2e)에서 왔습니다. 거래 ID는 요청 파일의 IEEE 원본 TransactionID(3343244, 3350152, 3418703), 점수는 `expected_scores.json`의 기대 확률 x 100, 상태·사유는 `backend/main.py` `choose_action` 규칙, 정책 버전은 `draft-v1-block-81`입니다. 모델 버전은 확인된 값이 없어 '버전 미확인'으로 표시합니다. 실제 API 응답이 아니며, 51~80점 구간(위험 신호·추가 인증)은 실제 샘플이 없어 넣지 않았습니다. 점수는 floor(확률 x 100) 정수로 표시합니다. 날짜 필터는 실제 API 모드에서만 적용됩니다.
-- 확정 사기 집계는 모델 차단과 분리했습니다. 금액/생성시각/전체 이력처럼 관리자 API에서 제공하지 않는 항목을 만들어내지 않습니다.
+실행한 PC에서 http://localhost:5173 으로 엽니다(루프백 및 포트 고정). 빌드: `npm.cmd run build`.
 
 ## API 연결
 
@@ -35,11 +50,11 @@ npm.cmd run dev
 
 개발 서버는 백엔드 Origin 확인을 통과하도록 `changeOrigin: true`로 전달하며, 백엔드는 `localhost:5173`, `127.0.0.1:5173` Origin만 허용합니다.
 
-서버는 HttpOnly 세션 쿠키를 발급하고 모든 관리자 경로에서 세션/권한을 검증해야 합니다. Vite 프록시는 키 주입이나 인증 우회를 제공하지 않습니다. 상태 변경 요청의 CSRF 보호 계약(토큰/헤더)은 서버와 확정 후 추가해야 합니다. 현재 프록시는 로컬 개발용입니다.
+서버는 HttpOnly 세션 쿠키를 발급하고 모든 관리자 경로에서 세션/권한을 검증해야 합니다. 관리자 API(`/api`) 프록시는 키를 붙이거나 인증을 우회하지 않습니다. 결제 API(`/pay`) 프록시는 로컬 개발용 키 주입으로 개발 서버 환경변수의 키를 요청에 붙이며, 키는 브라우저 코드에 넣지 않습니다. 상태 변경 요청의 CSRF 보호 계약(토큰/헤더)은 서버와 확정 후 추가해야 합니다. 현재 프록시는 로컬 개발용입니다.
 
 관리자 데이터 경로는 지침서의 `/admin/dashboard`, `/admin/transactions`, `/admin/alerts`, `/admin/alerts/{alert_id}/read`를 사용합니다. 목록은 `{ items, next_before_id }`, 거래는 `transaction_id, risk_score, status, reason, model_version, policy_version, authentication`을 가정합니다. 실제 Swagger와 대조가 필요합니다.
 
-모의 결제 API 모드는 검증된 features JSON을 직접 입력합니다. 기본 `{}`는 검증된 모델 샘플이 아닙니다. USD만 사용하며 정답·식별 필드를 제거합니다. 네트워크 오류 후 동일 요청은 기존 Idempotency-Key/본문으로 재시도합니다. ‘새 결제 준비’를 누르면 새 요청을 준비합니다. 패스키/PASS_MOCK 확인 버튼과 실제 등록/검증 흐름은 계약 확인 전 연동 대기입니다.
+모의 결제 API 모드는 검증된 features JSON을 직접 입력합니다. 기본 `{}`는 검증된 모델 샘플이 아닙니다. USD만 사용하며 정답·식별 필드를 제거합니다. 네트워크 오류 후 동일 요청은 기존 Idempotency-Key/본문으로 재시도합니다. ‘새 결제 준비’를 누르면 새 요청을 준비합니다. 추가 인증은 이메일 인증번호(EMAIL_OTP)로 진행하며, PASS_MOCK 버튼은 화면 검증용입니다.
 
 ## 참고 자료
 
