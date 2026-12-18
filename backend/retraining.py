@@ -103,7 +103,6 @@ class AirflowRetraining:
         if run is None:
             raise HTTPException(404, "Retraining request not found")
         summary = self._summary(run)
-        summary["comparison"] = None
         if summary["state"] in {"success", "failed"}:
             entry = self._request(path + "/taskInstances/finalize_result/xcomEntries/return_value",
                                   token=token, allowed_status=(404,))
@@ -115,16 +114,17 @@ class AirflowRetraining:
                     LOGGER.warning("Airflow returned a non-JSON retraining result")
             if isinstance(value, dict):
                 comparison = value.get("comparison")
-                if isinstance(comparison, dict) and comparison:
-                    summary["comparison"] = comparison
-                    context = value.get("comparison_context")
-                    if isinstance(context, dict):
-                        summary["comparison_context"] = context
-                summary["result"] = {
+                comparison = comparison if isinstance(comparison, dict) and comparison else None
+                result = {
                     "state": value.get("state"), "reason": value.get("reason"),
                     "counts": value.get("counts"), "missing": value.get("missing"),
-                    "recommended_candidate": (summary["comparison"] or {}).get("selected"),
+                    "recommended_candidate": comparison.get("selected") if comparison else None,
+                    "comparison": comparison,
                 }
+                context = value.get("comparison_context")
+                if comparison and isinstance(context, dict):
+                    result["comparison_context"] = context
+                summary["result"] = result
         return summary
 
     @staticmethod

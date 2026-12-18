@@ -63,11 +63,11 @@ def test_admin_retraining_request_is_idempotent_and_reads_final_result(monkeypat
         assert client.get(path).json() == {"items": [first.json()]}
         assert client.get(path + "/..invalid").status_code == 422
         run_id = first.json()["dag_run_id"]
-        assert client.get(path + "/" + key).json()["comparison"] is None
+        assert "result" not in client.get(path + "/" + key).json()
         runs[run_id]["state"] = "success"
         skipped = client.get(path + "/" + key).json()
         assert skipped["result"]["state"] == "skipped"
-        assert skipped["comparison"] is None
+        assert skipped["result"]["comparison"] is None
 
         comparison = {
             "selected": "lightgbm", "evaluation_rows": 58731, "evaluation_fraud": 2209,
@@ -79,5 +79,6 @@ def test_admin_retraining_request_is_idempotent_and_reads_final_result(monkeypat
         completed = client.get(path + "/" + key).json()
         assert completed["dag_run_id"] == run_id
         assert completed["result"]["recommended_candidate"] == "lightgbm"
-        assert completed["comparison"] == comparison
-        assert completed["comparison_context"] == context
+        assert "comparison" not in completed
+        assert completed["result"]["comparison"] == comparison
+        assert completed["result"]["comparison_context"] == context
