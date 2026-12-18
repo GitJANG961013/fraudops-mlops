@@ -1,0 +1,267 @@
+{
+  "scope": "Re-evaluation of saved fixed-backtest predictions; no training or deployment",
+  "source_sha256": {
+    "validation.parquet": "aa1d683377ab3cc677311d777599662294b7a110706bd0bfc9139a2fd04e6aa2",
+    "reference_scores.csv": "3b241e7c9fd2c1a75dbce6a25fe813a7643fb1d51498b221d98a614a789a3dd7",
+    "lightgbm\\candidate_scores.csv": "72bae9a7ae97a32b665dd4068a021c70f958291d01dcf7d2b3e719e4103e3b6d",
+    "xgboost\\candidate_scores.csv": "aa1f219a658cfe6b73c4cc044369c3b730e93d2e91327bbfb705989b0f61287b"
+  },
+  "candidates": {
+    "lightgbm": {
+      "evaluation_rows": 58731,
+      "evaluation_fraud": 2209,
+      "amount_column": "TransactionAmt",
+      "amount_unit": "source_transaction_amount",
+      "reference": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.5287495872671786,
+          "at_block": {
+            "rate": 0.016771381382915326,
+            "precision": 0.8274111675126904,
+            "recall": 0.3689452240832956
+          },
+          "at_step_up": {
+            "rate": 0.019274318503005226,
+            "precision": 0.7729681978798587,
+            "recall": 0.3961068356722499
+          },
+          "bands": {
+            "normal": {
+              "n": 57200,
+              "share": 0.9739319950281793,
+              "fraud_rate": 0.02097902097902098,
+              "fraud_captured": 0.5432322317790855
+            },
+            "risk_signal": {
+              "n": 399,
+              "share": 0.006793686468815447,
+              "fraud_rate": 0.3358395989974937,
+              "fraud_captured": 0.06066093254866455
+            },
+            "step_up_auth": {
+              "n": 147,
+              "share": 0.0025029371200899013,
+              "fraud_rate": 0.40816326530612246,
+              "fraud_captured": 0.027161611588954276
+            },
+            "block": {
+              "n": 985,
+              "share": 0.016771381382915326,
+              "fraud_rate": 0.8274111675126904,
+              "fraud_captured": 0.3689452240832956
+            }
+          }
+        },
+        "fraud_below_71": 1334,
+        "fraud_below_71_amount": "261764.3377549648287197",
+        "amount_status": "available",
+        "confusion_matrices": {
+          "at_71": {
+            "tn": 56265,
+            "fp": 257,
+            "fn": 1334,
+            "tp": 875
+          },
+          "at_81": {
+            "tn": 56352,
+            "fp": 170,
+            "fn": 1394,
+            "tp": 815
+          }
+        },
+        "normal_blocked": 170,
+        "pass_requests": 147
+      },
+      "candidate": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.6133181520998695,
+          "at_block": {
+            "rate": 0.016124363623980523,
+            "precision": 0.8986272439281943,
+            "recall": 0.3852421910366682
+          },
+          "at_step_up": {
+            "rate": 0.01798028298513562,
+            "precision": 0.8816287878787878,
+            "recall": 0.4214576731552739
+          },
+          "bands": {
+            "normal": {
+              "n": 57473,
+              "share": 0.978580306822632,
+              "fraud_rate": 0.02039218415603849,
+              "fraud_captured": 0.5305568130375735
+            },
+            "risk_signal": {
+              "n": 202,
+              "share": 0.0034394101922323814,
+              "fraud_rate": 0.5247524752475248,
+              "fraud_captured": 0.04798551380715256
+            },
+            "step_up_auth": {
+              "n": 109,
+              "share": 0.001855919361155097,
+              "fraud_rate": 0.7339449541284404,
+              "fraud_captured": 0.0362154821186057
+            },
+            "block": {
+              "n": 947,
+              "share": 0.016124363623980523,
+              "fraud_rate": 0.8986272439281943,
+              "fraud_captured": 0.3852421910366682
+            }
+          }
+        },
+        "fraud_below_71": 1278,
+        "fraud_below_71_amount": "257346.4157471656800431",
+        "amount_status": "available",
+        "confusion_matrices": {
+          "at_71": {
+            "tn": 56397,
+            "fp": 125,
+            "fn": 1278,
+            "tp": 931
+          },
+          "at_81": {
+            "tn": 56426,
+            "fp": 96,
+            "fn": 1358,
+            "tp": 851
+          }
+        },
+        "normal_blocked": 96,
+        "pass_requests": 109
+      }
+    },
+    "xgboost": {
+      "evaluation_rows": 58731,
+      "evaluation_fraud": 2209,
+      "amount_column": "TransactionAmt",
+      "amount_unit": "source_transaction_amount",
+      "reference": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.5287495872671786,
+          "at_block": {
+            "rate": 0.016771381382915326,
+            "precision": 0.8274111675126904,
+            "recall": 0.3689452240832956
+          },
+          "at_step_up": {
+            "rate": 0.019274318503005226,
+            "precision": 0.7729681978798587,
+            "recall": 0.3961068356722499
+          },
+          "bands": {
+            "normal": {
+              "n": 57200,
+              "share": 0.9739319950281793,
+              "fraud_rate": 0.02097902097902098,
+              "fraud_captured": 0.5432322317790855
+            },
+            "risk_signal": {
+              "n": 399,
+              "share": 0.006793686468815447,
+              "fraud_rate": 0.3358395989974937,
+              "fraud_captured": 0.06066093254866455
+            },
+            "step_up_auth": {
+              "n": 147,
+              "share": 0.0025029371200899013,
+              "fraud_rate": 0.40816326530612246,
+              "fraud_captured": 0.027161611588954276
+            },
+            "block": {
+              "n": 985,
+              "share": 0.016771381382915326,
+              "fraud_rate": 0.8274111675126904,
+              "fraud_captured": 0.3689452240832956
+            }
+          }
+        },
+        "fraud_below_71": 1334,
+        "fraud_below_71_amount": "261764.3377549648287197",
+        "amount_status": "available",
+        "confusion_matrices": {
+          "at_71": {
+            "tn": 56265,
+            "fp": 257,
+            "fn": 1334,
+            "tp": 875
+          },
+          "at_81": {
+            "tn": 56352,
+            "fp": 170,
+            "fn": 1394,
+            "tp": 815
+          }
+        },
+        "normal_blocked": 170,
+        "pass_requests": 147
+      },
+      "candidate": {
+        "metrics": {
+          "policy_version": "backend-draft-2026-12-11",
+          "pr_auc": 0.6135102882944492,
+          "at_block": {
+            "rate": 0.01471114062420187,
+            "precision": 0.90625,
+            "recall": 0.3544590312358533
+          },
+          "at_step_up": {
+            "rate": 0.016498952852837513,
+            "precision": 0.8823529411764706,
+            "recall": 0.38705296514259846
+          },
+          "bands": {
+            "normal": {
+              "n": 57550,
+              "share": 0.9798913691236315,
+              "fraud_rate": 0.021268462206776716,
+              "fraud_captured": 0.5540968764146673
+            },
+            "risk_signal": {
+              "n": 212,
+              "share": 0.0036096780235310142,
+              "fraud_rate": 0.6132075471698113,
+              "fraud_captured": 0.058850158442734266
+            },
+            "step_up_auth": {
+              "n": 105,
+              "share": 0.0017878122286356438,
+              "fraud_rate": 0.6857142857142857,
+              "fraud_captured": 0.032593933906745136
+            },
+            "block": {
+              "n": 864,
+              "share": 0.01471114062420187,
+              "fraud_rate": 0.90625,
+              "fraud_captured": 0.3544590312358533
+            }
+          }
+        },
+        "fraud_below_71": 1354,
+        "fraud_below_71_amount": "261597.0157713890077101",
+        "amount_status": "available",
+        "confusion_matrices": {
+          "at_71": {
+            "tn": 56408,
+            "fp": 114,
+            "fn": 1354,
+            "tp": 855
+          },
+          "at_81": {
+            "tn": 56441,
+            "fp": 81,
+            "fn": 1426,
+            "tp": 783
+          }
+        },
+        "normal_blocked": 81,
+        "pass_requests": 105
+      }
+    }
+  }
+}

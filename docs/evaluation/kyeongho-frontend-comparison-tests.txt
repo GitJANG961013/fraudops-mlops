@@ -1,0 +1,10 @@
+test_feature_list_rejects_label_and_management_fields (test_fraudops_retraining_team.TeamRetrainingTest.test_feature_list_rejects_label_and_management_fields) ... ok
+test_fit_only_uses_mature_training_rows_and_excludes_metadata (test_fraudops_retraining_team.TeamRetrainingTest.test_fit_only_uses_mature_training_rows_and_excludes_metadata) ... ok
+test_gold_candidate_waits_for_v1_and_then_uses_team_approval (test_fraudops_retraining_team.TeamRetrainingTest.test_gold_candidate_waits_for_v1_and_then_uses_team_approval) ... ok
+test_missed_fraud_amount_and_matrices_use_aligned_policy_scores (test_fraudops_retraining_team.TeamRetrainingTest.test_missed_fraud_amount_and_matrices_use_aligned_policy_scores) ... ok
+test_policy_counts_use_team_bands_and_match_scores_by_id (test_fraudops_retraining_team.TeamRetrainingTest.test_policy_counts_use_team_bands_and_match_scores_by_id) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.682s
+
+OK

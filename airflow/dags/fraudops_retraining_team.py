@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from decimal import Decimal, InvalidOperation
 from os import environ
 from pathlib import Path
 import shutil
@@ -25,19 +26,42 @@ def compare_policy(labels, reference, candidate):
     from training.evaluate import policy_metrics, score_band
 
     y = labels.isFraud.to_numpy()
+    amounts = None
+    if 'TransactionAmt' in labels:
+        try:
+            amounts = [Decimal(str(value)) for value in labels.TransactionAmt]
+        except InvalidOperation as error:
+            raise ValueError('Evaluation amounts must be finite nonnegative numbers') from error
+        if any(not value.is_finite() or value < 0 for value in amounts):
+            raise ValueError('Evaluation amounts must be finite nonnegative numbers')
 
     def summarize(scores):
         risk = align_scores(labels.TransactionID, scores)
         metrics = policy_metrics(y, risk)
         bands = score_band(risk)
+        missed = (y == 1) & (bands != 'step_up_auth') & (bands != 'block')
+        matrices = {}
+        for name, hit in (('at_71', (bands == 'step_up_auth') | (bands == 'block')),
+                          ('at_81', bands == 'block')):
+            matrices[name] = {'tn': int(((y == 0) & ~hit).sum()),
+                              'fp': int(((y == 0) & hit).sum()),
+                              'fn': int(((y == 1) & ~hit).sum()),
+                              'tp': int(((y == 1) & hit).sum())}
         return {
             'metrics': metrics,
-            'fraud_below_71': int(((y == 1) & (bands != 'step_up_auth') & (bands != 'block')).sum()),
+            'fraud_below_71': int(missed.sum()),
+            'fraud_below_71_amount': (str(sum(
+                (amount for amount, selected in zip(amounts, missed) if selected), Decimal('0')))
+                if amounts is not None else None),
+            'amount_status': 'available' if amounts is not None else 'missing_evaluation_amount',
+            'confusion_matrices': matrices,
             'normal_blocked': int(((y == 0) & (bands == 'block')).sum()),
             'pass_requests': int((bands == 'step_up_auth').sum()),
         }
 
-    return {'evaluation_rows': len(labels), 'reference': summarize(reference), 'candidate': summarize(candidate)}
+    return {'evaluation_rows': len(labels), 'evaluation_fraud': int((y == 1).sum()),
+            'amount_column': 'TransactionAmt', 'amount_unit': 'source_transaction_amount',
+            'reference': summarize(reference), 'candidate': summarize(candidate)}
 
 
 def make_model(kind, pos_weight):
@@ -141,6 +165,9 @@ def fit_candidate_group(snapshot, data, bundle, as_of_day, summary):
     comparison = reports[CANDIDATE_MODELS[0]]['comparison']
     return {'comparison': {**selection, 'approved': selection['selected'] is not None,
             'status': 'serving_review_required' if selection['selected'] else 'rejected_metrics',
+            'evaluation_rows': comparison['evaluation_rows'],
+            'evaluation_fraud': comparison['evaluation_fraud'],
+            'amount_column': comparison['amount_column'], 'amount_unit': comparison['amount_unit'],
             'reference_version': comparison['reference_version'],
             'reference_algorithm': comparison['reference_algorithm'], 'reference': reference}}
 

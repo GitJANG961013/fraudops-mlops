@@ -89,6 +89,27 @@ class TeamRetrainingTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_policy(labels, reference, duplicate)
 
+    def test_missed_fraud_amount_and_matrices_use_aligned_policy_scores(self):
+        labels = pd.DataFrame({'TransactionID': ['a', 'b', 'c', 'd'],
+                               'isFraud': [1, 1, 0, 0],
+                               'TransactionAmt': ['0.10', '0.20', '100', '200']})
+        baseline = pd.DataFrame({'TransactionID': ['d', 'c', 'b', 'a'],
+                                 'risk_score': [.81, .70, .71, .70]})
+        candidate = pd.DataFrame({'TransactionID': ['a', 'b', 'c', 'd'],
+                                  'risk_score': [.71, .81, .81, .70]})
+        result = compare_policy(labels, baseline, candidate)
+        self.assertEqual(result['reference']['fraud_below_71_amount'], '0.10')
+        self.assertEqual(result['candidate']['fraud_below_71_amount'], '0')
+        self.assertEqual(result['reference']['confusion_matrices']['at_71'],
+                         {'tn': 1, 'fp': 1, 'fn': 1, 'tp': 1})
+        self.assertEqual(result['candidate']['confusion_matrices']['at_81'],
+                         {'tn': 1, 'fp': 1, 'fn': 1, 'tp': 1})
+        no_amount = compare_policy(labels.drop(columns='TransactionAmt'), baseline, candidate)
+        self.assertIsNone(no_amount['reference']['fraud_below_71_amount'])
+        for invalid in ('NaN', 'Infinity', '-1', 'invalid'):
+            with self.subTest(amount=invalid), self.assertRaises(ValueError):
+                compare_policy(labels.assign(TransactionAmt=invalid), baseline, candidate)
+
     def test_gold_candidate_waits_for_v1_and_then_uses_team_approval(self):
         y = [0, 1, 0, 1]
         frame = pd.DataFrame({'TransactionID': ['a', 'b', 'c', 'd'], 'isFraud': y, 'C1': [1, 2, 1, 2]})
