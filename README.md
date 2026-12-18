@@ -239,9 +239,6 @@ flowchart LR
 2. **재학습 시작** — 정상과 사기를 합한 **신규 확정 거래가 10,000건 이상**이고, 이번 학습셋에서 **기존 확정 사기와 신규 확정 사기를 합해 300건 이상**이면 Airflow가 후보 모델을 학습합니다.
 3. **운영 모델 교체 판단** — 후보는 선택 구간 AP 순으로 검토하고, 별도 평가 구간에서 운영 모델과 같은 거래로 비교합니다. 승인 기준은 PR-AUC 0.005 이상 개선, 71·81점 이상 재현율 각각 유지, 81점 이상 정밀도 하락 2%p 이내, 전체 거래 중 81점 이상 비율의 상대 변화 30% 이내입니다. 다섯 조건을 모두 통과한 후보만 적용 검토 대상으로 선정하고, 통과 후보가 없으면 기존 모델을 유지합니다. [공용 승인 기준](ml/training/evaluate.py) · [기준 미달·운영 유지 시험](docs/evaluation/kyeongho-final-evidence/two-candidate/verification.md)
 4. **관리자 승인과 복구** — 등록된 `@challenger`에 대해 관리자가 사유와 함께 승격을 요청합니다. 작업자가 FastAPI 파드의 실제 로드 버전을 확인한 뒤 Registry `champion`을 변경합니다. 복구는 직전 모델과 해당 전처리 묶음을 적용하며, 담당자·시각·사유·이전/목표 버전·처리 상태를 기록합니다. 격리 환경의 롤백 시험 결과는 [3-2 이중화](#3-2-이중화)에 정리했습니다. [승격·복구 활성화 안내](infrastructure/kubernetes/README.md#관리자-승격복구-활성화)
-5. **재학습 장애 대응** — 로컬의 격리된 Docker 환경에서 Airflow의 DB 조회 오류를 주입했습니다. 최초 조회와 자동 재시도 1회가 모두 실패해 DAG가 최종 실패했습니다. 원인을 해소한 뒤 같은 요청을 새 Run ID로 수동 재실행해 정상 종료를 확인했고, 이후 동일 요청은 추가 DB 조회 없이 기존 결과를 반환했습니다. [실행별 검증 결과](docs/evaluation/kyeongho-airflow-final-validation.md) · [Airflow 복구 로그](docs/evaluation/kyeongho-final-evidence/recovery/airflow-recovery-verified.txt)
-
-   운영 담당자용 이메일은 재학습 DAG가 최종 실패했을 때 DAG ID와 Run ID를 보내도록 백엔드 브랜치에 구현했습니다. 발송 콜백은 모의 발송 단위 테스트로 확인했으며, 실제 이메일 송수신 검증은 연동 대기 상태입니다. [최종 검증 현황](docs/evaluation/kyeongho-final-evidence/README.md)
 
 [Airflow 재학습 기준](airflow/README-service-retraining.md) · [새 패턴 비교 기준](docs/evaluation/kyeongho-training-fraud-gate.md#신규-패턴-비교-리포트)
 
