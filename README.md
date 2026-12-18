@@ -297,4 +297,19 @@ flowchart LR
 
 ### 5-1 문서 모음
 
+| 담당 | 먼저 볼 문서 | 확인할 내용 |
+| --- | --- | --- |
+| 장기욱 · 백엔드·DB·인프라 | [MySQL 구성](database/README.md) · [Kubernetes 배포](infrastructure/kubernetes/README.md) | 거래·예측·판정·확정 라벨의 저장 구조와 FastAPI 배포 및 이중화 설정 |
+| 서정길 · 데이터 분석·최초 학습 | [최초 학습 실행](ml/README.md) · [v1 모델 선정과 평가](docs/evaluation/seo-data-model.md) | 데이터 분할과 전처리, LightGBM v1 선정 근거, 검증 AP와 정책 임계값 |
+| 신경호 · 재학습·후보 비교 | [Airflow 재학습 인수인계](airflow/README-service-retraining.md) · [후보 비교 결과 인계](docs/evaluation/kyeongho-frontend-comparison-handoff.md) | 관리자 요청부터 학습·생략·결과 조회까지의 흐름, 미탐 금액과 혼동행렬 계약 |
+| 백선영 · 프론트엔드 | [운영 콘솔 안내](frontend/README.md) · [프론트 검증 증빙](frontend/docs/evaluation/README.md) | 관리자 화면과 모의 결제의 API 연동, 화면 캡처와 테스트 응답 |
+
 ### 5-2 공용 파일
+
+| 목적 | 참조 파일 | 확인할 내용 |
+| --- | --- | --- |
+| 결제 판정과 데이터 구조 확인 | [FastAPI 진입점](backend/main.py) · [서비스 DB 스키마](database/003_service_schema_draft.sql) | 위험 점수별 판정 정책, 거래·예측·판정·확정 라벨 테이블 |
+| 모델 서빙 입력 확인 | [모델 입력 계약](ml/docs/input-contract.md) · [서빙 예측기](ml/serving/predictor.py) | 거래 입력의 필수 필드, 전처리와 샘플 점수 검증 방식 |
+| 재학습 요청과 비교 수치 확인 | [재학습 DAG](airflow/dags/fraudops_retraining.py) · [비교 수치 JSON](docs/evaluation/kyeongho-policy-amount-results.json) | 학습·생략·결과 확정 태스크와 기존 평가 데이터에서 재집계한 미탐 금액·혼동행렬 |
+| 화면과 API 응답 대조 | [관리자 API 연결 코드](frontend/src/api.ts) · [프론트 기능별 연동 상태](frontend/docs/evaluation/frontend-requirements-status.md) | 공통 요청 처리와 거래·대시보드 응답 타입, 화면별 기존 검증 범위 |
+| 이중화 시험 확인 | [배포 매니페스트](infrastructure/kubernetes/local-stack.yaml) · [파드 장애 전환 검증](infrastructure/kubernetes/evidence/backend-failover.md) | 파드 2개와 공유 세션 구성, 장애 시 결제·인증 응답과 복구 결과 |
