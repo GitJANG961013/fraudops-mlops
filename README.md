@@ -16,7 +16,6 @@
 3. [배포구조 및 흐름](#3-배포구조-및-흐름)
    - [3-1 배포](#3-1-배포)
    - [3-2 이중화](#3-2-이중화)
-   - [3-3 재학습 장애 대응과 이메일 알림](#3-3-재학습-장애-대응과-이메일-알림)
 4. [기대 효과와 향후 과제](#4-기대-효과와-향후-과제)
    - [4-1 프로젝트 기대 효과](#4-1-프로젝트-기대-효과)
    - [4-2 한계와 발전 가능성](#4-2-한계와-발전-가능성)
@@ -243,6 +242,10 @@ flowchart LR
 
 [Airflow 재학습 기준](airflow/README-service-retraining.md) · [새 패턴 비교 기준](docs/evaluation/kyeongho-training-fraud-gate.md#신규-패턴-비교-리포트)
 
+**재학습 장애 대응**을 검증하기 위해 로컬의 격리된 Docker 환경에서 Airflow의 DB 조회 오류를 주입했습니다. 최초 조회와 자동 재시도 1회가 모두 실패해 DAG가 최종 실패했습니다. 원인을 해소한 뒤 같은 요청을 새 Run ID로 수동 재실행해 정상 종료를 확인했고, 이후 동일 요청은 추가 DB 조회 없이 기존 결과를 반환했습니다. [실행별 검증 결과](docs/evaluation/kyeongho-airflow-final-validation.md) · [Airflow 복구 로그](docs/evaluation/kyeongho-final-evidence/recovery/airflow-recovery-verified.txt)
+
+운영 담당자용 이메일은 재학습 DAG가 최종 실패했을 때 DAG ID와 Run ID를 보내도록 백엔드 브랜치에 구현했습니다. 발송 콜백은 모의 발송 단위 테스트로 확인했으며, 실제 이메일 송수신 검증은 연동 대기 상태입니다. [최종 검증 현황](docs/evaluation/kyeongho-final-evidence/README.md)
+
 #### 사용 기술
 
 | 기술 | 적용 |
@@ -287,12 +290,6 @@ flowchart LR
 3. **자동 복구 시** Deployment가 새 파드를 시작합니다. 새 파드는 모델 로드·샘플 검증과 준비 상태 검사(`/health/ready`)를 마친 뒤 Service의 요청 대상에 포함됩니다. 시험에서는 두 파드가 다시 `2/2 Ready`가 된 것을 확인했습니다.
 
 검증 범위는 **단일 노드 안에서의 FastAPI 파드 장애 전환**입니다. 노드 전체를 중지한 시험에서는 서비스가 일시 중단됐고, 노드를 재개한 뒤 복구됐습니다. 모델 버전 교체와 복구는 별도 Registry와 Deployment에서 `v1 → 검증용 v2 → v1`로 확인했습니다. [이중화 검증 기록](infrastructure/kubernetes/evidence/backend-failover.md)
-
-### 3-3 재학습 장애 대응과 이메일 알림
-
-로컬의 격리된 Docker 환경에서 Airflow의 DB 조회 오류를 주입했습니다. 최초 조회와 자동 재시도 1회가 모두 실패해 DAG가 최종 실패했습니다. 원인을 해소한 뒤 같은 요청을 새 Run ID로 수동 재실행해 정상 종료를 확인했고, 이후 동일 요청은 추가 DB 조회 없이 기존 결과를 반환했습니다. [실행별 검증 결과](docs/evaluation/kyeongho-airflow-final-validation.md) · [Airflow 복구 로그](docs/evaluation/kyeongho-final-evidence/recovery/airflow-recovery-verified.txt)
-
-운영 담당자용 이메일은 재학습 DAG가 최종 실패했을 때 DAG ID와 Run ID를 보내도록 백엔드 브랜치에 구현했습니다. 발송 콜백은 모의 발송 단위 테스트로 확인했으며, 실제 이메일 송수신 검증은 연동 대기 상태입니다. [최종 검증 현황](docs/evaluation/kyeongho-final-evidence/README.md)
 
 ## 4. 기대 효과와 향후 과제
 
