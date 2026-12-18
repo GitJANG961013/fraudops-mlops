@@ -1,17 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ApiError, dateTime } from './api';
+import { LiveComparison, RETRAINING_REQUESTS as REQUESTS, type RetrainingRun as Run } from './LiveModelMetrics';
 
 type Api = <T>(path: string, init?: RequestInit) => Promise<T>;
 export type ReviewSelection = { ids: number[]; toggle: (id: number) => void };
-type Run = {
-  key: string; request_id: string; dag_run_id: string; state: string;
-  reason: string; as_of_time: string;
-  result?: { state: string; reason: string; missing?: { new_confirmed?: number; train_fraud?: number };
-    recommended_candidate?: string };
-};
-
-const REQUESTS = '/admin/retraining/requests';
 const STATUS: Record<string, string> = { queued: '대기', running: '진행', success: '완료', completed: '완료', skipped: '생략', failed: '실패' };
 const REASON: Record<string, string> = {
   skipped_insufficient_labels: '학습 기준을 충족하지 못했습니다.',
@@ -109,6 +102,7 @@ export function RetrainingReview({ api, demo, children }: {
         {detail.result?.missing && <p>부족한 거래 · 신규 확정 {detail.result.missing.new_confirmed ?? '—'}건 · 학습셋 확정 사기 {detail.result.missing.train_fraud ?? '—'}건</p>}
         {detail.result?.recommended_candidate && <p>추천 후보 · {detail.result.recommended_candidate}</p>}
       </div>}
+      {detail?.result?.comparison && <LiveComparison run={detail} />}
     </section></div>
     <form className="o-card" onSubmit={submit}>
       <div className="o-hd"><h2>재학습 요청</h2></div>

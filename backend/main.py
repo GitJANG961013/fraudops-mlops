@@ -327,6 +327,12 @@ def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None)
     def retraining_request(key: Annotated[str, PathParameter(pattern=KEY_PATTERN)]):
         return retraining.get_run(key)
 
+    @app.get("/admin/models/current", dependencies=[admin])
+    def admin_current_model():
+        if isinstance(scorer, MLflowScorer):
+            return scorer.model_info()
+        return {"model_name": "fraud-model", "registry_version": None, "serving": None}
+
     @app.get("/admin/transactions", dependencies=[admin])
     def list_transactions(
         limit: Annotated[int, Query(ge=1, le=100)] = 25,

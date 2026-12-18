@@ -3,7 +3,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from dataclasses import dataclass
 from decimal import Decimal
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 
 LOGGER = logging.getLogger(__name__)
 REVIEW_CATEGORY_FIELDS = ("id_31", "DeviceInfo", "id_33", "id_30", "card1")
@@ -50,9 +50,13 @@ class MLflowScorer:
         self.predictor = None
         self.worker = ThreadPoolExecutor(max_workers=1)
         self.slot = BoundedSemaphore(1)
+        self.registry_worker = ThreadPoolExecutor(max_workers=1)
+        self.registry_lock = Lock()
+        self.registry_lookup = None
 
     def close(self):
         self.worker.shutdown(wait=False, cancel_futures=True)
+        self.registry_worker.shutdown(wait=False, cancel_futures=True)
 
     def load(self):
         from ml.serving.predictor import FraudPredictor
@@ -78,6 +82,34 @@ class MLflowScorer:
         mlflow.set_tracking_uri(self.tracking_uri)
         client = MlflowClient(tracking_uri=self.tracking_uri)
         return client.get_model_version_by_alias("fraud-model", "champion").version
+
+    def model_info(self):
+        from socket import gethostname
+
+        predictor = self.predictor
+        serving = None
+        if predictor is not None:
+            meta = predictor.meta
+            serving = {
+                "instance": gethostname(),
+                "version": predictor.model_version,
+                "algorithm": meta.get("algorithm"),
+                "feature_count": len(predictor.fb.feature_names),
+                "trained_at": meta.get("trained_at"),
+                "validation_ap": (meta.get("valid_metrics") or {}).get("pr_auc"),
+                "validation_period": meta.get("fixed_validation_set"),
+            }
+        try:
+            with self.registry_lock:
+                if self.registry_lookup is None or self.registry_lookup.done():
+                    self.registry_lookup = self.registry_worker.submit(self._registry_version)
+                lookup = self.registry_lookup
+            version = lookup.result(timeout=2)
+            registry_version = str(version) if version is not None else None
+        except Exception as error:
+            LOGGER.warning("model_registry_unavailable error_type=%s", type(error).__name__)
+            registry_version = None
+        return {"model_name": "fraud-model", "registry_version": registry_version, "serving": serving}
 
     def _predict(self, amount, features):
         if self.predictor is None:

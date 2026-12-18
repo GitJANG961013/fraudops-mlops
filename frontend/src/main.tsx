@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RetrainingReview, type ReviewSelection } from './RunHistory';
+import { LiveComparison, useCurrentModel, useLatestComparison } from './LiveModelMetrics';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, ArrowDownLeft, ArrowRight, Bell, Check, ChevronRight, CreditCard, Database, LayoutDashboard, LogOut, MailX, RefreshCw, Scale, Shield, ShieldAlert, ShieldCheck, SlidersHorizontal, X, Zap } from 'lucide-react';
 import { Alert, ApiError, alertKind, Dashboard, Page, Transaction, User, dateTime, initialAlerts, initialTransactions, labels, POLICY_BANDS_LABEL, request, sampleSources, score } from './api';
+import type { DecisionCounts } from './api';
 import './style.css';
 import { ThemeSelector } from './theme';
 import './theme.css';
@@ -44,6 +46,9 @@ function Console(p: ConsoleProps) {
   const read = async (id: number) => { if (p.demo) p.setAlerts(as => as.map(a => a.alert_id === id ? { ...a, read_at: a.read_at || new Date().toISOString() } : a)); else { await p.api(`/admin/alerts/${id}/read`, { method: 'POST' }); await refresh(); } };
   const unread = alerts.filter(a => !a.read_at).length;
   const status = useSystemStatus(p.demo, p.api);
+  const path = useLocation().pathname;
+  const comparison = useLatestComparison(p.api, !p.demo && ['/admin/models', '/admin/errors'].includes(path));
+  const currentModel = useCurrentModel(p.api, !p.demo && ['/admin', '/admin/models'].includes(path));
   const [costs,setCosts] = useState(defaultCosts);
   const nav = (to: string, icon: React.ReactNode, text: string, badge?: number, end = false) => <NavLink to={to} end={end}>{icon}<span>{text}</span>{!!badge && <b>{badge}</b>}</NavLink>;
   return <div className="o-app"><aside className="o-side"><Link className="o-logo" to="/admin"><i>F</i>FraudOps</Link>
@@ -53,14 +58,17 @@ function Console(p: ConsoleProps) {
     <div className="o-grp">관리</div><nav>{nav('/admin/connections', <SlidersHorizontal size={17} />, '시스템 상태', status.checks.filter(c => c.state === 'down').length)}</nav>
     <NoteToggle /><div className="o-who"><span className="o-av">{p.user.username.slice(0, 1).toUpperCase()}</span><div><b>{p.user.username}</b><small>{p.demo ? '샘플 모드' : 'API 연결 모드'}</small></div><button title="로그아웃" className="icon-button" onClick={() => p.logout().catch(e => setError(e.message))}><LogOut size={16} /></button></div></aside>
     <main className="o-main">{p.demo && <div className="o-mode"><Shield size={14} />샘플 데이터 미리보기입니다(실제 API 응답 아님). 정책 {POLICY_BANDS_LABEL}.</div>}{error && <div className="error" role="alert">{error}<button onClick={() => setError('')} aria-label="오류 닫기"><X size={14} /></button></div>}
-    <Routes><Route path="/admin" element={<DashboardView {...p} alerts={alerts} read={read} refreshAlerts={refresh} top={<><TodoBanner demo={p.demo} api={p.api} alerts={alerts} /><PipelineStrip status={status} demo={p.demo} /><ModelHealthStrip a={costs} apply={setCosts} /></>} />} /><Route path="/admin/transactions" element={<Transactions demo={p.demo} api={p.api} samples={p.transactions} />} /><Route path="/admin/transactions/:id" element={<Detail demo={p.demo} api={p.api} samples={p.transactions} alerts={alerts} read={read} />} /><Route path="/admin/alerts" element={<AlertsView demo={p.demo} api={p.api} alerts={alerts} read={read} refresh={refresh} />} /><Route path="/admin/review" element={<><DesignNote id="review" /><RetrainingReview demo={p.demo} api={p.api}>{selection => <Transactions demo={p.demo} api={p.api} samples={p.transactions} reviewMode selection={selection} />}</RetrainingReview></>} /><Route path="/admin/errors" element={<><DesignNote id="errors" /><ErrorCostView a={costs} apply={setCosts} /></>} /><Route path="/admin/models" element={<ModelView username={p.user.username} />} /><Route path="/admin/drift" element={<DriftView />} /><Route path="/admin/connections" element={<ConnectionView status={status} />} /><Route path="/replay" element={<Replay />} /><Route path="/payment" element={<Payment demo={p.demo} api={p.api} onCreate={p.onCreate} />} /><Route path="*" element={<Navigate to="/admin" replace />} /></Routes>
+    <Routes><Route path="/admin" element={<DashboardView {...p} alerts={alerts} read={read} refreshAlerts={refresh} top={<><TodoBanner demo={p.demo} api={p.api} alerts={alerts} /><PipelineStrip status={status} demo={p.demo} model={currentModel} /><ModelHealthStrip a={costs} apply={setCosts} /></>} />} /><Route path="/admin/transactions" element={<Transactions demo={p.demo} api={p.api} samples={p.transactions} />} /><Route path="/admin/transactions/:id" element={<Detail demo={p.demo} api={p.api} samples={p.transactions} alerts={alerts} read={read} />} /><Route path="/admin/alerts" element={<AlertsView demo={p.demo} api={p.api} alerts={alerts} read={read} refresh={refresh} />} /><Route path="/admin/review" element={<><DesignNote id="review" /><RetrainingReview demo={p.demo} api={p.api}>{selection => <Transactions demo={p.demo} api={p.api} samples={p.transactions} reviewMode selection={selection} />}</RetrainingReview></>} /><Route path="/admin/errors" element={<><DesignNote id="errors" />{comparison.run ? <>
+      <Heading title="성능·비용 분석" subtitle="같은 재학습 실행에서 계산한 성능과 비용 입력을 확인합니다." />
+      <LiveComparison run={comparison.run} view="cost" />
+      <details><summary>고정 백테스트 비용 시뮬레이션 보기</summary><ErrorCostView a={costs} apply={setCosts} /></details>
+    </> : <><p className="o-note">{comparison.message} · 아래는 고정 백테스트 자료입니다.</p><ErrorCostView a={costs} apply={setCosts} /></>}</>} /><Route path="/admin/models" element={<ModelView demo={p.demo} model={currentModel} {...comparison} />} /><Route path="/admin/drift" element={<DriftView />} /><Route path="/admin/connections" element={<ConnectionView status={status} />} /><Route path="/replay" element={<Replay />} /><Route path="/payment" element={<Payment demo={p.demo} api={p.api} onCreate={p.onCreate} />} /><Route path="*" element={<Navigate to="/admin" replace />} /></Routes>
     <footer className="o-foot">FraudOps · 조회 기준 Asia/Seoul · <span className="o-tag live">연결됨</span> 서버 응답 <span className="o-tag example">예시</span> 설명용 자료 <span className="o-tag backend">미연동</span> 아직 연결되지 않은 기능</footer></main><StatusTicker status={status} /></div>;
 }
 function Heading({ title, subtitle, children }: React.PropsWithChildren<{ title: string; subtitle: string }>) { return <div className="heading"><div><div className="eyebrow">FRAUD OPERATIONS</div><h1>{title}</h1><p>{subtitle}</p></div><div className="actions">{children}</div></div>; }
 function DashboardView(p: ConsoleProps & { read: (id: number) => Promise<void>; refreshAlerts: () => Promise<void>; top?: React.ReactNode }) {
   const [day, setDay] = useState(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())), [data, setData] = useState<Dashboard | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [updated, setUpdated] = useState<string | null>(null);
   const [recent, setRecent] = useState<Transaction[]>([]);
-  const [latest, setLatest] = useState<Transaction[]>([]);
   const [live, setLive] = useState(false);
   const [revision, refreshNow] = useState(0);
   useEffect(() => {
@@ -78,12 +86,11 @@ function DashboardView(p: ConsoleProps & { read: (id: number) => Promise<void>; 
       try {
         const [summary, page] = await Promise.all([
           p.api<Dashboard>(`/admin/dashboard?day=${day}`, init),
-          p.api<Page<Transaction>>('/admin/transactions?limit=100', init),
+          p.api<Page<Transaction>>('/admin/transactions?limit=5', init),
         ]);
         if (!active) return;
         setData(summary);
         setRecent(page.items.slice(0, 5));
-        setLatest(page.items);
         const top = page.items[0]?.transaction_id ?? -1;
         fast = lastTop !== -1 && top !== lastTop; lastTop = top;
         setLive(fast);
@@ -109,16 +116,44 @@ function DashboardView(p: ConsoleProps & { read: (id: number) => Promise<void>; 
   };
   const stats = p.demo ? { risk_detected_count: p.transactions.filter(t => t.reason !== 'LOW_RISK' && t.status !== 'HELD').length, high_risk_blocked_count: p.transactions.filter(t => t.reason === 'HIGH_RISK').length, confirmed_fraud_count: 0, unread_alert_count: p.alerts.filter(a => !a.read_at).length } : data;
   const cards = [{ label: '위험 탐지', field: 'risk_detected_count', icon: Activity, color: 'blue', caption: '위험 신호 · 추가 인증 · 고위험 차단' }, { label: '고위험 차단', field: 'high_risk_blocked_count', icon: ShieldAlert, color: 'red', caption: '81점 이상 즉시 차단만 (이메일 인증 실패 제외)' }, { label: '확정 사기', field: 'confirmed_fraud_count', icon: ShieldCheck, color: 'purple', caption: '사후 확정 기준 · 모델 판정과 구분' }, { label: '미확인 알림', field: 'unread_alert_count', icon: Bell, color: 'orange', caption: '이전 날짜 포함 · 이메일 인증 실패 차단 포함' }];
-  return <><DesignNote id="dash" /><Heading title="운영 대시보드" subtitle={p.demo ? "샘플 데이터" : (live ? "새 거래 들어오는 중 · 5초마다 갱신" : "선택일 집계 · 최근 거래는 날짜와 무관하게 최신 5건 · 20초마다 자동 갱신 (새 거래가 들어오면 5초)")}><Link to="/replay" className="secondary">과거 거래 재생</Link><input aria-label="조회 날짜" type="date" value={day} onChange={e => { if (e.target.value && e.target.value !== day) { setDay(e.target.value); setData(null); setUpdated(null); } }} /><button className="secondary" disabled={busy} onClick={load}><RefreshCw size={15} className={busy ? 'spin' : ''} />새로고침</button></Heading>{p.top}{p.demo && <p className="fine sample-date">샘플 집계는 날짜 필터와 무관한 화면 예시입니다.</p>}{error && <div className="error">{error}</div>}<div className="stats">{cards.map(c => <div className="stat" key={c.field}><div><span>{c.label}</span><span className={'stat-icon ' + c.color}><c.icon size={19} /></span></div><strong>{stats ? stats[c.field as keyof Dashboard].toLocaleString() : busy ? '…' : '—'}<small>건</small></strong><p>{c.caption}</p></div>)}</div><div className="dashboard-grid"><section className="panel"><div className="panel-title"><div><h2>거래 대응 현황</h2><p>{p.demo ? '샘플 거래의 정책 대응 분포' : '최근 거래 100건의 판정 분포 · 날짜와 무관'}</p></div><span className="subtle-tag">{p.demo ? 'SAMPLE' : 'LATEST 100'}</span></div>{p.demo ? <div className="distribution"><div className="donut"><div><small>전체 샘플 거래</small><strong>{p.transactions.length}<span>건</span></strong></div></div><div className="legend">{[['PROCEED', '#4479f2'], ['AUTH_REQUIRED', '#e9ad4d'], ['BLOCKED', '#e16c77'], ['HELD', '#abb7c8']].map(([s, color]) => <div key={s}><i style={{ background: color }} /><span>{labels[s]}</span><b>{p.transactions.filter(t => t.status === s).length}<small>건</small></b></div>)}</div></div> : latest.length ? <div className="distribution"><div className="donut" style={{ background: donutBg(latest) }}><div><small>최근 거래</small><strong>{latest.length}<span>건</span></strong></div></div><div className="legend">{[['PROCEED', '#4479f2'], ['AUTH_REQUIRED', '#e9ad4d'], ['BLOCKED', '#e16c77'], ['HELD', '#abb7c8']].map(([s, color]) => <div key={s}><i style={{ background: color }} /><span>{labels[s]}</span><b>{latest.filter(t => t.status === s).length}<small>건</small></b></div>)}</div></div> : <div className="empty">{busy ? '거래 조회 중…' : '아직 들어온 거래가 없습니다. 과거 거래 재생에서 결제 API로 보내기를 누르면 채워집니다.'}</div>}<div className="panel-foot"><ShieldCheck size={15} />정책 판정은 서버의 상태와 사유를 기준으로 표시합니다.{!p.demo && ' 날짜별 판정 분포 API가 없어서 거래 목록 최신 100건으로 셉니다.'}</div></section><section className="panel risk-panel"><div className="panel-title"><div><h2><span className="dot red-dot" />고위험 알림</h2><p>우선 확인이 필요한 차단 거래</p></div><Link to="/admin/alerts">전체 보기 <ChevronRight size={14} /></Link></div><div className="alert-preview">{p.alerts.filter(a => !a.read_at).slice(0, 3).map(a => <Link to={`/admin/transactions/${a.transaction_id}`} key={a.alert_id} className={`alert-${alertKind(a.reason).cls}`}><span className="alert-symbol">{alertKind(a.reason).cls === 'otp' ? <MailX size={19} /> : <ShieldAlert size={19} />}</span><div><strong>{alertKind(a.reason).cls === 'otp' ? '이메일 인증 실패' : '고위험 거래 감지'} <span>#{a.transaction_id}</span></strong><p>{labels[a.reason] || a.reason} · {dateTime(a.created_at)}</p></div><b>{score(a.risk_score)}<small>위험 점수</small></b><ChevronRight size={16} /></Link>)}{!p.alerts.some(a => !a.read_at) && <div className="empty"><Check size={27} /><p>미확인 알림이 없습니다.</p></div>}</div><div className="panel-foot"><RefreshCw size={14} />20초 간격 자동 조회 · 요청 완료 후 다음 갱신</div></section></div><section className="panel recent"><div className="panel-title"><div><h2>최근 거래</h2><p>거래별 위험 점수와 최신 대응 상태를 확인하세요.</p></div><Link to="/admin/transactions">모든 거래 <ArrowRight size={15} /></Link></div>{p.demo ? <TransactionTable items={p.transactions.slice(0, 5)} /> : busy && !recent.length ? <div className="empty">거래 조회 중…</div> : <TransactionTable items={recent} />}</section><div className="bottom-strip"><div><Database size={18} /><span>모델 버전 <b>{p.demo ? '미확인 (샘플)' : '거래별 응답 참조'}</b></span></div><div><SlidersHorizontal size={18} /><span>정책 버전 <b>{p.demo ? 'draft-v1-block-81 (샘플)' : '거래별 응답 참조'}</b></span></div>{!p.demo && <small>마지막 성공 {dateTime(updated)}</small>}</div></>;
+  return <><DesignNote id="dash" /><Heading title="운영 대시보드" subtitle={p.demo ? "샘플 데이터" : (live ? "새 거래 들어오는 중 · 5초마다 갱신" : "선택일 집계 · 최근 거래는 날짜와 무관하게 최신 5건 · 20초마다 자동 갱신 (새 거래가 들어오면 5초)")}><Link to="/replay" className="secondary">과거 거래 재생</Link><input aria-label="조회 날짜" type="date" value={day} onChange={e => { if (e.target.value && e.target.value !== day) { setDay(e.target.value); setData(null); setUpdated(null); } }} /><button className="secondary" disabled={busy} onClick={load}><RefreshCw size={15} className={busy ? 'spin' : ''} />새로고침</button></Heading>{p.top}{p.demo && <p className="fine sample-date">샘플 집계는 날짜 필터와 무관한 화면 예시입니다.</p>}{error && <div className="error">{error}</div>}<div className="stats">{cards.map(c => <div className="stat" key={c.field}><div><span>{c.label}</span><span className={'stat-icon ' + c.color}><c.icon size={19} /></span></div><strong>{stats ? stats[c.field as keyof Omit<Dashboard, 'decision_counts'>].toLocaleString() : busy ? '…' : '—'}<small>건</small></strong><p>{c.caption}</p></div>)}</div><div className="dashboard-grid"><DecisionDistribution counts={p.demo ? countDemoDecisions(p.transactions) : data?.decision_counts} demo={p.demo} busy={busy} /><section className="panel risk-panel"><div className="panel-title"><div><h2><span className="dot red-dot" />고위험 알림</h2><p>우선 확인이 필요한 차단 거래</p></div><Link to="/admin/alerts">전체 보기 <ChevronRight size={14} /></Link></div><div className="alert-preview">{p.alerts.filter(a => !a.read_at).slice(0, 3).map(a => <Link to={`/admin/transactions/${a.transaction_id}`} key={a.alert_id} className={`alert-${alertKind(a.reason).cls}`}><span className="alert-symbol">{alertKind(a.reason).cls === 'otp' ? <MailX size={19} /> : <ShieldAlert size={19} />}</span><div><strong>{alertKind(a.reason).cls === 'otp' ? '이메일 인증 실패' : '고위험 거래 감지'} <span>#{a.transaction_id}</span></strong><p>{labels[a.reason] || a.reason} · {dateTime(a.created_at)}</p></div><b>{score(a.risk_score)}<small>위험 점수</small></b><ChevronRight size={16} /></Link>)}{!p.alerts.some(a => !a.read_at) && <div className="empty"><Check size={27} /><p>미확인 알림이 없습니다.</p></div>}</div><div className="panel-foot"><RefreshCw size={14} />20초 간격 자동 조회 · 요청 완료 후 다음 갱신</div></section></div><section className="panel recent"><div className="panel-title"><div><h2>최근 거래</h2><p>거래별 위험 점수와 최신 대응 상태를 확인하세요.</p></div><Link to="/admin/transactions">모든 거래 <ArrowRight size={15} /></Link></div>{p.demo ? <TransactionTable items={p.transactions.slice(0, 5)} /> : busy && !recent.length ? <div className="empty">거래 조회 중…</div> : <TransactionTable items={recent} />}</section><div className="bottom-strip"><div><Database size={18} /><span>모델 버전 <b>{p.demo ? '미확인 (샘플)' : '거래별 응답 참조'}</b></span></div><div><SlidersHorizontal size={18} /><span>정책 버전 <b>{p.demo ? 'draft-v1-block-81 (샘플)' : '거래별 응답 참조'}</b></span></div>{!p.demo && <small>마지막 성공 {dateTime(updated)}</small>}</div></>;
 }
 /** 실제 판정 비율로 도넛 색 나눔 / Donut colours from real status shares */
-function donutBg(items: Transaction[]) {
-  let at = 0;
-  const parts = ([['PROCEED', '#4479f2'], ['AUTH_REQUIRED', '#e9ad4d'], ['BLOCKED', '#e16c77'], ['HELD', '#abb7c8']] as const).map(([s, c]) => {
-    const w = items.filter(t => t.status === s).length / items.length * 100, from = at; at += w; return `${c} ${from}% ${at}%`;
-  });
-  return `conic-gradient(${parts.join(',')})`;
+const decisionColors = { PROCEED: '#4479f2', AUTH_REQUIRED: '#e9ad4d', BLOCKED: '#e16c77', HELD: '#abb7c8' };
+const decisionStatuses = Object.keys(decisionColors) as (keyof DecisionCounts)[];
+
+function countDemoDecisions(items: Transaction[]): DecisionCounts {
+  const counts = { PROCEED: 0, AUTH_REQUIRED: 0, BLOCKED: 0, HELD: 0 };
+  for (const item of items) {
+    const status = item.status === 'AUTH_RETRY_AVAILABLE' ? 'AUTH_REQUIRED' : item.status;
+    if (decisionStatuses.includes(status as keyof DecisionCounts)) counts[status as keyof DecisionCounts]++;
+  }
+  return counts;
 }
+
+function DecisionDistribution({ counts, demo, busy }: { counts?: DecisionCounts; demo: boolean; busy: boolean }) {
+  const total = counts ? decisionStatuses.reduce((sum, status) => sum + counts[status], 0) : 0;
+  let end = 0;
+  const segments = counts && total > 0 ? decisionStatuses.map(status => {
+    const start = end;
+    end += counts[status] / total * 100;
+    return `${decisionColors[status]} ${start}% ${end}%`;
+  }) : [];
+  return <section className="panel">
+    <div className="panel-title"><div><h2>거래 대응 현황</h2><p>{demo ? '샘플 거래의 판정 분포' : '선택일 · 거래별 마지막 판정'}</p></div>
+      <span className="subtle-tag">{demo ? '예시' : '일별 집계'}</span></div>
+    {counts ? <div className="distribution">
+      <div className="donut" style={{ background: segments.length ? `conic-gradient(${segments.join(',')})` : 'var(--line, #abb7c8)' }}>
+        <div><small>전체 거래</small><strong>{total.toLocaleString('ko-KR')}<span>건</span></strong></div>
+      </div>
+      <div className="legend">{decisionStatuses.map(status => <div key={status}><i style={{ background: decisionColors[status] }} />
+        <span>{labels[status]}</span><b>{counts[status].toLocaleString('ko-KR')}<small>건</small></b>
+      </div>)}</div>
+    </div> : <div className="empty">{busy ? '판정 건수 조회 중…' : '일별 판정 건수를 확인할 수 없습니다.'}</div>}
+    <div className="panel-foot"><ShieldCheck size={15} />추가 인증에는 재인증 가능 상태가 포함됩니다.</div>
+  </section>;
+}
+
 /** 새 패턴 검토 이유 코드를 화면 문구로 바꿈 / Turn a review reason code into display text */
 const REVIEW_FIELDS: Record<string, string> = { id_31: '브라우저', DeviceInfo: '기기 정보', id_33: '화면 해상도', id_30: '운영체제', card1: '카드 식별 그룹' };
 function reviewReason(code: string) { const m = /^NEW_CATEGORY:([^=]+)=(.*)$/.exec(code); return m ? `처음 보는 ${REVIEW_FIELDS[m[1]] || m[1]} 값 (${m[2]})` : code; }
