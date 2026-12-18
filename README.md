@@ -87,7 +87,7 @@ IEEE-CIS 거래를 시간순으로 나누고, **102–130일차의 같은 검증
 
 전체 입력값의 **44.2%가 비어 있었고**, 비어 있는 항목 자체도 사기 판단에 도움이 됐습니다. 이런 결측값과 여러 거래 특성의 조합을 다룰 수 있는 **LightGBM과 XGBoost**를 재학습 후보로 선정했습니다. [모델 선정 리포트](docs/evaluation/03-data-characteristics-model-fit.pdf)
 
-동일한 평가 거래 **58,731건**에서 LightGBM은 승인 조건 5개를 통과했고, XGBoost는 **71점·81점 구간의 사기 탐지 기준**에 미달했습니다. 이에 **재학습한 LightGBM을 적용 검토 후보**로 제안했습니다. 이 실행의 비교 결과는 Airflow Run 로그와 결과 JSON에서 확인할 수 있습니다. 팀 Registry에 후보를 등록할 때는 후보 MLflow Run에 평가 결과와 서빙 묶음을 기록하고, Registry의 숫자 버전과 연결합니다. 팀 Registry에 이 후보를 등록한 뒤 실제 운영 버전으로 전환하는 시험은 남아 있습니다. [동일 조건 후보 비교와 실행 기록](docs/evaluation/kyeongho-final-evidence/two-candidate/verification.md) · [Registry 등록 코드](airflow/dags/fraudops_retraining_registry.py)
+동일한 평가 거래 **58,731건**에서 LightGBM은 승인 조건 5개를 통과했고, XGBoost는 **71점·81점 구간의 사기 탐지 기준**에 미달했습니다. 이에 **재학습한 LightGBM을 적용 검토 후보**로 제안했습니다. 이 실행의 비교 결과는 Airflow Run 로그와 결과 JSON에서 확인할 수 있습니다. 팀 테스트 Registry에 LightGBM을 **`@challenger` 버전 `2`**로 등록하고, MLflow Run에 평가 결과와 서빙 묶음을 연결해 샘플 5건의 점수를 대조했습니다. 백엔드 승격·복구 시험은 대기 중입니다. [동일 조건 후보 비교와 실행 기록](docs/evaluation/kyeongho-final-evidence/two-candidate/verification.md) · [서버 후보 등록 증빙](infrastructure/kubernetes/evidence/backend-challenger-registration.md)
 
 ### 2-2. 아키텍처와 기술 스택
 

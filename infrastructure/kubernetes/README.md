@@ -82,6 +82,8 @@ Deployment가 `2/2`이고 모델 확인 경로가 `model_version: 1`을 반환�
 
 재학습 DAG는 조건을 통과한 후보를 `@challenger`로 등록할 수 있다. 서비스 요청의 비교 결과는 별도로 검토한다. 모델 관리 화면에서는 Registry에 검증된 `@challenger`의 숫자 버전과 승인 사유를 입력해 승격을 요청한다. [Airflow 재학습 실행 안내](../../airflow/README-service-retraining.md)
 
+팀 테스트 Airflow에서 LightGBM 후보를 `@challenger` 버전 `2`로 등록하고 샘플 5건의 점수를 대조했다. [백엔드 후보 등록 및 DB 조회 검증](evidence/backend-challenger-registration.md)
+
 ## 관리자 승격·복구 활성화
 
 1. [014 마이그레이션](../../database/014_model_transitions.sql)을 테스트 MySQL에 적용하고, 배포에서 사용하는 앱 DB 계정에 `fraudops.model_transitions`의 `SELECT`, `INSERT`, `UPDATE` 권한을 부여한다.
