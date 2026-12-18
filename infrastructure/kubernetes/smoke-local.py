@@ -113,6 +113,13 @@ def main():
                                               headers={'Idempotency-Key': txn_headers['Idempotency-Key']})
                     assert code == 200 and result == first
                     print('Frontend service preserved admin session and payment response with pod B alone.', flush=True)
+                    code, _, fresh = request(ORIGIN + '/pay/transactions', payload=txn_payload,
+                                             headers={'Idempotency-Key': uuid4().hex})
+                    assert code == 200 and fresh['transaction_id'] != first['transaction_id']
+                    assert fresh['model_version'] == '1' and fresh['risk_score'] is not None
+                    assert fresh['risk_score'] == first['risk_score'] and fresh['status'] == first['status']
+                    print(f"New payment scored with pod B alone: version={fresh['model_version']}, "
+                          f"risk_score={fresh['risk_score']}, decision={fresh['status']}.", flush=True)
                     break
                 sleep(0.5)
             else:
