@@ -8,8 +8,8 @@
 .ev-training th:first-child{width:18%}
 .ev-training .ev-measure{display:block;position:relative;isolation:isolate;font-weight:650;padding:3px 8px}
 .ev-measure i{position:absolute;inset:0 0 0 auto;background:color-mix(in srgb,var(--o-ink3) 14%,transparent);border-radius:4px;z-index:-1}
-.ev-best .ev-measure{color:var(--o-brand)}
-.ev-best i{background:var(--o-brand-s)}
+.ev-best .ev-measure{color:var(--o-brand);font-weight:800}
+.ev-best i{background:color-mix(in srgb,var(--o-brand) 12%,transparent);box-shadow:inset 0 0 0 1.5px var(--o-brand)}
 .ev-steps>div{padding:12px 14px;border-left:3px solid var(--o-brand);background:var(--o-bg)}
 .ev .ev-training .o-table :is(td,th){padding:5px 9px}
 .ev .ev-training .o-table tbody th{background:transparent}

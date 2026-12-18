@@ -1,15 +1,22 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { evidence, type Evidence } from './backtestResults'
+import { evaluation, days, seedText, type Evidence } from './backtestResults'
 import './modelEvidence.css'
 
+const { evidence, test, baseline, candidate } = evaluation
 const [base, light, xgb, lightBefore, , xgbBefore] = evidence
 const ranked = [...evidence].sort((a,b) => b.ap - a.ap)
 const conditions = ['AP 0.005 이상 개선', '81점 재현율 유지', '71점 재현율 유지', '81점 정밀도 하락 2%p 이내', '차단 비율 변화 30% 이내']
-const source = 'https://github.com/GitJANG961013/fraudops-mlops/blob/3b23127/docs/evaluation/'
+const source = evaluation.source.url
 const n = (v: number) => v.toLocaleString('en-US')
 const money = (v: number) => '$' + n(v)
 const delta = (v: number) => (v > 0 ? '+' : '') + n(v)
+const TEST = days(test.days), SELECT = days(evaluation.selectionDays)
+const pp = (v: number) => Math.abs(v).toFixed(1) + '%p'
+/** 두 실험 차이를 문장으로: 숫자가 바뀌면 문장도 같이 바뀐다 */
+const recallText = (a: Evidence, b: Evidence) => `사기 재현율은 ${pp(b.recall - a.recall)} ${b.recall >= a.recall ? '올랐' : '낮아졌'}습니다.`
+const precisionText = (a: Evidence, b: Evidence) => `정밀도는 ${pp(b.precision - a.precision)} ${b.precision >= a.precision ? '올랐' : '낮아졌'}습니다.`
+const blockedText = (a: Evidence, b: Evidence) => `정상 차단은 ${n(Math.abs(b.blocked - a.blocked))}건 ${b.blocked >= a.blocked ? '늘었' : '줄었'}습니다.`
 
 function Tuning({ before, after }: { before: Evidence; after: Evidence }) {
   return <section className="o-card">
@@ -30,13 +37,13 @@ function LightTrainingComparison() {
   ]
   return <section className="o-card ev-training">
     <div className="ev-heading"><h2>LightGBM · 학습 데이터 확대와 튜닝 전후 비교</h2>
-      <span>동일 평가 거래 58,731건 · 162~182일차(거래일)</span></div>
-    <p>기존 설정으로 102~145일차(거래일) 거래 128,631건을 더 학습한 뒤, 같은 학습 데이터에서 설정을 조정한 결과를 비교했습니다.</p>
+      <span>동일 평가 거래 {n(test.total)}건 · {TEST}일차(거래일)</span></div>
+    <p>기존 설정으로 {baseline.trainDays[1] + 1}~{candidate.trainDays[1]}일차(거래일) 거래 {n(candidate.trainRows - baseline.trainRows)}건을 더 학습한 뒤, 같은 학습 데이터에서 설정을 조정한 결과를 비교했습니다.</p>
     <div className="o-table" tabIndex={0} role="region" aria-label="LightGBM 세 가지 실험 비교">
       <table><thead><tr><th>비교 항목</th><th>① 기존 v1</th><th>② 기존 설정 재학습</th><th>③ 재학습 + 튜닝</th></tr></thead>
       <tbody>
-        <tr><th scope="row">학습 구간</th><td>1~101일</td><td>1~145일</td><td>1~145일</td></tr>
-        <tr><th scope="row">학습 거래</th><td>356,216건</td><td>484,847건</td><td>484,847건</td></tr>
+        <tr><th scope="row">학습 구간</th>{[baseline, candidate, candidate].map((r, i) => <td key={i}>{days(r.trainDays)}일</td>)}</tr>
+        <tr><th scope="row">학습 거래</th>{[baseline, candidate, candidate].map((r, i) => <td key={i}>{n(r.trainRows)}건</td>)}</tr>
         {measures.map(({label,values,format,lower})=><tr key={label}><th scope="row">{label}</th>
           {values.map((v,i)=><td key={i} className={v===(lower?Math.min(...values):Math.max(...values))?'ev-best':''}>
             <span className="ev-measure"><i aria-hidden style={{width:(100*v/Math.max(...values))+'%'}}/>{format(v)}</span>
@@ -45,13 +52,13 @@ function LightTrainingComparison() {
       </tbody></table>
     </div>
     <div className="o-grid2 ev-steps">
-      <div><b>① → ②　학습 거래 36.1% 증가</b>
-        <p>사기 재현율은 7.1%p 올랐지만 정상 거래도 29건 더 차단했습니다.</p></div>
+      <div><b>① → ②　학습 거래 {(100 * (candidate.trainRows / baseline.trainRows - 1)).toFixed(1)}% 증가</b>
+        <p>{recallText(base, lightBefore)} {blockedText(base, lightBefore)}</p></div>
       <div><b>② → ③　같은 데이터로 튜닝</b>
-        <p>정상 차단이 63건 줄고 정밀도가 4.3%p 올랐습니다. 재현율은 1.6%p 낮아졌습니다.</p></div>
+        <p>{blockedText(lightBefore, light)} {precisionText(lightBefore, light)} {recallText(lightBefore, light)}</p></div>
     </div>
-    <p>재현율·정밀도·정상 차단은 81점 기준입니다. AP는 여러 임계값을 종합합니다. 색으로 강조한 값은 각 행에서 가장 좋은 결과입니다.</p>
-    <p>①은 기존 모델 한 개, ②와 ③은 시드 42·11·101의 평균입니다. ①과 ②는 학습 시기와 표본 구성도 달라 건수 증가만의 효과로 해석하기 어렵습니다.</p>
+    <p>재현율·정밀도·정상 차단은 81점 기준입니다. AP(Average Precision, 평균 정밀도)는 기준 점수를 하나로 정하지 않고, 기준을 높은 점수부터 낮은 점수까지 바꿔 가며 잡은 사기 비율과 그때의 정밀도를 함께 반영한 값입니다. 즉 여러 임계값을 종합합니다. 진한 테두리 칸은 각 줄의 ①②③ 중 가장 좋은 값입니다.</p>
+    <p>이 비교({evaluation.label}) 기준: ①은 기존 모델 한 개, ②와 ③은 시드 {seedText()}의 평균입니다. ①과 ②는 학습 시기와 표본 구성도 달라 건수 증가만의 효과로 해석하기 어렵습니다.</p>
   </section>
 }
 
@@ -65,7 +72,7 @@ export function ModelEvidence() {
     <LightTrainingComparison />
     <section className="o-card ev-lead">
       <div className="ev-heading"><h2>선정 사유 · 1순위 LightGBM, 차순위 XGBoost</h2><span>IEEE-CIS · 고정 백테스트</span></div>
-      <p>선택 구간(146~161일차(거래일)) AP는 LightGBM 0.686, XGBoost 0.675입니다. 두 후보 모두 시드 3개에서 승인 조건을 모두 충족했습니다.</p>
+      <p>선택 구간({SELECT}일차(거래일)) AP는 LightGBM {light.selectionAp?.toFixed(3)}, XGBoost {xgb.selectionAp?.toFixed(3)}입니다. 두 후보 모두 시드 {evaluation.seeds.length}개에서 승인 조건을 모두 충족했습니다.</p>
       <p>두 후보가 통과해 선택 구간 AP가 더 높은 LightGBM을 우선 검토합니다. 실제 운영 승격은 확인되지 않았습니다.</p>
       <div className="o-grid2 impact-summary">
         <section className="o-card"><h3>정상 고객 불편 최소화 · LightGBM</h3><strong>정상 차단 16건 ↓</strong>
@@ -73,21 +80,21 @@ export function ModelEvidence() {
         <section className="o-card"><h3>사기 탐지 건수 우선 · XGBoost</h3><strong>미탐 7건 ↓</strong>
         <p>71점 미만 사기 1,203 대 1,210건 · 81점 재현율 42.6% 대 42.4%. 미탐 금액은 $289 더 큽니다.</p></section>
       </div>
-      <p>위 두 비교는 튜닝 후보의 테스트 시드 3개 평균입니다. <Link to="/admin/errors">성능·비용 분석</Link>은 시드 42 한 번의 결과입니다.</p>
-      <div className="o-diff"><b>확인 중 · 결과가 서로 다름</b><p>12/16 Airflow 재학습 검증(같은 평가 거래 58,731건, 로컬 실행·깃 반영 전)에서는 XGBoost가 71점·81점 재현율 조건에 미달했습니다. 이 화면은 커밋된 백테스트 문서 기준이라 둘 다 통과로 나옵니다. ML 쪽 확인이 끝나면 맞춥니다.</p></div>
+      <p>위 두 비교는 튜닝 후보의 테스트 시드 {evaluation.seeds.length}개 평균입니다. <Link to="/admin/errors">성능·비용 분석</Link>은 시드 {evaluation.matrixSeed} 한 번의 결과입니다.</p>
+      <div className="o-diff"><b>확인 중 · 결과가 서로 다름</b><p>12/16 Airflow 재학습 검증(같은 평가 거래 {n(test.total)}건, 로컬 실행·깃 반영 전)에서는 XGBoost가 71점·81점 재현율 조건에 미달했습니다. 이 화면은 커밋된 백테스트 문서 기준이라 둘 다 통과로 나옵니다. ML 쪽 확인이 끝나면 맞춥니다.</p></div>
     </section>
     <details className="o-card impact-process"><summary>모델 선정 12단계 · 확인된 결과와 남은 검증</summary>
       <ol>{[
-        ['문제 정의','사기 2,209건 / 58,731건. 정상만 예측해도 정확도 96.2%라 사기 탐지 성과를 함께 봅니다.'],
+        ['문제 정의',`사기 ${n(test.fraud)}건 / ${n(test.total)}건. 정상만 예측해도 정확도 ${(100 * (1 - test.fraud / test.total)).toFixed(1)}%라 사기 탐지 성과를 함께 봅니다.`],
         ['지표와 비용','선택 구간 AP로 튜닝합니다. 비용 단가는 미합의이며 사전 확정 기록이 없습니다.'],
         ['자원과 시간','동일 탐색 횟수만 확인했습니다. 장비 예산과 학습 시간 비교 자료는 없습니다.'],
         ['후보 구성','트리, 신경망, 선형 모델 등 기준 모델 포함 11개 구성을 비교했습니다.'],
-        ['비교 조건','후보는 1~145일차(거래일) 학습, 146~161일차(거래일) 선택입니다. 기존 v1은 1~101일에 학습했고 테스트만 동일합니다.'],
+        ['비교 조건',`후보는 ${days(candidate.trainDays)}일차(거래일) 학습, ${SELECT}일차(거래일) 선택입니다. 기존 v1은 ${days(baseline.trainDays)}일에 학습했고 테스트만 동일합니다.`],
         ['후보 압축','튜닝 대상은 LightGBM과 XGBoost입니다. 전체 순위에서 자동 선발했다는 기록은 없습니다.'],
         ['튜닝','각 8개 설정을 선택 구간 AP로 비교했습니다.'],
-        ['안정성','두 튜닝 후보의 시드 42·11·101 결과입니다. 여러 독립 테스트 기간 검증은 미확인입니다.'],
+        ['안정성',`두 튜닝 후보의 시드 ${seedText()} 결과입니다. 여러 독립 테스트 기간 검증은 미확인입니다.`],
         ['운영 비용과 속도','임계값과 예상 비용을 비교했습니다. 동일 부하 추론 p95·CPU·메모리는 미확인입니다.'],
-        ['최종 테스트','162~182일차(거래일)을 후보 학습에서 제외했습니다. 이미 살펴본 기간이라 새 기간 독립 검증이 남았습니다.'],
+        ['최종 테스트',`${TEST}일차(거래일)을 후보 학습에서 제외했습니다. 이미 살펴본 기간이라 새 기간 독립 검증이 남았습니다.`],
         ['후보 선정','선택 구간 AP 기준 LightGBM 우선, XGBoost 차순위입니다.'],
         ['등록과 운영','보고서에 MLflow fraud-model v1 등록 기록이 있습니다. 후보 배포와 실제 API 버전 일치는 미확인입니다.']
       ].map(([title,detail])=><li key={title}><b>{title}</b>　{detail}</li>)}</ol>
@@ -97,7 +104,7 @@ export function ModelEvidence() {
       <Tuning before={xgbBefore} after={xgb} />
     </div>
     <section className="o-card">
-      <div className="ev-heading"><h2>모델 비교</h2><span>테스트 162~182일차(거래일) · 58,731건 중 사기 2,209건</span></div>
+      <div className="ev-heading"><h2>모델 비교</h2><span>테스트 {TEST}일차(거래일) · {n(test.total)}건 중 사기 {n(test.fraud)}건</span></div>
       <p>테스트 AP 순으로 정렬했습니다. 모델명을 선택하면 아래에서 승인 조건별 결과를 볼 수 있습니다.</p>
       <div className="o-table ev-rank" tabIndex={0} role="region" aria-label="모델별 테스트 결과">
         <table><thead><tr>{['순위','모델 구성','AP','미탐 <71','오탐 ≥81','추가 인증','재현율 ≥81','정밀도 ≥81','승인 통과'].map(t=><th key={t}>{t}</th>)}</tr></thead>
@@ -116,7 +123,7 @@ export function ModelEvidence() {
       <div className="ev-checks" aria-live="polite">
         <h3>{selected.name} · 승인 조건</h3>
         {selected===base ? <p>v1은 각 후보와 비교하는 기준 모델입니다.</p> :
-          <div className="o-table"><table><thead><tr><th>검증 항목</th>{selected.checks.map((_,i)=><th key={i}>{selected.checks.length===1?'단일 실행':'시드 '+[42,11,101][i]}</th>)}</tr></thead>
+          <div className="o-table"><table><thead><tr><th>검증 항목</th>{selected.checks.map((_,i)=><th key={i}>{selected.checks.length===1?'단일 실행':'시드 '+evaluation.seeds[i]}</th>)}</tr></thead>
           <tbody>{conditions.map((c,i)=><tr key={c}><td>{c}</td>{selected.checks.map((seed,j)=><td key={j} className={seed[i]?'ev-pass':'ev-fail'}>{seed[i]?'통과':'미달'}</td>)}</tr>)}</tbody></table></div>}
       </div>
     </section>

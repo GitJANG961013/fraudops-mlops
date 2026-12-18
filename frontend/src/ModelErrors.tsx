@@ -1,22 +1,22 @@
 /**
  * 성능·비용 분석 / Error and cost analysis
  * - 오탐·미탐 혼동행렬, 임계값별 예상 비용, 단가 민감도, 대표 오류 사례, 라벨 지연
- * - 숫자 출처: 팀 main 3b23127 docs/evaluation/seo-data-model.md §3-3-1·§3-4 (테스트 162~182일차(거래일), v1 vs LightGBM 후보 시드 42)
+ * - 숫자 출처: backtestResults.ts의 evaluation (지금은 3b23127 고정 백테스트, v1 vs LightGBM 후보 한 시드)
  *   ml/config.py SPLITS·POLICY_BANDS·LABEL_MATURITY_DAYS
  * - 서버 API를 호출하지 않는다. 화면 숫자는 백테스트 결과와 사용자가 고른 비용 가정으로만 계산한다.
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Tag } from './OpsViews'
+import { evaluation, days, type ThresholdRow } from './backtestResults'
 import './modelErrors.css'
 
 const SRC = 'https://github.com/GitJANG961013/fraudops-mlops/blob/3b2312728f50532b6b4fa7edcee18acc3436fa12/'
-const FRAUD = 2209, NORMAL = 56522, TOTAL = FRAUD + NORMAL
+const { fraud: FRAUD, total: TOTAL } = evaluation.test, NORMAL = TOTAL - FRAUD
+const TEST = days(evaluation.test.days), SEED = evaluation.matrixSeed
 
-/** 임계값 이상 = 걸림(본인 확인 또는 차단). [임계값, 재현율, 정밀도, 놓친 사기, 놓친 금액, 걸린 정상] */
-type Row = [number, number, number, number, number, number]
-const V1: Row[] = [[.1,66.3,22.9,745,169269,4923],[.185,58.2,34.9,924,204099,2401],[.3,52.0,48.2,1061,231167,1235],[.4,48.5,58.2,1137,242005,769],[.5,45.9,65.2,1194,249694,542],[.6,43.2,71.4,1255,255645,382],[.71,39.6,77.3,1334,261764.3125,257],[.81,36.9,82.7,1394,268603.6875,170],[.9,31.3,86.8,1518,280297,105]]
-const CAND: Row[] = [[.1,66.7,38.3,735,156887,2378],[.185,59.6,50.2,892,191780,1307],[.3,55.0,62.9,994,214997,717],[.4,52.3,69.9,1054,228983,497],[.5,50.4,75.4,1096,233872,363],[.6,48.5,79.8,1138,238229,271],[.71,45.3,84.2,1209,249181,188],[.81,41.9,87.2,1283,255915.671875,136],[.9,38.0,90.2,1369,264436,91]]
+type Row = ThresholdRow
+const V1 = evaluation.thresholds.baseline, CAND = evaluation.thresholds.candidate
 
 const n = (v: number) => Math.round(v).toLocaleString('en-US')
 const usd = (v: number) => '$' + n(v)
@@ -108,7 +108,7 @@ function bill(rows:Row[], a:Assumptions) {
 
 function Compare({rows}:{rows:string[][]}) {
   return <div className="o-table"><table className="impact-table">
-    <thead><tr><th>항목</th><th>기존 v1</th><th>후보 · 시드 42</th></tr></thead>
+    <thead><tr><th>항목</th><th>기존 v1</th><th>후보 · 시드 {SEED}</th></tr></thead>
     <tbody>{rows.map(([label,v,c])=><tr key={label}><th>{label}</th><td>{v}</td><td>{c}</td></tr>)}</tbody>
   </table></div>
 }
@@ -189,9 +189,9 @@ function CaseComparison({a,onCost,onDetail}:{a:Assumptions;onCost:()=>void;onDet
       <div className="case-scale"><span>0</span><span>71 인증</span><span>81 차단</span></div>
       {[v1,c].map((s,i)=><div className="case-row" key={i}>
         <div className="case-model">
-          <small>{i?'재학습 후보 · 시드 42':'기존 모델'}</small>
+          <small>{i?'재학습 후보 · 시드 '+SEED:'기존 모델'}</small>
           <b>{i?'LightGBM 튜닝':'LightGBM v1'}</b>
-          <small>{i?'1~145일 학습':'1~101일 학습'}</small>
+          <small>{days((i?evaluation.candidate:evaluation.baseline).trainDays)+'일 학습'}</small>
         </div>
         <div className="case-track"><div style={{width:s+'%'}}/></div>
         <strong>{s}점</strong>
@@ -207,7 +207,7 @@ function CaseComparison({a,onCost,onDetail}:{a:Assumptions;onCost:()=>void;onDet
         {revealed&&<strong>{delta>0?'예상 절감 '+money(delta):'예상 비용 동일'}</strong>}
       </div>
     </div>
-    <p>후보는 146~161일차(거래일)의 평균 정밀도(AP)로 설정을 골랐습니다. 학습 기간도 늘었으므로 성능 차이에는 데이터 증가와 튜닝의 영향이 함께 반영됩니다. <Link to="/admin/models?view=evidence">LightGBM 세 가지 실험 비교 →</Link></p>
+    <p>후보는 {days(evaluation.selectionDays)}일차(거래일)의 평균 정밀도(AP)로 설정을 골랐습니다. 학습 기간도 늘었으므로 성능 차이에는 데이터 증가와 튜닝의 영향이 함께 반영됩니다. <Link to="/admin/models?view=evidence">LightGBM 세 가지 실험 비교 →</Link></p>
     <div className="me-hd"><p>팀 보고서 §3-4의 평가 사례 · 정답 공개는 거래 120일 후로 가정합니다.</p>
       <div className="me-seg"><button onClick={()=>onDetail(id)}>오류 거래 7건 보기</button><button onClick={onCost}>비용 가정 변경</button></div></div>
   </section>
@@ -226,7 +226,7 @@ export function ErrorCostView({a,apply}:CostProps) {
   const cost=(r:Row)=>r[4]*a.loss/100+r[5]*unit
   const best=(rows:Row[])=>rows.reduce((x,y)=>cost(x)<cost(y)?x:y)
   return <div className="me">
-    <div className="me-hd"><div><h1>성능·비용 분석</h1><p>기존 LightGBM v1과 재학습 후보 LightGBM 튜닝(시드 42) 비교 · IEEE-CIS 162~182일차(거래일) 평가 거래 58,731건 <Tag kind="backtest" /></p></div>
+    <div className="me-hd"><div><h1>성능·비용 분석</h1><p>기존 LightGBM v1과 재학습 후보 LightGBM 튜닝(시드 {SEED}) 비교 · IEEE-CIS {TEST}일차(거래일) 평가 거래 {n(TOTAL)}건 <Tag kind="backtest" /></p></div>
       <Link to="/admin/models?view=evidence">모델 선정 근거 →</Link></div>
     <div className="me-mxs impact-summary">
       <section className="o-card"><h2>모델 성능 · 81점 이상 차단</h2>
@@ -263,7 +263,7 @@ export function ErrorCostView({a,apply}:CostProps) {
         <article className="me-detail" aria-live="polite">
           <h3>{c.id} <span className={'me-kind k' + c.kind}>{c.kind}</span></h3>
           <dl><div><dt>거래일</dt><dd>{c.day}일차</dd></div><div><dt>금액</dt><dd>{money(c.amt)}</dd></div><div><dt>상품·카드</dt><dd>{c.prod}</dd></div><div><dt>신원 정보</dt><dd>{c.idn}</dd></div><div><dt>실제 정답</dt><dd>{c.kind === '오탐' ? '정상' : '사기'}</dd></div></dl>
-          <Score label="LightGBM v1" s={c.v1} /><Score label="LightGBM 튜닝 (시드 42)" s={c.c} />
+          <Score label="LightGBM v1" s={c.v1} /><Score label={`LightGBM 튜닝 (시드 ${SEED})`} s={c.c} />
           <p>{c.why}</p>
           <p className="me-impact">{c.kind==='오탐'?'정상 차단 비용 · 두 모델 각 '+money(a.fee+c.amt*a.rate/100):'예상 미탐 손실 · 기존 '+money(c.amt*a.loss/100)+' → 후보 '+money(c.c>=81?0:c.amt*a.loss/100)}</p>
           <p>원본 정답 공개 {c.day+120}일차 가정 · 평가 전용</p>
@@ -282,11 +282,11 @@ export function ErrorCostView({a,apply}:CostProps) {
     </section>
 
     <section className="o-card">
-      <div className="me-hd"><h2>오탐·미탐 혼동행렬</h2><span className="me-meta">테스트 162~182일차(거래일) · 운영 v1 vs LightGBM 후보(시드 42) <Tag kind="backtest" /></span></div>
+      <div className="me-hd"><h2>오탐·미탐 혼동행렬</h2><span className="me-meta">테스트 {TEST}일차(거래일) · 운영 v1 vs LightGBM 후보(시드 {SEED}) <Tag kind="backtest" /></span></div>
       <div className="me-seg" role="group" aria-label="임계값 선택">
         {V1.map((r, i) => <button key={r[0]} type="button" aria-pressed={ti === i} onClick={() => setTi(i)} className={r[0] === .71 || r[0] === .81 ? 'policy' : ''}>{r[0] === .71 ? '71점 추가 인증' : r[0] === .81 ? '81점 차단' : pts(r[0])}</button>)}
       </div>
-      <div className="me-mxs"><Matrix title="기존 LightGBM v1" r={V1[ti]} /><Matrix title="재학습 후보 LightGBM 튜닝 (시드 42)" r={CAND[ti]} base={V1[ti]} /></div>
+      <div className="me-mxs"><Matrix title="기존 LightGBM v1" r={V1[ti]} /><Matrix title={`재학습 후보 LightGBM 튜닝 (시드 ${SEED})`} r={CAND[ti]} base={V1[ti]} /></div>
       <p className="me-note">선택한 점수 이상을 탐지로 셉니다. 이 선택은 위의 고정 정책 요약에 영향을 주지 않습니다. 81점은 정책상 차단, 71점은 추가 인증 이상입니다. 후보 칸의 ± 는 v1 대비 변화이며 초록은 좋아진 쪽입니다.</p>
     </section></>}
     {tab===4&&<>
@@ -344,7 +344,21 @@ export function ModelHealthStrip({a,apply}:CostProps) {
       <div><dt>미탐 · 놓친 사기</dt><dd>{n(v.fn)}건 <small>후보 {n(c.fn)}건</small></dd></div>
       <div aria-live="polite"><dt>예상 비용 · 71점 인증 포함</dt><dd>{usd(cv)} <small>후보 {usd(cc)}</small></dd></div>
     </dl>
-    <p className="me-note">162~182일차(거래일) 평가 거래 {n(TOTAL)}건 · LightGBM v1과 튜닝 후보(시드 42) · 정상 차단 {money(a.fee+a.rate*a.avg/100)}/건 · 인증 {money(a.auth)}/회 · 미회수율 {a.loss}% · 인증 방지율 {a.prevent}%</p>
+    <p className="me-note">{TEST}일차(거래일) 평가 거래 {n(TOTAL)}건 · LightGBM v1과 튜닝 후보(시드 {SEED}) · 정상 차단 {money(a.fee+a.rate*a.avg/100)}/건 · 인증 {money(a.auth)}/회 · 미회수율 {a.loss}% · 인증 방지율 {a.prevent}%</p>
     <div id="dashboard-costs" hidden={!expanded}>{expanded&&<div className="me"><CostForm a={a} apply={apply}/></div>}</div>
+  </section>
+}
+
+/** 모델 관리용 혼동행렬 카드: 정책 기준(71점·81점)만 고름 / Compact confusion matrix card for the model view */
+export function ConfusionCard() {
+  const idx = (s: number) => V1.findIndex(r => r[0] === s)
+  const [ti, setTi] = useState(idx(.81))
+  return <section className="o-card">
+    <div className="me-hd"><h2>혼동행렬 · v1 vs 재학습 후보</h2><span className="me-meta">{evaluation.label} · 테스트 {TEST}일차(거래일) {n(TOTAL)}건 · LightGBM 후보(시드 {SEED}) <Tag kind="backtest" /></span></div>
+    <div className="me-seg" role="group" aria-label="기준 점수 선택">
+      {[.81, .71].map(s => <button key={s} type="button" aria-pressed={ti === idx(s)} onClick={() => setTi(idx(s))} className="policy">{s === .81 ? '81점 차단 기준' : '71점 추가 인증 이상'}</button>)}
+    </div>
+    <div className="me-mxs"><Matrix title="기존 LightGBM v1" r={V1[ti]} /><Matrix title={`재학습 후보 LightGBM 튜닝 (시드 ${SEED})`} r={CAND[ti]} base={V1[ti]} /></div>
+    <p className="me-note">후보 칸의 ± 는 v1 대비 변화, 초록은 좋아진 쪽입니다. 아래 비교 표는 시드 {evaluation.seeds.length}개 평균이라 숫자가 조금 다를 수 있습니다. 다른 기준 점수는 <Link to="/admin/errors">성능·비용 분석</Link>에서 볼 수 있습니다.</p>
   </section>
 }
