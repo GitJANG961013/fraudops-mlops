@@ -44,7 +44,8 @@
 | 14. 세션 만료 | L09 | 60분 그대로 둠 | 401 → 로그인 화면, 자동 조회 멈춤 | [401](17-session-expired-alerts-401.png) · [콘솔](17-session-expired-console.png) |
 | 15. 이메일 실제 메일 발송 | K03 · K05 | 75 결제 → 만료 → 재발송 → 메일 번호 입력 / 81 결제 | 같은 거래 #1 PROCEED / 81 BLOCKED | [인증 요청](18-email-75-auth-required.png) · [만료 재발송](18-email-75-expired-resend.png) · [같은 ID 진행](18-email-75-verified-same-id.png) · [받은 메일](18-email-75-mail-received.png) · [요청 본문](18-email-75-verify-payload.png) · [81 차단](18-email-81-blocked.png) |
 | 16. 거래 목록 줄 클릭 | D04 | 목록 줄 아무 칸 클릭 | 해당 거래 상세로 이동 | [화면](10-row-click-fix-transaction-4.png) |
-| 17. 인증 실패 → 차단 | K03 | 75 결제 → 틀린 번호 5회 / 만료 → 재발송 → 또 만료 (테스트 서버, 메일 대신 번호를 파일로 받음) | 둘 다 BLOCKED (EMAIL_OTP_FAILED / EMAIL_OTP_EXPIRED), 관리자 목록·상세 차단. 고위험 알림은 안 생김 | [5회 틀림](19-email-75-wrong-5-blocked.png) · [두 번 만료](19-email-75-expired-twice-blocked.png) · [목록](19-admin-list-auth-fail-blocked.png) · [상세 #2](19-admin-transaction-2-expired-blocked.png) |
+| 17. 인증 실패 → 차단 | K03 | 75 결제 → 틀린 번호 5회 / 만료 → 재발송 → 또 만료 (테스트 서버, 메일 대신 번호를 파일로 받음) | 둘 다 BLOCKED (EMAIL_OTP_FAILED / EMAIL_OTP_EXPIRED), 관리자 목록·상세 차단. 고위험 알림은 안 생김 (백엔드 5d6bcbc 전 기준, 18단계에서 바뀜) | [5회 틀림](19-email-75-wrong-5-blocked.png) · [두 번 만료](19-email-75-expired-twice-blocked.png) · [목록](19-admin-list-auth-fail-blocked.png) · [상세 #2](19-admin-transaction-2-expired-blocked.png) |
+| 18. 인증 실패 → 알림 | K03 | 백엔드 5d6bcbc 반영 후 75 틀린 번호 5회 / 81 / 75 두 번 만료 → 알림 1건 읽음 (테스트 서버, 메일 대신 번호를 파일로 받음) | 알림 3건: 이메일 인증 실패 2건 노란 딱지(5회 틀림·시간 만료), 81점 1건 빨간 딱지. 고위험 차단 수 1(81점만), 미확인 3 → 읽음 후 2 | [알림 목록](20-alerts-unread-3-otp-yellow.png) · [대시보드](20-dashboard-blocked-1-unread-3.png) · [읽음 후](20-dashboard-after-read-unread-2.png) · [전체 알림](20-alerts-all-after-read.png) |
 | 참고. 모델 전환·복구 | M04 (시안, 조회만) | API 없음 | 화면 시안 | [시안](../../design-drafts/dashboard-f-model-view.html) |
 
 13번 이메일 인증번호 화면 흐름 (가짜 서버, 인증번호 고정·시간 40초):
@@ -61,6 +62,7 @@ https://github.com/user-attachments/assets/59c9a6db-d468-4062-98f3-b215f62915d3
 - `frontend/src/PaymentCheck.tsx`: 결제 판정 흐름 확인 화면 (모의 인증, 이메일 인증번호) 서버에서 새 상태를 받으면 이전 오류 안내를 지움.
 - `frontend/src/main.tsx`: 로그인 화면의 "인증 연동 대기" 안내 삭제, API 모드 안내를 "서버 응답 기준으로 표시합니다."로 변경.
 - `frontend/vite.config.ts`, `frontend/run-dev.ps1`: 개발 서버가 결제 키·시연 토큰을 서버 쪽에서만 붙임.
+- `frontend/src/main.tsx`, `api.ts`, `ops.css`: 고위험 알림·대시보드 미리보기에서 이메일 인증 실패 차단은 노란 딱지와 사유(5회 틀림 / 시간 만료)로, 81점 즉시 차단은 빨간 딱지로 구분. 대시보드 카드 설명에 집계 기준 표기 (`20-alerts-unread-3-otp-yellow.png`).
 - `frontend/src/PaymentCheck.tsx`: 81점 차단처럼 인증이 없는 결과는 화면 딱지를 `TEST · 인증 없음`으로 표시 (전에는 `PASS_MOCK`으로 잘못 보임, `18-email-81-blocked.png`).
 
 ## 남은 작업
