@@ -18,7 +18,18 @@
   ],
   "psi_alert_threshold": null,
   "minimum_rows": 1000,
-  "v1_score_drift_status": "baseline_v1_scores_missing",
+  "v1_score_drift_status": "measured",
+  "v1_score_bin_edges_internal": [
+    0.0004131244493783,
+    0.0009713167554338601,
+    0.0018951756170183798,
+    0.00351440957172218,
+    0.0063843175451238,
+    0.011520901516013479,
+    0.021700410253770515,
+    0.04494980251068177,
+    0.11503400534530052
+  ],
   "recall_label_scope": "historical IEEE-CIS labels, not live DB",
   "windows": [
     {
@@ -28,7 +39,8 @@
       ],
       "transactions": 18589,
       "amount_psi": 0.0027953774123929205,
-      "status": "measured"
+      "status": "measured",
+      "v1_score_psi": 0.003126248221048378
     },
     {
       "days": [
@@ -37,7 +49,8 @@
       ],
       "transactions": 18417,
       "amount_psi": 0.0007589703495355035,
-      "status": "measured"
+      "status": "measured",
+      "v1_score_psi": 0.0055312593751473595
     },
     {
       "days": [
@@ -46,7 +59,8 @@
       ],
       "transactions": 19035,
       "amount_psi": 0.0011355312987759037,
-      "status": "measured"
+      "status": "measured",
+      "v1_score_psi": 0.002220352293570294
     },
     {
       "days": [
@@ -55,7 +69,8 @@
       ],
       "transactions": 22018,
       "amount_psi": 0.0024667623658872428,
-      "status": "measured"
+      "status": "measured",
+      "v1_score_psi": 0.005518001270053145
     },
     {
       "days": [
@@ -74,6 +89,7 @@
       "transactions": 21038,
       "amount_psi": 0.007382056783561622,
       "status": "measured",
+      "v1_score_psi": 0.002749958909488784,
       "v1_fixed_backtest": {
         "scored": 21038,
         "fraud_labels": 729,
@@ -91,6 +107,7 @@
       "transactions": 19941,
       "amount_psi": 0.006457799829256883,
       "status": "measured",
+      "v1_score_psi": 0.011792448714740096,
       "v1_fixed_backtest": {
         "scored": 19941,
         "fraud_labels": 733,
@@ -108,6 +125,7 @@
       "transactions": 17752,
       "amount_psi": 0.0021476843021589905,
       "status": "measured",
+      "v1_score_psi": 0.003917441869777154,
       "v1_fixed_backtest": {
         "scored": 17752,
         "fraud_labels": 747,
@@ -122,6 +140,7 @@
     "train.parquet": "4051b8534978e0ee7a7b35db900ee36e667f086c95cb90b18abc25daacbd6e2a",
     "calibration.parquet": "abdd34c744f93b45870bb088950424105f7a1a00af75ebad572d03fd2604987a",
     "validation.parquet": "aa1d683377ab3cc677311d777599662294b7a110706bd0bfc9139a2fd04e6aa2",
-    "reference_scores.csv": "3b241e7c9fd2c1a75dbce6a25fe813a7643fb1d51498b221d98a614a789a3dd7"
+    "reference_scores.csv": "3b241e7c9fd2c1a75dbce6a25fe813a7643fb1d51498b221d98a614a789a3dd7",
+    "v1-replay.csv": "9763a0c7053d7243396970491ca290ff194ee22a98e7f4f6d6bce9b932921849"
   }
 }

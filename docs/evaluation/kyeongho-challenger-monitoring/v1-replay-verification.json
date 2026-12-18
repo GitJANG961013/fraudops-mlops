@@ -1,0 +1,1 @@
+{"sample_check": {"model_version": "1", "n_samples": 5, "max_abs_diff": 0.0}, "final_rows": 58731, "max_final_score_delta": 4.9990775408126353e-11, "total_rows": 234324}
