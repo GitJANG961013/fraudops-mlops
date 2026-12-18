@@ -124,6 +124,7 @@ spec:
             - secretRef: {name: fraudops-backend-config}
             - secretRef: {name: fraudops-payment-test}
             - secretRef: {name: fraudops-mlflow-reader}
+            - secretRef: {name: fraudops-airflow-api, optional: true}
           env:
             - {name: PYTHONPATH, value: /app}
             - {name: FRAUDOPS_DB_HOST, value: host.docker.internal}

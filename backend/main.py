@@ -328,6 +328,10 @@ def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None)
     def retraining_request(key: Annotated[str, PathParameter(pattern=KEY_PATTERN)]):
         return retraining.get_run(key)
 
+    @app.get("/admin/monitoring/drift", dependencies=[admin])
+    def admin_drift_report():
+        return retraining.get_drift_report()
+
     @app.get("/admin/models/current", dependencies=[admin])
     def admin_current_model():
         if isinstance(scorer, MLflowScorer):

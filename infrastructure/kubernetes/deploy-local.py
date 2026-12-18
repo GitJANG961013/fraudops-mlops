@@ -68,7 +68,7 @@ def configure_redis():
     })
 
 
-def configure(rollout_env=None):
+def configure(rollout_env=None, airflow_api=None):
     ui = json.loads((STATE / 'local-access.json').read_text(encoding='utf-8'))
     database = json.loads((STATE / 'local-db.json').read_text(encoding='utf-8'))
     backend = {'FRAUDOPS_DB_USER': database['username'], 'FRAUDOPS_DB_PASSWORD': database['password'],
@@ -96,13 +96,16 @@ def configure(rollout_env=None):
         'mlflow.pem': (STAGING / 'mlflow-test-ca.pem').read_text(encoding='ascii'),
         'smtp.pem': (LOCAL_WORKSPACE / '.venv/fraudops-team-email-demo/demo-cert.pem').read_text(encoding='ascii'),
     })
+    if airflow_api is not None:
+        apply_object('Secret', 'fraudops-airflow-api', airflow_api)
     if rollout_env is not None:
         writer = read_env(rollout_env, 'MLFLOW_TRACKING_')
         if not writer.get('MLFLOW_TRACKING_URI'):
             raise ValueError('The rollout environment must include MLFLOW_TRACKING_URI')
         apply_object('Secret', 'fraudops-mlflow-rollout-writer', writer)
         kubectl('apply', '-f', str(DIRECTORY / 'model-rollout.yaml'))
-        # The feature setting is an environment variable read at API process startup.
+    if rollout_env is not None or airflow_api is not None:
+        # The API reads these settings at process startup.
         kubectl('rollout', 'restart', 'deployment/fraudops-backend')
 
 
@@ -139,11 +142,20 @@ def main():
                         help='Import local Docker images into visible Docker Desktop kind nodes before deploying.')
     parser.add_argument('--model-rollout-mlflow-env', type=Path,
                         help='Enable model transitions with a dedicated MLflow alias writer environment file.')
+    parser.add_argument('--airflow-api-env', type=Path,
+                        help='Load the FastAPI Airflow connection settings from a private environment file.')
     args = parser.parse_args()
+    airflow_api = None
+    if args.airflow_api_env is not None:
+        values = read_env(args.airflow_api_env, 'FRAUDOPS_AIRFLOW_')
+        keys = ('FRAUDOPS_AIRFLOW_URL', 'FRAUDOPS_AIRFLOW_USERNAME', 'FRAUDOPS_AIRFLOW_PASSWORD')
+        if any(not values.get(key) for key in keys):
+            parser.error('--airflow-api-env requires FRAUDOPS_AIRFLOW_URL, USERNAME and PASSWORD settings')
+        airflow_api = {key: values[key] for key in keys}
     subprocess.run([*KUBE, 'wait', 'node', '--all', '--for=condition=Ready', '--timeout=45s'], check=True)
     if args.load_kind_images:
         load_kind_images()
-    configure(args.model_rollout_mlflow_env)
+    configure(args.model_rollout_mlflow_env, airflow_api)
     if args.model_rollout_mlflow_env is not None:
         kubectl('rollout', 'status', 'deployment/fraudops-model-rollout', '--timeout=120s')
     for service in ('fraudops-redis', 'fraudops-backend', 'fraudops-frontend', 'fraudops-airflow'):
