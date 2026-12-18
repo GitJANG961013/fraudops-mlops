@@ -10,6 +10,8 @@
 - 입력은 `transactions.transaction_id`로 연결합니다. 거래 생성 시각 `created_at`, 당시 `model_features`, `predictions`의 원점수·모델 버전, `fraud_labels`의 `is_fraud`·`label_source`·`labeled_at`을 사용합니다. 비교 단위는 거래 한 건과 모델 숫자 버전입니다. 같은 거래에 예측이 여러 건이면 해당 모델에서 `risk_score`가 있는 첫 예측 한 건을 사용합니다.
 - 기준·비교 기간은 UTC의 `[start, end)`로 전달합니다. 서로 다른 모델 버전의 점수를 한 분포로 합치지 않습니다. 기간과 최소 표본, 비교 피처, 조치 임계값은 ML 기준이 확정되면 적용합니다. 허용 `label_source`는 실제 라벨 데이터가 확인될 때까지 운영 값으로 지정할 수 없습니다.
 
+첫 고정 백테스트는 v1의 102~130일차를 기준으로 두고, 131~161일차에서 감시 기준을 점검한 뒤 162~182일차를 7일씩 나눠 평가합니다. 항상 v1 원점수와 거래 금액을 비교합니다. 이 거래일차 결과는 백테스트 증빙으로 보관합니다. 운영 API에는 실제 UTC 거래 기간을 사용한 감시 결과를 게시합니다.
+
 ```sql
 GRANT SELECT (prediction_id, transaction_id, risk_score, model_version, predicted_at)
 ON fraudops.predictions TO 'fraudops_airflow'@'localhost';
@@ -39,6 +41,7 @@ ON fraudops.predictions TO 'fraudops_airflow'@'localhost';
       "window": {"start": "2026-12-15T00:00:00Z", "end": "2026-12-19T00:00:00Z", "rows": 8},
       "confirmed_rows": 0,
       "confirmed_fraud": 0,
+      "recall_at_71": null,
       "recall_at_81": null,
       "state": "label_pending"
     }
@@ -46,7 +49,7 @@ ON fraudops.predictions TO 'fraudops_airflow'@'localhost';
 }
 ```
 
-확정 사기 중 81점 이상인 비율을 `recall_at_81`에 0~1로 반환합니다. 정답을 기다리는 기간은 `label_pending`, 라벨을 확보했지만 평가 표본이 부족하면 `insufficient_labels`로 표시합니다. 두 경우 재현율은 `null`입니다. 피처·점수 분포는 충분한 입력이 있으면 확정 라벨이 없어도 집계할 수 있습니다.
+확정 사기 중 71점·81점 이상인 비율을 각각 `recall_at_71`·`recall_at_81`에 0~1로 반환합니다. 정답을 기다리는 기간은 `label_pending`, 라벨을 확보했지만 평가 표본이 부족하면 `insufficient_labels`로 표시합니다. 두 경우 재현율은 `null`입니다. 피처·점수 분포는 충분한 입력이 있으면 확정 라벨이 없어도 집계할 수 있습니다.
 
 ## 담당자와 검증 증빙
 

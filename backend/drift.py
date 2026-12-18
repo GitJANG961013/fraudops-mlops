@@ -40,6 +40,7 @@ class RecallPoint(BaseModel):
     window: Window
     confirmed_rows: Count
     confirmed_fraud: Count
+    recall_at_71: Rate | None = None
     recall_at_81: Rate | None
     state: Literal["available", "label_pending", "insufficient_labels"]
 
@@ -49,7 +50,7 @@ class RecallPoint(BaseModel):
             raise ValueError("Invalid confirmed label counts")
         if self.state == "available" and (not self.confirmed_fraud or self.recall_at_81 is None):
             raise ValueError("Recall requires confirmed fraud and a measured value")
-        if self.state != "available" and self.recall_at_81 is not None:
+        if self.state != "available" and (self.recall_at_71 is not None or self.recall_at_81 is not None):
             raise ValueError("Unavailable recall must be null")
         return self
 

@@ -33,7 +33,7 @@ def test_admin_drift_report_preserves_last_success_and_missing_labels(endpoint, 
         "distribution": [{"field": "risk_score", "method": "psi", "value": None, "threshold": None,
                           "state": "insufficient_data"}],
         "recall_trend": [{"window": window, "confirmed_rows": 0, "confirmed_fraud": 0,
-                          "recall_at_81": None, "state": "label_pending"}],
+                          "recall_at_71": None, "recall_at_81": None, "state": "label_pending"}],
     }
     def request(path, *, token, allowed_status):
         assert token == "fixture-token" and allowed_status == (404,)
@@ -50,8 +50,12 @@ def test_admin_drift_report_preserves_last_success_and_missing_labels(endpoint, 
     assert response.status_code == 200
     assert response.json() == {"status": "available", "latest_run": {"dag_run_id": "latest", "state": "failed"},
                                "report_run_id": "scheduled__2026-12-17T00:00:00+00:00", "report": report}
-    report["recall_trend"][0]["recall_at_81"] = 0
+    report["recall_trend"][0]["recall_at_71"] = 0
     assert client.get(URL, headers=HEADERS).status_code == 502
+    report["recall_trend"][0].update(state="available", confirmed_rows=6, confirmed_fraud=4,
+                                    recall_at_71=0.75, recall_at_81=0.5)
+    measured = client.get(URL, headers=HEADERS).json()["report"]["recall_trend"][0]
+    assert (measured["recall_at_71"], measured["recall_at_81"]) == (0.75, 0.5)
 
 
 def test_drift_report_without_dag_returns_waiting(endpoint, monkeypatch):
