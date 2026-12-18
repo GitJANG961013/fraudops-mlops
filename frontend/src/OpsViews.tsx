@@ -129,18 +129,21 @@ function ModelOverview({ username }: { username: string }) {
   ];
   // [항목, v1, LightGBM 튜닝, XGBoost 튜닝, 낮을수록 좋음] · 시드 평균, 값은 backtestResults.ts의 evaluation
   const [v1m, lgm, xgm] = evaluation.evidence, TEST = days(evaluation.test.days);
-  const metric = (label: string, get: (e: Evidence) => number, low: boolean, f: (v: number) => string): [string, number, number, number, boolean, (v: number) => string] =>
-    [label, get(v1m), get(lgm), get(xgm), low, f];
+  const metric = (label: string, get: (e: Evidence) => number, low: boolean, f: (v: number) => string, short: string): [string, number, number, number, boolean, (v: number) => string, string] =>
+    [label, get(v1m), get(lgm), get(xgm), low, f, short];
   const rows = [
-    metric(`선택 구간 AP (${days(evaluation.selectionDays)}일차(거래일) · 후보 선정 기준)`, e => e.selectionAp ?? NaN, false, v => v.toFixed(3)),
-    metric(`테스트 AP (${TEST}일차(거래일))`, e => e.ap, false, v => v.toFixed(3)),
-    metric('그냥 통과한 사기 (71점 미만)', e => e.missed, true, v => v.toLocaleString('en-US') + '건'),
-    metric('그냥 통과한 사기 금액', e => e.amount, true, v => '$' + v.toLocaleString('en-US')),
-    metric('막힌 정상 결제 (81점 이상)', e => e.blocked, true, v => v + '건'),
-    metric('본인 확인 요청 (71~80점)', e => e.challenges, true, v => v + '건'),
-    metric('81점 이상 재현율', e => e.recall, false, v => v.toFixed(1) + '%'),
-    metric('81점 이상 정밀도', e => e.precision, false, v => v.toFixed(1) + '%'),
+    metric(`선택 구간 AP (${days(evaluation.selectionDays)}일차(거래일) · 후보 선정 기준)`, e => e.selectionAp ?? NaN, false, v => v.toFixed(3), 'AP'),
+    metric(`테스트 AP (${TEST}일차(거래일))`, e => e.ap, false, v => v.toFixed(3), 'AP'),
+    metric('그냥 통과한 사기 (71점 미만)', e => e.missed, true, v => v.toLocaleString('en-US') + '건', '놓친 사기 건수'),
+    metric('그냥 통과한 사기 금액', e => e.amount, true, v => '$' + v.toLocaleString('en-US'), '놓친 사기 금액'),
+    metric('막힌 정상 결제 (81점 이상)', e => e.blocked, true, v => v + '건', '정상 차단'),
+    metric('본인 확인 요청 (71~80점)', e => e.challenges, true, v => v + '건', '추가 인증'),
+    metric('81점 이상 재현율', e => e.recall, false, v => v.toFixed(1) + '%', '재현율'),
+    metric('81점 이상 정밀도', e => e.precision, false, v => v.toFixed(1) + '%', '정밀도'),
   ];
+  // 각 줄에서 두 후보 중 나은 쪽 · 표 아래 문장도 이 결과로 만듦 (숫자가 바뀌면 문장도 같이 바뀜)
+  const winner = ([, , lg, xg, low]: (typeof rows)[number]) => Number.isNaN(lg) || Number.isNaN(xg) || lg === xg ? '' : (low ? lg < xg : lg > xg) ? 'LightGBM 튜닝' : 'XGBoost 튜닝';
+  const winsOf = (m: string) => [...new Set(rows.filter(r => winner(r) === m).map(r => r[6]))].join('·') || '없음';
   const [pick, setPick] = useState<'LightGBM 튜닝' | 'XGBoost 튜닝'>('LightGBM 튜닝');
   const bands = [['0~50', '정상 진행', 'ok'], ['51~70', '위험 신호 (진행)', 'sig'], ['71~80', '추가 본인 확인 (이메일 6자리)', 'auth'], ['81~100', '즉시 차단', 'blk']];
   return <>
@@ -159,10 +162,10 @@ function ModelOverview({ username }: { username: string }) {
       <div className="o-table"><table className="o-cmp"><thead><tr><th>항목</th><th>v1 (현재)</th>{(['LightGBM 튜닝', 'XGBoost 튜닝'] as const).map(m => <th key={m} className={pick === m ? 'on' : ''}><label><input type="radio" name="cand" checked={pick === m} onChange={() => setPick(m)} />{m}</label></th>)}</tr></thead>
         <tbody>{rows.map(([k, v1, lg, xg, low, f]) => { const win = low ? Math.min(lg, xg) : Math.max(lg, xg); return <tr key={k}><td>{k}</td><td>{Number.isNaN(v1) ? '—' : f(v1)}</td>
           {[[lg, 'LightGBM 튜닝'], [xg, 'XGBoost 튜닝']].map(([v, m]) => <td key={m as string} className={(pick === m ? 'on ' : '') + (v === win && lg !== xg ? 'o-win' : '')}>{f(v as number)}</td>)}</tr>; })}</tbody></table></div>
-      <p className="o-muted">굵은 초록 = 두 후보 중 나은 쪽. LightGBM은 AP·정상 차단·추가 인증·정밀도에서, XGBoost는 놓친 사기 건수·재현율에서 조금 앞섭니다. 팀은 선택 구간 AP({lgm.selectionAp?.toFixed(3)} &gt; {xgm.selectionAp?.toFixed(3)})로 LightGBM을 1순위로 정했습니다. 추론 속도·메모리는 아직 측정 전입니다.</p>
+      <p className="o-muted">굵은 초록 = 두 후보 중 나은 쪽. LightGBM은 {winsOf('LightGBM 튜닝')}에서, XGBoost는 {winsOf('XGBoost 튜닝')}에서 조금 앞섭니다. 팀은 선택 구간 AP({lgm.selectionAp?.toFixed(3)} &gt; {xgm.selectionAp?.toFixed(3)})로 LightGBM을 1순위로 정했습니다. 추론 속도·메모리는 아직 측정 전입니다.</p>
       <div className="o-diff"><b>확인 중 · 결과가 서로 다름</b><p>12/16 Airflow 재학습 검증(같은 평가 거래 {evaluation.test.total.toLocaleString('en-US')}건, 로컬 실행·깃 반영 전)에서는 LightGBM은 교체 조건 5개를 통과했고, <b>XGBoost는 71점·81점 재현율 조건에 미달</b>했습니다. 위 표(커밋된 백테스트 문서)에서는 둘 다 통과라서, ML 쪽 확인이 끝나면 이 표를 맞춥니다. 적용 검토 대상은 양쪽 모두 LightGBM입니다.</p></div>
       <div className="o-actions"><span className="o-pass">교체 조건 5가지 통과 (시드 3개 모두)</span><button className="secondary" onClick={() => setOpen('approve')}>{pick} 승격 승인 요청</button><button className="secondary" onClick={() => setOpen('rollback')}>이전 버전으로 복구</button><Tag kind="backend" title="승격 승인·복구 API가 아직 없음" /></div>
-      {open && <div className="o-modal" role="dialog" aria-label={open === 'rollback' ? '이전 버전 복구 확인' : '승격 승인 확인'}>{open === 'rollback' ? <><b>이전 운영 버전으로 복구할까요?</b><p className="o-muted">복구 대상: 직전 운영 버전 (지금 v1 운영 중이라 실제로는 v2 배포 뒤에 쓰는 버튼) · 복구도 같은 자동 파이프라인이 처리합니다. 담당자 판단으로 바로 요청할 수 있고, 사유가 이력에 남습니다.</p></> : <><b>{pick} 후보 승격을 승인할까요?</b><p className="o-muted">교체 조건 5가지 통과 (시드 3개 모두) · 승인하면 자동 파이프라인(Airflow → 배포 스크립트 → K8s)이 교체합니다. 사람이 직접 모델 파일을 바꾸지 않습니다.</p></>}
+      {open && <div className="o-modal" role="dialog" aria-label={open === 'rollback' ? '이전 버전 복구 확인' : '승격 승인 확인'}>{open === 'rollback' ? <><b>이전 운영 버전으로 복구할까요?</b><p className="o-muted">복구 대상: 직전 운영 버전 (지금 v1 운영 중이라 실제로는 v2 배포 뒤에 쓰는 버튼) · 복구도 같은 자동 파이프라인이 처리합니다. 담당자 판단으로 바로 요청할 수 있고, 사유가 이력에 남습니다.</p></> : <><b>{pick} 후보 승격을 승인할까요?</b><p className="o-muted">교체 조건 5가지 통과 (시드 3개 모두) · 승인하면 자동 파이프라인(Airflow → 배포 스크립트 → K8s)이 교체합니다. 사람이 직접 모델 파일을 바꾸지 않습니다. 지금 코드는 후보를 MLflow @challenger로 등록하는 데까지만 있고, 운영 모델(@champion)을 바꾸는 승격 기능은 백엔드 연결 후 동작합니다.</p></>}
         <label className="o-field">담당자<input value={`${username} (로그인한 관리자, 자동)`} readOnly /></label>
         <label className="o-field">{open === 'rollback' ? '복구 사유 (필수)' : '승인 사유 (필수)'}<textarea rows={2} value={reason} onChange={e => setReason(e.target.value)} placeholder={open === 'rollback' ? '예: 배포 뒤 오탐(막힌 정상 결제)이 늘어 직전 버전으로 되돌림' : '예: 드리프트로 81점 재현율 하락, 후보 AP 개선'} /></label>
         {open === 'approve' && <label className="o-check"><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)} />되돌리기(복구) 방법을 확인했습니다</label>}
@@ -311,7 +314,7 @@ function writeNotes(v: Record<string, boolean>) { try { localStorage.setItem(NOT
 function useNotes() { const [v, setV] = useState(readNotes); useEffect(() => { const on = () => setV(readNotes()); window.addEventListener(NOTE_KEY, on); return () => window.removeEventListener(NOTE_KEY, on); }, []); return v; }
 const NOTES: Record<string, { tag: string; title: string; body: string; why: string[] }> = {
   drift: { tag: '그림과 다름', title: '드리프트', body: '아키텍처 그림에는 없는 화면이에요. 그림에서 재학습을 시작하는 기준은 "실제 정답 충분"(신규 확정 10,000건·사기 300건) 하나뿐이에요.', why: ['왜 넣었나: 재학습이 왜 필요한지 재현율 하락(46.9→36.9)으로 보여 주려고', '숫자는 신경호님 문서의 예시'] },
-  models: { tag: '설계 바뀜', title: '승격 승인 · 복구', body: '기본적으로 모델은 성능 지표(교체 조건 5가지)를 바탕으로 자동 교체돼요 (재학습 → 평가 → 등록 → Airflow → 배포 스크립트 → K8s). 필요한 경우 담당자가 비교표를 보고 "승격 승인 요청"을 누르면 같은 파이프라인이 교체하고, 문제가 생기면 담당자 판단으로 "이전 버전으로 복구"를 요청해요.', why: ['왜 꺼져 있나: 승인·복구 API가 아직 없음', '켜지려면 (백엔드): 승인·복구 요청 API + 이력 조회 API (담당자·사유·시각 저장)', '비교표 숫자는 백테스트 (docs/evaluation/02-retrain-model-evidence.md)', '평가표: 사람이 직접 교체하면 \'미흡\'이라 자동 파이프라인 + 승인 구조로 바꿈', '아직 정할 것 (12/16 재학습 검증에서 나옴): 승인 후 적용·복구 담당, 최종 실패 알림 받는 사람, 중복 학습 판정 기준, 라벨 기준 시각 갱신 시점', '후보별 지표·승인 사유는 Airflow finalize_result에서 조회 가능 → 이 화면 연결 후보'] },
+  models: { tag: '설계 바뀜', title: '승격 승인 · 복구', body: '기본적으로 모델은 성능 지표(교체 조건 5가지)를 바탕으로 자동 교체돼요 (재학습 → 평가 → 등록 → Airflow → 배포 스크립트 → K8s). 필요한 경우 담당자가 비교표를 보고 "승격 승인 요청"을 누르면 같은 파이프라인이 교체하고, 문제가 생기면 담당자 판단으로 "이전 버전으로 복구"를 요청해요.', why: ['왜 꺼져 있나: 승인·복구 API가 아직 없음', '켜지려면 (백엔드): 승인·복구 요청 API + 이력 조회 API (담당자·사유·시각 저장)', '비교표 숫자는 백테스트 (docs/evaluation/02-retrain-model-evidence.md)', '평가표: 사람이 직접 교체하면 \'미흡\'이라 자동 파이프라인 + 승인 구조로 바꿈', '아직 정할 것 (12/16 재학습 검증에서 나옴): 승인 후 적용·복구 담당, 최종 실패 알림 받는 사람, 중복 학습 판정 기준, 라벨 기준 시각 갱신 시점', '후보별 지표·승인 사유는 Airflow finalize_result에서 조회 가능 → 이 화면 연결 후보', '지금 코드 (12/18 확인): 재학습은 정답 확정된 거래만 쓰고, 관리자 요청으로만 시작(자동 시간표 없음), 결과 후보는 MLflow @challenger 등록까지만 함. @champion 변경 코드는 처음 학습 스크립트에만 있음'] },
   dash: { tag: '임시 집계', title: '거래 대응 현황', body: '날짜별 판정 분포를 주는 API가 없어서, 거래 목록 최신 100건으로 진행·추가 인증·차단·보류를 셉니다.', why: ['제대로 하려면 (백엔드): /admin/dashboard 응답에 상태별 건수 추가', '위쪽 "운영 모델 성능" 줄은 서버 값이 아니라 백테스트 숫자', '숫자 카드·최근 거래·알림은 20초마다 자동 갱신'] },
   replay: { tag: '시연용', title: 'IEEE 재생 → 결제 API', body: '캐글 IEEE-CIS 131~161일차 86,636건을 시간순으로 결제 API에 보내서, 서버 판정 → DB → 대시보드가 실제로 움직이게 합니다.', why: ['원본 CSV는 각자 PC의 ieee-fraud-detection 폴더 (깃에 없음)', '개발 서버(npm run dev)에서만 동작. 배포 서버용은 같은 일을 하는 파이썬 스크립트가 필요 (프론트)', '"사기 섞기"는 같은 기간 실제 사기 거래를 끼워 넣음. 이때 사기 비율·성능은 운영 수치 아님', '연결 서버가 모의 점수면 노란 경고가 뜸. 실제 모델 서버로 다시 보내야 함'] },
   errors: { tag: '백테스트', title: '성능·비용 분석', body: '확정 정답과 시드 42 예측을 비교합니다. 비용은 화면에서 바꿀 수 있는 가정입니다.', why: ['71점 이상에서 81점 이상을 빼면 인증 대상입니다.', '인증 사기 방지율은 실측값이 아닙니다.', '거래일 +120일은 라벨 지연 시연용 설정입니다.'] },

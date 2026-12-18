@@ -6,7 +6,7 @@ const OUTCOME = "<svg viewBox=\"0 0 738 354\" style=\"width:100%;height:auto;dis
 
 export function ModelCharts({ tag }: { tag: React.ReactNode }) {
   return <div className="o-grid2 o-mcharts">
-    <section className="o-card"><div className="o-hd"><h2>교체 조건 5개 · 모두 통과해야 자동 교체</h2>{tag}</div>
+    <section className="o-card"><div className="o-hd"><h2>교체 조건 5개 · 모두 통과해야 교체 대상</h2>{tag}</div>
       <p className="o-muted o-mlegend">커밋된 고정 백테스트 기준 (시드 42) · 세로선 = 기준 · 오른쪽이면 통과 <b className="lg">● LightGBM</b> <b className="xg">◆ XGBoost</b></p>
       <div dangerouslySetInnerHTML={{ __html: REPLACE }} /></section>
     <section className="o-card"><div className="o-hd"><h2>판정 결과 비교 · 사기 확정 기준 58,731건</h2>{tag}</div>
