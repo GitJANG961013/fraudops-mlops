@@ -176,9 +176,11 @@ flowchart LR
 | --- | --- |
 | ![운영 콘솔 관리자 로그인 화면](frontend/docs/guides/readme-demo/admin-login.jpg) | ![샘플 집계와 모델 운영 단계를 보여 주는 운영 대시보드](frontend/docs/guides/readme-demo/dashboard.png) |
 
-| 고위험 알림 · 이메일 인증 실패 | 거래 상세 |
+| 고위험 알림 · 즉시 차단과 인증 실패 | 거래 상세 |
 | --- | --- |
-| ![노란색 이메일 인증 실패 배지와 인증번호 5회 틀림 사유가 표시된 고위험 알림](frontend/docs/guides/readme-demo/email-otp-failed-alert.png) | ![샘플 거래의 위험 점수와 차단 사유를 보여 주는 거래 상세](frontend/docs/guides/readme-demo/transaction-detail.png) |
+| ![빨간색 81점 즉시 차단 알림과 노란색 이메일 인증 실패 알림이 함께 표시된 목록](frontend/docs/evaluation/20-alerts-unread-3-otp-yellow.png) | ![샘플 거래의 위험 점수와 차단 사유를 보여 주는 거래 상세](frontend/docs/guides/readme-demo/transaction-detail.png) |
+
+고위험 알림 목록에서는 **81점 이상 즉시 차단**을 빨간색으로, **이메일 인증 실패로 인한 차단**을 노란색으로 구분합니다. 이메일 인증 실패 알림에는 `인증번호 5회 틀림`이나 `인증 시간 만료`처럼 구체적인 사유가 표시됩니다. [인증번호 5회 오입력 알림 확대 화면](frontend/docs/guides/readme-demo/email-otp-failed-alert.png)
 
 | 새 패턴 검토 대상 | 모델 관리 · 백테스트 예시 |
 | --- | --- |
