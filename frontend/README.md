@@ -13,6 +13,8 @@ React + TypeScript + Vite. 관리자 로그인, 대시보드, 거래 목록/상�
 | 시간 순서 지키기 | 거래일 일차로 구간 표시, 원본 거래를 시간순으로 재생 | [09c1dab](https://github.com/GitJANG961013/fraudops-mlops/commit/09c1dab) |
 | 확인한 것만 완료 | 요구사항마다 요청·응답·캡처를 남긴 [진행 현황표](docs/evaluation/frontend-requirements-status.md) | [83a4720](https://github.com/GitJANG961013/fraudops-mlops/commit/83a4720) |
 
+요구사항별 테스트 결과와 캡처는 [검증 기록](docs/evaluation/README.md)에, 항목별 완료 여부는 [진행 현황표](docs/evaluation/frontend-requirements-status.md)에 있습니다.
+
 ## 현재 상태
 
 - 개발 중에는 팀원이 별도 설치 없이 최신 화면을 확인할 수 있도록 매일 임시 터널을 열고, 접속 주소를 팀 디스코드에 공유합니다.
