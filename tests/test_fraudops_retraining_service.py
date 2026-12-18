@@ -120,6 +120,7 @@ class ServiceRequestTests(unittest.TestCase):
         def train(snapshot, output, as_of, *, candidate_model):
             paths, _ = snapshot_paths(snapshot)
             result = {'status': 'candidate_ready', 'counts': counts, 'candidate_model': candidate_model,
+                      'comparison': {'selected': 'lightgbm'},
                       'as_of_day': as_of, 'input_sha256': {name: sha256(path) for name, path in paths.items()}}
             output.mkdir()
             (output / 'result.json').write_text(json.dumps(result))
@@ -128,7 +129,8 @@ class ServiceRequestTests(unittest.TestCase):
         def request(request_id):
             return self.run_service({**self.request, 'request_id': request_id})
 
-        with patch('fraudops_retraining_service.assess_rows', return_value=(selection, counts, None, None)), \
+        with patch('importlib.metadata.version', return_value='fixture-version'), \
+             patch('fraudops_retraining_service.assess_rows', return_value=(selection, counts, None, None)), \
              patch('fraudops_retraining_service.prepare_service_snapshot', side_effect=prepare), \
              patch('fraudops_retraining_service.run_candidate', side_effect=[
                  RuntimeError('fixture training failure')]) as fit:
@@ -138,6 +140,12 @@ class ServiceRequestTests(unittest.TestCase):
             first = request('first')
             duplicate = request('second')
             self.assertFalse(first['reused_comparison'])
+            self.assertEqual(first['comparison_context'], {
+                'evaluation_start': pd.Timestamp(self.settings['calibration_end']).isoformat(),
+                'evaluation_end': pd.Timestamp(self.settings['evaluation_end']).isoformat(),
+                'data_source': 'injected_fixture',
+                'reference_version': os.getenv('FRAUDOPS_REFERENCE_VERSION'),
+            })
             self.assertTrue(duplicate['reused_comparison'])
             self.assertEqual(first['result_path'], duplicate['result_path'])
             self.assertEqual(fit.call_count, 2)

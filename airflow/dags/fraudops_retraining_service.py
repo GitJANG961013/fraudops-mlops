@@ -305,7 +305,12 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                     snapshot, output_root, as_of, candidate_model, contract['reference_version'], counts)
                 status.update(state='completed',reason=result['status'],comparison=result.get('comparison'),
                               result_path=str(result_path), comparison_key=comparison_key,
-                              reused_comparison=reused)
+                              reused_comparison=reused, comparison_context={
+                                  'evaluation_start': utc(settings['calibration_end']).isoformat(),
+                                  'evaluation_end': utc(settings['evaluation_end']).isoformat(),
+                                  'data_source': evidence_source,
+                                  'reference_version': contract['reference_version'],
+                              })
             write_status(status_path,status)
             return status
         except Exception as error:

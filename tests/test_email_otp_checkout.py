@@ -78,6 +78,10 @@ def test_code_approves_only_its_payment(checkout):
     assert result["status"] == "PROCEED"
     assert result["authentication"]["status"] == "VERIFIED"
     assert "challenge_id" not in result["authentication"]
+    dashboard = client.get("/admin/dashboard?day=2026-12-15", headers=ADMIN_HEADERS).json()
+    assert dashboard["decision_counts"] == {"PROCEED": 1, "AUTH_REQUIRED": 1, "BLOCKED": 0, "HELD": 0}
+    previous = client.get("/admin/dashboard?day=2026-12-14", headers=ADMIN_HEADERS).json()
+    assert previous["decision_counts"] == dict.fromkeys(dashboard["decision_counts"], 0)
     with engine.connect() as db:
         assert db.scalar(select(email_payment_codes.c.code_digest)) is None
 
@@ -105,6 +109,7 @@ def test_wrong_codes_are_limited_and_payment_stays_blocked(checkout):
     dashboard = client.get("/admin/dashboard", headers=ADMIN_HEADERS).json()
     assert dashboard["high_risk_blocked_count"] == 1
     assert dashboard["unread_alert_count"] == 2
+    assert dashboard["decision_counts"] == {"PROCEED": 0, "AUTH_REQUIRED": 0, "BLOCKED": 2, "HELD": 0}
     read = client.post(f"/admin/alerts/{alerts[1]['alert_id']}/read", headers=ADMIN_HEADERS)
     assert read.status_code == 200
     assert read.json()["reason"] == "EMAIL_OTP_FAILED"
@@ -124,6 +129,8 @@ def test_expired_code_can_be_resent_once(checkout):
     assert deliver.call_count == 1
     now[0] += timedelta(minutes=3)
     assert verify(client, route, first_id, first_code).json()["status"] == "AUTH_RETRY_AVAILABLE"
+    dashboard = client.get("/admin/dashboard", headers=ADMIN_HEADERS).json()
+    assert dashboard["decision_counts"]["AUTH_REQUIRED"] == 1
     assert client.get("/admin/alerts", headers=ADMIN_HEADERS).json()["items"] == []
     with patch("backend.email_otp.secrets.randbelow", side_effect=[int(first_code), (int(first_code) + 1) % 1_000_000]):
         resent = client.post(route + "/email/retry", headers=HEADERS).json()

@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -23,6 +24,8 @@ def test_admin_retraining_request_is_idempotent_and_reads_final_result(monkeypat
     monkeypatch.setattr(airflow, "_token", lambda: "fixture-token")
     runs = {}
     paused = True
+    final_value = {"state": "skipped", "reason": "skipped_insufficient_labels",
+                   "missing": {"new_confirmed": 9999, "train_fraud": 299}}
 
     def request(path, *, token=None, body=None, allowed_status=()):
         assert token == "fixture-token"
@@ -38,8 +41,7 @@ def test_admin_retraining_request_is_idempotent_and_reads_final_result(monkeypat
         if path.startswith(RUNS_PATH + "?"):
             return {"dag_runs": list(runs.values())}
         if path.endswith("/xcomEntries/return_value"):
-            return {"value": {"state": "skipped", "reason": "skipped_insufficient_labels",
-                              "missing": {"new_confirmed": 9999, "train_fraud": 299}}}
+            return {"value": final_value}
         return runs.get(path.rsplit("/", 1)[1])
 
     monkeypatch.setattr(airflow, "_request", request)
@@ -61,5 +63,21 @@ def test_admin_retraining_request_is_idempotent_and_reads_final_result(monkeypat
         assert client.get(path).json() == {"items": [first.json()]}
         assert client.get(path + "/..invalid").status_code == 422
         run_id = first.json()["dag_run_id"]
+        assert client.get(path + "/" + key).json()["comparison"] is None
         runs[run_id]["state"] = "success"
-        assert client.get(path + "/" + key).json()["result"]["state"] == "skipped"
+        skipped = client.get(path + "/" + key).json()
+        assert skipped["result"]["state"] == "skipped"
+        assert skipped["comparison"] is None
+
+        comparison = {
+            "selected": "lightgbm", "evaluation_rows": 58731, "evaluation_fraud": 2209,
+            "reference": {"fraud_below_71_amount": "261764.340000"},
+            "candidates": {"lightgbm": {"policy_counts": {"fraud_below_71_amount": None}}},
+        }
+        context = {"evaluation_start": "2026-12-01T00:00:00+00:00", "data_source": "mysql"}
+        final_value = json.dumps({"state": "completed", "comparison": comparison, "comparison_context": context})
+        completed = client.get(path + "/" + key).json()
+        assert completed["dag_run_id"] == run_id
+        assert completed["result"]["recommended_candidate"] == "lightgbm"
+        assert completed["comparison"] == comparison
+        assert completed["comparison_context"] == context

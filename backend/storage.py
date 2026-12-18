@@ -424,5 +424,19 @@ class Store:
             blocked_count.scalar_subquery().label("high_risk_blocked_count"),
             unread_count.scalar_subquery().label("unread_alert_count"),
         )
+        latest_decisions = select(func.max(decisions.c.decision_id).label("decision_id")).select_from(
+            decisions.join(predictions)
+        ).where(decisions_today).group_by(predictions.c.transaction_id).subquery()
+        status_query = select(decisions.c.response_status, func.count()).select_from(
+            decisions.join(latest_decisions, decisions.c.decision_id == latest_decisions.c.decision_id)
+        ).group_by(decisions.c.response_status)
         with self.engine.connect() as db:
-            return dict(db.execute(query).mappings().one())
+            totals = dict(db.execute(query).mappings().one())
+            status_counts = {status: count for status, count in db.execute(status_query)}
+        totals["decision_counts"] = {
+            "PROCEED": status_counts.get("PROCEED", 0),
+            "AUTH_REQUIRED": status_counts.get("AUTH_REQUIRED", 0) + status_counts.get("AUTH_RETRY_AVAILABLE", 0),
+            "BLOCKED": status_counts.get("BLOCKED", 0),
+            "HELD": status_counts.get("HELD", 0),
+        }
+        return totals
