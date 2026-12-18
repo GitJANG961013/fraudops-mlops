@@ -170,7 +170,7 @@ flowchart LR
 
 | 모의 결제 | 이메일 인증번호 5회 오입력으로 차단 |
 | --- | --- |
-| ![금액을 입력하고 결제 판정을 요청하는 모의 결제 화면](frontend/docs/guides/readme-demo/payment.png) | ![인증번호를 다섯 번 잘못 입력해 결제가 차단된 화면](frontend/docs/evaluation/19-email-75-wrong-5-blocked.png) |
+| ![금액을 입력하고 결제 판정을 요청하는 모의 결제 화면](frontend/docs/guides/readme-demo/payment.png) | ![인증번호를 다섯 번 잘못 입력해 결제가 차단된 화면](frontend/docs/guides/readme-demo/email-otp-failed.png) |
 
 | 관리자 로그인 | 운영 대시보드 |
 | --- | --- |
@@ -178,7 +178,7 @@ flowchart LR
 
 | 고위험 알림 · 이메일 인증 실패 | 거래 상세 |
 | --- | --- |
-| ![노란색 이메일 인증 실패 배지와 인증번호 5회 틀림 사유가 표시된 고위험 알림](frontend/docs/evaluation/20-alerts-unread-3-otp-yellow.png) | ![샘플 거래의 위험 점수와 차단 사유를 보여 주는 거래 상세](frontend/docs/guides/readme-demo/transaction-detail.png) |
+| ![노란색 이메일 인증 실패 배지와 인증번호 5회 틀림 사유가 표시된 고위험 알림](frontend/docs/guides/readme-demo/email-otp-failed-alert.png) | ![샘플 거래의 위험 점수와 차단 사유를 보여 주는 거래 상세](frontend/docs/guides/readme-demo/transaction-detail.png) |
 
 | 새 패턴 검토 대상 | 모델 관리 · 백테스트 예시 |
 | --- | --- |
@@ -215,7 +215,7 @@ flowchart LR
 
 관리자가 로그인한 뒤 **확정 거래 선택 → 요청 사유 입력 → 재학습 요청** 순서로 실행합니다. 아래쪽 이력에서 요청 ID, Airflow Run ID, 진행 상태와 완료·실패한 실행의 결과를 확인할 수 있습니다.
 
-##### 재학습 운영모델 교체 기준
+#### 재학습 운영모델 교체 기준
 
 기존 운영 모델이 충분히 학습하지 못한 사기 패턴을 반영하기 위해, 기존 확정 거래에 새로 확정된 거래를 더해 후보 모델을 학습합니다.
 
