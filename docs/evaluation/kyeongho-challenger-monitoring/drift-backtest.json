@@ -1,0 +1,127 @@
+{
+  "scope": "historical fixed backtest only",
+  "baseline_days": [
+    102,
+    130
+  ],
+  "baseline_rows": 88957,
+  "transaction_amount_bin_edges_internal": [
+    26.584999084472656,
+    35.95000076293945,
+    49.0,
+    57.95000076293945,
+    67.94999694824219,
+    100.0,
+    117.0,
+    159.9499969482422,
+    277.95001220703125
+  ],
+  "psi_alert_threshold": null,
+  "minimum_rows": 1000,
+  "v1_score_drift_status": "baseline_v1_scores_missing",
+  "recall_label_scope": "historical IEEE-CIS labels, not live DB",
+  "windows": [
+    {
+      "days": [
+        131,
+        137
+      ],
+      "transactions": 18589,
+      "amount_psi": 0.0027953774123929205,
+      "status": "measured"
+    },
+    {
+      "days": [
+        138,
+        144
+      ],
+      "transactions": 18417,
+      "amount_psi": 0.0007589703495355035,
+      "status": "measured"
+    },
+    {
+      "days": [
+        145,
+        151
+      ],
+      "transactions": 19035,
+      "amount_psi": 0.0011355312987759037,
+      "status": "measured"
+    },
+    {
+      "days": [
+        152,
+        158
+      ],
+      "transactions": 22018,
+      "amount_psi": 0.0024667623658872428,
+      "status": "measured"
+    },
+    {
+      "days": [
+        159,
+        161
+      ],
+      "transactions": 8577,
+      "amount_psi": null,
+      "status": "partial_window_or_insufficient_rows"
+    },
+    {
+      "days": [
+        162,
+        168
+      ],
+      "transactions": 21038,
+      "amount_psi": 0.007382056783561622,
+      "status": "measured",
+      "v1_fixed_backtest": {
+        "scored": 21038,
+        "fraud_labels": 729,
+        "flag_rate_at_71": 0.017682289190987736,
+        "flag_rate_at_81": 0.015115505276166936,
+        "recall_at_71": 0.3676268861454047,
+        "recall_at_81": 0.3443072702331962
+      }
+    },
+    {
+      "days": [
+        169,
+        175
+      ],
+      "transactions": 19941,
+      "amount_psi": 0.006457799829256883,
+      "status": "measured",
+      "v1_fixed_backtest": {
+        "scored": 19941,
+        "fraud_labels": 733,
+        "flag_rate_at_71": 0.018855624091068654,
+        "flag_rate_at_81": 0.01695000250739682,
+        "recall_at_71": 0.4120054570259209,
+        "recall_at_81": 0.39154160982264663
+      }
+    },
+    {
+      "days": [
+        176,
+        182
+      ],
+      "transactions": 17752,
+      "amount_psi": 0.0021476843021589905,
+      "status": "measured",
+      "v1_fixed_backtest": {
+        "scored": 17752,
+        "fraud_labels": 747,
+        "flag_rate_at_71": 0.021631365479945923,
+        "flag_rate_at_81": 0.018533123028391166,
+        "recall_at_71": 0.40829986613119146,
+        "recall_at_81": 0.3708165997322624
+      }
+    }
+  ],
+  "input_sha256": {
+    "train.parquet": "4051b8534978e0ee7a7b35db900ee36e667f086c95cb90b18abc25daacbd6e2a",
+    "calibration.parquet": "abdd34c744f93b45870bb088950424105f7a1a00af75ebad572d03fd2604987a",
+    "validation.parquet": "aa1d683377ab3cc677311d777599662294b7a110706bd0bfc9139a2fd04e6aa2",
+    "reference_scores.csv": "3b241e7c9fd2c1a75dbce6a25fe813a7643fb1d51498b221d98a614a789a3dd7"
+  }
+}
