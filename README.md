@@ -259,24 +259,7 @@ flowchart LR
 
 ### 3-2 한계와 발전 가능성
 
-```mermaid
-flowchart LR
-    accTitle: FraudOps AS-IS와 TO-BE
-    accDescr: 결제 환경과 재학습 효과에 대해 현재 검증 범위와 향후 검증 계획을 비교한다.
-
-    A["AS-IS · 결제 환경<br/>IEEE-CIS 과거 거래와 모의 결제 사용<br/>위험 점수·이메일 인증·차단·알림 검증"]
-    B["TO-BE · PG·카드사 테스트 환경 검증<br/>승인 결과와 확정 라벨을 거래 ID로 연결<br/>사기 미탐률·정상 오차단율·인증 이탈률 측정"]
-    C["AS-IS · 재학습 효과<br/>같은 평가 거래 58,731건에서 모델 비교<br/>새 기기·브라우저 등은 검토 사유로 기록"]
-    D["TO-BE · 새 사기 패턴별 검증<br/>패턴별 확정 거래로 별도 평가군 구성<br/>같은 거래에서 모델별 탐지율·오차단율 비교"]
-
-    A --> B
-    C --> D
-
-    classDef current fill:#eff4fa,stroke:#7b91ab,color:#172b42
-    classDef future fill:#e7f5f2,stroke:#4b9589,color:#153b34
-    class A,C current
-    class B,D future
-```
+![FraudOps AS-IS와 TO-BE. 과거 거래와 모의 결제 검증에서 PG·카드사 테스트 환경 검증으로, 전체 평가 거래의 모델 비교에서 새 사기 패턴별 재학습 검증으로 확장하는 계획](docs/evaluation/fraudops-as-is-to-be.png)
 
 ## 4. 배포 및 실행
 
