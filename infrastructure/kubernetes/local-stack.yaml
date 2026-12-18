@@ -1,0 +1,299 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fraudops-local
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fraudops-training-inputs
+  namespace: fraudops-local
+data: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fraudops-airflow-state
+  namespace: fraudops-local
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fraudops-replay-data
+  namespace: fraudops-local
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraudops-redis
+  namespace: fraudops-local
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: fraudops-redis}
+  template:
+    metadata:
+      labels: {app: fraudops-redis}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          args: [redis-server, /redis-config/redis.conf]
+          ports:
+            - {name: redis, containerPort: 6379}
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef: {name: fraudops-redis-auth, key: password}
+          readinessProbe:
+            exec: {command: [redis-cli, ping]}
+            periodSeconds: 3
+          volumeMounts:
+            - {name: config, mountPath: /redis-config, readOnly: true}
+      volumes:
+        - name: config
+          secret: {secretName: fraudops-redis-auth, items: [{key: redis.conf, path: redis.conf}]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraudops-redis
+  namespace: fraudops-local
+spec:
+  selector: {app: fraudops-redis}
+  ports:
+    - {name: redis, port: 6379, targetPort: redis}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraudops-backend
+  namespace: fraudops-local
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: fraudops-backend}
+  template:
+    metadata:
+      labels: {app: fraudops-backend}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001
+      initContainers:
+        - name: reference-bundle
+          image: fraudops-backend:kube-ha-local
+          imagePullPolicy: Never
+          command: [python, /bootstrap/fetch-model-bundle.py]
+          envFrom:
+            - secretRef: {name: fraudops-mlflow-reader}
+          env:
+            - {name: FRAUDOPS_REFERENCE_VERSION, value: '1'}
+            - {name: FRAUDOPS_MODEL_ARTIFACTS, value: /models}
+            - {name: MLFLOW_TRACKING_SERVER_CERT_PATH, value: /certs/mlflow.pem}
+          volumeMounts:
+            - {name: bootstrap, mountPath: /bootstrap, readOnly: true}
+            - {name: certificates, mountPath: /certs, readOnly: true}
+            - {name: models, mountPath: /models}
+      containers:
+        - name: api
+          image: fraudops-backend:kube-ha-local
+          imagePullPolicy: Never
+          command: [python, /bootstrap/backend-launch.py]
+          ports:
+            - {name: http, containerPort: 8000}
+          envFrom:
+            - secretRef: {name: fraudops-backend-config}
+            - secretRef: {name: fraudops-payment-test}
+            - secretRef: {name: fraudops-mlflow-reader}
+          env:
+            - {name: PYTHONPATH, value: /app}
+            - {name: FRAUDOPS_DB_HOST, value: host.docker.internal}
+            - {name: FRAUDOPS_AUTH_METHOD, value: EMAIL_OTP}
+            - {name: FRAUDOPS_SMTP_HOST, value: localhost}
+            - {name: FRAUDOPS_SMTP_PORT, value: '8465'}
+            - {name: SSL_CERT_FILE, value: /certs/smtp.pem}
+            - {name: FRAUDOPS_REFERENCE_VERSION, value: '1'}
+            - {name: FRAUDOPS_REDIS_HOST, value: fraudops-redis}
+            - name: FRAUDOPS_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: fraudops-redis-auth, key: password}
+            - {name: FRAUDOPS_MODEL_ARTIFACTS, value: /models}
+            - {name: MLFLOW_TRACKING_SERVER_CERT_PATH, value: /certs/mlflow.pem}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 4
+            failureThreshold: 45
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 15
+          volumeMounts:
+            - {name: bootstrap, mountPath: /bootstrap, readOnly: true}
+            - {name: certificates, mountPath: /certs, readOnly: true}
+            - {name: models, mountPath: /models, readOnly: true}
+        - name: smtp-relay
+          image: fraudops-backend:kube-ha-local
+          imagePullPolicy: Never
+          command: [python, /bootstrap/smtp-relay.py]
+          volumeMounts:
+            - {name: bootstrap, mountPath: /bootstrap, readOnly: true}
+      volumes:
+        - name: bootstrap
+          configMap: {name: fraudops-bootstrap}
+        - name: certificates
+          configMap: {name: fraudops-local-ca}
+        - name: models
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraudops-backend
+  namespace: fraudops-local
+spec:
+  selector: {app: fraudops-backend}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraudops-frontend
+  namespace: fraudops-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: fraudops-frontend}
+  template:
+    metadata:
+      labels: {app: fraudops-frontend}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: web
+          image: fraudops-frontend:integrated-8b6b809
+          imagePullPolicy: Never
+          ports:
+            - {name: http, containerPort: 5173}
+          envFrom:
+            - secretRef: {name: fraudops-payment-test}
+          env:
+            - {name: FRAUDOPS_API_ORIGIN, value: 'http://fraudops-backend:8000'}
+            - {name: FRAUDOPS_PAY_ORIGIN, value: 'http://fraudops-backend:8000'}
+          readinessProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: replay, mountPath: /app/ieee-fraud-detection}
+      volumes:
+        - name: replay
+          persistentVolumeClaim: {claimName: fraudops-replay-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraudops-frontend
+  namespace: fraudops-local
+spec:
+  selector: {app: fraudops-frontend}
+  ports:
+    - {name: http, port: 5173, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraudops-airflow
+  namespace: fraudops-local
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: fraudops-airflow}
+  template:
+    metadata:
+      labels: {app: fraudops-airflow}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 0
+      initContainers:
+        - name: reference-bundle
+          image: fraudops-airflow-kube:integrated-8b6b809
+          imagePullPolicy: Never
+          command: [python, /bootstrap/fetch-model-bundle.py]
+          envFrom:
+            - secretRef: {name: fraudops-mlflow-airflow}
+          env:
+            - {name: FRAUDOPS_REFERENCE_VERSION, value: '1'}
+            - {name: FRAUDOPS_MODEL_ARTIFACTS, value: /opt/airflow/fraudops/models}
+            - {name: MLFLOW_TRACKING_SERVER_CERT_PATH, value: /certs/mlflow.pem}
+          volumeMounts:
+            - {name: bootstrap, mountPath: /bootstrap, readOnly: true}
+            - {name: certificates, mountPath: /certs, readOnly: true}
+            - {name: state, mountPath: /opt/airflow}
+      containers:
+        - name: airflow
+          image: fraudops-airflow-kube:integrated-8b6b809
+          imagePullPolicy: Never
+          args: [standalone]
+          ports:
+            - {name: http, containerPort: 8080}
+          envFrom:
+            - secretRef: {name: fraudops-airflow-db}
+            - secretRef: {name: fraudops-mlflow-airflow}
+            - configMapRef: {name: fraudops-training-inputs}
+          env:
+            - {name: AIRFLOW__CORE__LOAD_EXAMPLES, value: 'False'}
+            - {name: AIRFLOW__CORE__DAGS_FOLDER, value: /opt/fraudops/dags}
+            - {name: FRAUDOPS_DB_HOST, value: host.docker.internal}
+            - {name: FRAUDOPS_DB_NAME, value: fraudops}
+            - {name: FRAUDOPS_ML_SOURCE, value: /team/ml}
+            - {name: FRAUDOPS_REFERENCE_VERSION, value: '1'}
+            - {name: FRAUDOPS_MODEL_ARTIFACTS, value: /opt/airflow/fraudops/models}
+            - {name: FRAUDOPS_INPUT_SCHEMA, value: /opt/airflow/fraudops/models/1/input_schema.json}
+            - {name: FRAUDOPS_RETRAIN_OUTPUT, value: /opt/airflow/fraudops/runs}
+            - {name: MLFLOW_TRACKING_SERVER_CERT_PATH, value: /certs/mlflow.pem}
+          readinessProbe:
+            httpGet: {path: /api/v2/monitor/health, port: http}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: certificates, mountPath: /certs, readOnly: true}
+            - {name: state, mountPath: /opt/airflow}
+      volumes:
+        - name: bootstrap
+          configMap: {name: fraudops-bootstrap}
+        - name: certificates
+          configMap: {name: fraudops-local-ca}
+        - name: state
+          persistentVolumeClaim: {claimName: fraudops-airflow-state}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraudops-airflow
+  namespace: fraudops-local
+spec:
+  selector: {app: fraudops-airflow}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

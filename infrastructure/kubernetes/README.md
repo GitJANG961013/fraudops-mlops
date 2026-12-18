@@ -1,0 +1,83 @@
+# FraudOps Docker Desktop Kubernetes
+
+Docker Desktop의 `docker-desktop` 컨텍스트와 `fraudops-local` 네임스페이스를 사용한다. 이 PC의 기존 MySQL, MLflow 테스트 Registry, 테스트 SMTP를 사용한다.
+
+```text
+브라우저 localhost:5175 → 프론트 서비스 → FastAPI 서비스 → FastAPI 파드 2개
+                                                              ├─ Redis 세션 서비스
+                                                              ├─ 호스트 MySQL·MLflow
+                                                              └─ 파드 내부 SMTP 릴레이 → 호스트 SMTP
+브라우저 localhost:8082 → Airflow 서비스 → 호스트 MySQL·MLflow
+```
+
+| 워크로드 | 로컬 Docker 이미지 |
+| --- | --- |
+| 프론트 | `fraudops-frontend:integrated-8b6b809` |
+| FastAPI / SMTP 릴레이 | `fraudops-backend:kube-ha-local` |
+| 관리자 세션 | `redis:7.4-alpine` |
+| Airflow | `fraudops-airflow-kube:integrated-8b6b809` |
+
+프론트의 `/api`와 `/pay` 요청은 쿠버네티스 내부의 FastAPI 서비스로 전달된다. 관리자·결제 인증 설정은 로컬 설정 파일에서 Kubernetes Secret으로 로드된다. Airflow 이력과 거래 재생용 CSV는 각각 별도 PVC에 보관된다.
+
+FastAPI 파드 두 개는 Redis에서 관리자 세션과 로그인 시도 제한을 공유한다. 세션 TTL은 1시간이다. 두 파드는 같은 MLflow 숫자 버전 `1`을 불러오고, 서빙 샘플 점수를 검증한 뒤 요청을 받는다. Redis는 로컬 시연용 단일 인스턴스이며 Redis가 재시작되면 관리자 재로그인이 필요하다.
+
+## 로컬 설정 파일
+
+배포 스크립트는 아래 파일을 로컬 작업공간의 `.venv`에서 읽는다. 저장소 체크아웃과 설정 파일이 있는 작업공간이 다르면 `FRAUDOPS_LOCAL_WORKSPACE`를 설정 파일이 있는 작업공간의 절대 경로로 지정한다. Redis 비밀번호는 첫 배포 때 생성하며 이후 배포에서는 기존 Secret의 값을 재사용한다.
+
+| 상대 경로 | 용도 |
+| --- | --- |
+| `fraudops-integration-state/local-access.json` | 로컬 관리자 및 결제 시연 설정 |
+| `fraudops-integration-state/local-db.json` | 호스트 MySQL 접속 설정 |
+| `fraudops-email-smtp.env`와 `fraudops-team-email-demo/demo-cert.pem` | 테스트 SMTP 접속 설정과 TLS 인증서 |
+| `fraudops-retraining-staging/backend-reader.env`, `kyeongho-airflow.env`, `mlflow-test-ca.pem` | MLflow 조회·재학습 접속 설정과 TLS 인증서 |
+| `fraudops-airflow-state/mysql.env` | Airflow의 확정 거래 조회 계정 |
+
+## 시작
+
+1. Docker Desktop의 **Kubernetes**에서 로컬 클러스터를 시작한다. [Docker Desktop Kubernetes 안내](https://docs.docker.com/desktop/use-desktop/kubernetes/)
+2. kind 모드에서는 클러스터 설정의 **Show system containers**를 켜서 Docker CLI에서 노드에 접근할 수 있게 한다. 프로젝트 루트에서 새 백엔드 이미지를 빌드한 뒤, 준비된 프론트·Airflow 이미지와 함께 노드에 가져와 배포한다.
+
+   ```powershell
+   docker build --build-context ml=./ml --tag fraudops-backend:kube-ha-local ./backend
+   .\.venv\Scripts\python.exe infrastructure\kubernetes\deploy-local.py --load-kind-images
+   ```
+
+   프론트·Airflow 이미지가 없는 경우 저장소 루트에서 함께 준비한다.
+
+   ```powershell
+   docker build --file infrastructure/docker/frontend.Dockerfile --tag fraudops-frontend:integrated-8b6b809 ./frontend
+   docker build --file airflow/Dockerfile.retraining --tag fraudops-retraining:integrated-8b6b809 ./airflow
+   docker build --file infrastructure/docker/airflow-runtime.Dockerfile --tag fraudops-airflow-kube:integrated-8b6b809 .
+   ```
+
+   이미지가 노드에 준비된 경우 `--load-kind-images`를 생략할 수 있다. 재빌드한 이미지를 실행 중인 배포에 적용하려면 이미지를 가져온 뒤 백엔드 Deployment를 롤링 재시작한다.
+
+3. 프론트 `http://localhost:5175/`와 Airflow `http://127.0.0.1:8082/`를 연다. 프론트 로그인은 로컬 관리자 설정의 계정을 사용한다.
+
+배포 상태는 `kubectl --context docker-desktop -n fraudops-local get pods,svc,pvc`로 확인한다. 첫 후보 학습 전에 실제 확정 라벨 출처와 UTC 집계 기준을 `fraudops-training-inputs` 설정에 넣어야 한다.
+
+## 백엔드 확인
+
+```powershell
+kubectl --context docker-desktop -n fraudops-local get deployment fraudops-backend
+kubectl --context docker-desktop -n fraudops-local get endpointslice -l kubernetes.io/service-name=fraudops-backend
+Invoke-RestMethod http://localhost:5175/api/health/model
+```
+
+Deployment가 `2/2`이고 모델 확인 경로가 `model_version: 1`을 반환하는지 확인한다. 단일 노드 구성에서 확인할 수 있는 범위는 백엔드 파드 장애 전환이다. PC나 노드 일시 중단에 대비하려면 별도의 장애 영역이 필요하다.
+
+검증 스크립트는 각 파드에 직접 요청해 모델 버전과 공유 세션을 확인하고, 같은 모의 결제 요청의 거래 ID와 판정을 대조한다. `--failover`는 두 파드 중 한 개를 삭제한 뒤 남은 파드를 통한 응답과 Deployment 복구를 확인한다. 로컬 테스트 클러스터에서만 실행한다.
+
+```powershell
+.\.venv\Scripts\python.exe infrastructure\kubernetes\smoke-local.py
+.\.venv\Scripts\python.exe infrastructure\kubernetes\smoke-local.py --failover
+```
+
+[백엔드 이중화 검증 기록](evidence/backend-failover.md)
+
+## MLflow 연동과 배포 범위
+
+파드의 초기화 컨테이너는 MLflow Registry에서 지정한 `fraud-model` 숫자 버전의 `serving/` 산출물을 가져온다. FastAPI는 같은 버전의 모델과 전처리 묶음을 로드한 뒤 샘플 검증이 끝나면 서비스를 시작한다. 이 구성의 배포 버전은 `local-stack.yaml`에 지정한 `1`이다.
+
+재학습 DAG는 조건을 통과한 후보를 선택하고 옵션에 따라 `@challenger`로 등록할 수 있다. 후보 등록 결과를 Kubernetes 배포와 자동으로 연결하는 단계는 구현 범위에 남아 있다. 이를 연결하려면 검증된 후보의 숫자 버전을 배포 설정에 반영하고, 롤링 교체 후 두 파드의 실제 적용 버전을 확인하며, 장애·성능 저하 시 직전 버전과 전처리 묶음으로 복구하는 절차가 필요하다. [Airflow 재학습 실행 안내](../../airflow/README-service-retraining.md)

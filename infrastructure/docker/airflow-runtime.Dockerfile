@@ -1,0 +1,8 @@
+ARG AIRFLOW_BASE=fraudops-retraining:integrated-8b6b809
+FROM ${AIRFLOW_BASE}
+
+COPY --chown=airflow:root airflow/dags/fraudops_retraining*.py /opt/fraudops/dags/
+COPY --chown=airflow:root ml/config.py /team/ml/config.py
+COPY --chown=airflow:root ml/training/ /team/ml/training/
+COPY --chown=airflow:root ml/preprocessing/ /team/ml/preprocessing/
+COPY --chown=airflow:root ml/serving/ /team/ml/serving/

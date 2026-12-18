@@ -1,0 +1,13 @@
+**
+!airflow/
+!airflow/dags/
+!airflow/dags/fraudops_retraining*.py
+!ml/
+!ml/config.py
+!ml/training/
+!ml/training/**
+!ml/preprocessing/
+!ml/preprocessing/**
+!ml/serving/
+!ml/serving/**
+**/__pycache__
