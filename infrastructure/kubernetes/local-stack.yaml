@@ -104,6 +104,9 @@ spec:
             - secretRef: {name: fraudops-mlflow-reader}
           env:
             - {name: FRAUDOPS_REFERENCE_VERSION, value: '1'}
+            - name: FRAUDOPS_DEPLOYED_MODEL_VERSION
+              valueFrom:
+                fieldRef: {fieldPath: "metadata.annotations['fraudops/model-version']"}
             - {name: FRAUDOPS_MODEL_ARTIFACTS, value: /models}
             - {name: MLFLOW_TRACKING_SERVER_CERT_PATH, value: /certs/mlflow.pem}
           volumeMounts:
@@ -129,6 +132,12 @@ spec:
             - {name: FRAUDOPS_SMTP_PORT, value: '8465'}
             - {name: SSL_CERT_FILE, value: /certs/smtp.pem}
             - {name: FRAUDOPS_REFERENCE_VERSION, value: '1'}
+            - name: FRAUDOPS_DEPLOYED_MODEL_VERSION
+              valueFrom:
+                fieldRef: {fieldPath: "metadata.annotations['fraudops/model-version']"}
+            - name: FRAUDOPS_MODEL_ROLLOUT_ENABLED
+              valueFrom:
+                configMapKeyRef: {name: fraudops-model-rollout, key: enabled, optional: true}
             - {name: FRAUDOPS_REDIS_HOST, value: fraudops-redis}
             - name: FRAUDOPS_REDIS_PASSWORD
               valueFrom:

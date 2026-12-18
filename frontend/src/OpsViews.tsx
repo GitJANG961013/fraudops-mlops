@@ -13,6 +13,7 @@ import { ModelEvidence } from './ModelEvidence';
 import { ModelCharts } from './ModelCharts';
 import { ConfusionCard } from './ModelErrors';
 import { LiveComparison, type CurrentModel, type RetrainingRun } from './LiveModelMetrics';
+import { ModelTransitions } from './ModelTransitions';
 import { evaluation, days, type Evidence } from './backtestResults';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import type { Alert, Page, Transaction } from './api';
@@ -108,8 +109,8 @@ export function PipelineStrip({status,demo,model}:{status:SystemStatus;demo:bool
 }
 
 /** 모델 관리 (M04 시안을 앱으로) / Model management */
-export function ModelView({ demo, model, run, message }: {
-  demo: boolean; model?: CurrentModel; run?: RetrainingRun; message: string;
+export function ModelView({ api, demo, model, run, message }: {
+  api: Api; demo: boolean; model?: CurrentModel; run?: RetrainingRun; message: string;
 }) {
   const [params] = useSearchParams();
   const evidence = params.get('view') === 'evidence';
@@ -121,18 +122,13 @@ export function ModelView({ demo, model, run, message }: {
     </div>
     {evidence ? run ? <><LiveComparison run={run} view="evidence" /><details><summary>고정 백테스트 자료 보기</summary><ModelEvidence /></details></>
       : <><p className="o-note">{message} · 아래는 고정 백테스트 자료입니다.</p><ModelEvidence /></>
-      : <ModelOverview demo={demo} model={model} run={run} message={message} />}
+      : <><ModelOverview demo={demo} model={model} run={run} message={message} /><ModelTransitions api={api} demo={demo} model={model} /></>}
   </>;
 }
 
 function ModelOverview({ demo, model, run, message }: {
   demo: boolean; model?: CurrentModel; run?: RetrainingRun; message: string;
 }) {
-  const history: [string, string, string, string, string][] = [
-    ['2026-12-15 10:20', '전환', 'v1 → v2 (LightGBM 후보)', 'fraudops', '드리프트로 재현율 하락, 후보 AP 개선'],
-    ['2026-12-16 15:05', '복구', 'v2 → v1', 'fraudops', '오탐 늘어 원래 모델로 되돌림'],
-    ['2026-12-11 14:02', '첫 배포', 'v1', 'fraudops', '첫 배포'],
-  ];
   // [항목, v1, LightGBM 튜닝, XGBoost 튜닝, 낮을수록 좋음] · 시드 평균, 값은 backtestResults.ts의 evaluation
   const [v1m, lgm, xgm] = evaluation.evidence, TEST = days(evaluation.test.days);
   const metric = (label: string, get: (e: Evidence) => number, low: boolean, f: (v: number) => string, short: string): [string, number, number, number, boolean, (v: number) => string, string] =>
@@ -183,10 +179,6 @@ function ModelOverview({ demo, model, run, message }: {
       <div className="o-diff"><b>확인 중 · 결과가 서로 다름</b><p>12/16 Airflow 재학습 검증(같은 평가 거래 {evaluation.test.total.toLocaleString('en-US')}건, 로컬 실행·깃 반영 전)에서는 LightGBM은 교체 조건 5개를 통과했고, <b>XGBoost는 71점·81점 재현율 조건에 미달</b>했습니다. 위 표(커밋된 백테스트 문서)에서는 둘 다 통과라서, ML 쪽 확인이 끝나면 이 표를 맞춥니다. 적용 검토 대상은 양쪽 모두 LightGBM입니다.</p></div>
       <Source>docs/evaluation/02-retrain-model-evidence.md · 02-retrain-seed-results.md (시드 3개 평균)</Source></section>
     </details>
-    <section className="o-card"><div className="o-hd"><h2>전환 · 복구 이력</h2><span><Tag kind="example" /> <Tag kind="backend" title="모델 전환 기록 API가 아직 없음" /></span></div>
-      <div className="o-table"><table><thead><tr><th>시각</th><th>구분</th><th>버전</th><th>담당자</th><th>사유</th></tr></thead><tbody>{history.map(h => <tr key={h[0]}><td>{h[0]}</td><td><span className={'o-pill ' + (h[1] === '복구' ? 'back' : 'ok')}>{h[1]}</span></td><td>{h[2]}</td><td><span className="o-who-chip"><i>{h[3].slice(0, 1).toUpperCase()}</i>{h[3]}</span></td><td>{h[4]}</td></tr>)}</tbody></table></div>
-      <p className="o-muted">예시 · 승격·복구 실행 및 이력 API 연동 전</p>
-      <div className="o-actions"><button className="secondary" disabled>승격 승인</button><button className="secondary" disabled>이전 버전으로 복구</button></div></section>
   </>;
 }
 
@@ -297,7 +289,7 @@ export function ConnectionView({ status }: { status: SystemStatus }) {
     ['재학습 검토 대상', 'GET /admin/transactions?review_only=true', 'live', ''],
     ['모의 결제 · 이메일 인증', 'POST /transactions, /email/send·verify·retry', 'live', '결제 테스트 키는 개발 서버가 붙임'],
     ['재학습 요청', 'GET · POST /admin/retraining/requests', 'live', '백엔드에 Airflow 연결 설정 필요'],
-    ['모델 전환 · 복구 (담당자 기록)', '없음', 'backend', '전환·이력 API 필요 (담당자·사유·시각 저장)'],
+    ['모델 전환 · 복구 (담당자 기록)', 'GET · POST /admin/models/transitions', 'live', 'Kubernetes 전환 작업자 활성화 필요'],
     ['모델 성능 · 후보 비교', 'GET /admin/retraining/requests/{key}', 'live', '완료된 Airflow 비교 실행 필요'],
     ['현재 운영 모델', 'GET /admin/models/current', 'live', 'Registry champion과 응답 인스턴스의 서빙 버전'],
     ['드리프트 감시', '없음', 'example', '감시 DAG 결과 API 필요'],
@@ -328,7 +320,7 @@ function writeNotes(v: Record<string, boolean>) { try { localStorage.setItem(NOT
 function useNotes() { const [v, setV] = useState(readNotes); useEffect(() => { const on = () => setV(readNotes()); window.addEventListener(NOTE_KEY, on); return () => window.removeEventListener(NOTE_KEY, on); }, []); return v; }
 const NOTES: Record<string, { tag: string; title: string; body: string; why: string[] }> = {
   drift: { tag: '그림과 다름', title: '드리프트', body: '아키텍처 그림에는 없는 화면이에요. 그림에서 재학습을 시작하는 기준은 "실제 정답 충분"(신규 확정 10,000건·사기 300건) 하나뿐이에요.', why: ['왜 넣었나: 재학습이 왜 필요한지 재현율 하락(46.9→36.9)으로 보여 주려고', '숫자는 신경호님 문서의 예시'] },
-  models: { tag: '모델 정보', title: '운영 버전과 후보 비교', body: '운영 모델 카드에서 Registry의 champion과 응답 서버가 로드한 버전을 확인합니다. 후보 지표는 최근 완료된 재학습 실행의 같은 평가 거래를 기준으로 합니다.', why: ['승격·복구 실행과 이력은 API 연동 전입니다.', '고정 백테스트에는 여러 실행의 지표가 포함되어 별도로 표시합니다.'] },
+  models: { tag: '모델 정보', title: '운영 버전과 후보 비교', body: '운영 모델 카드에서 Registry의 champion과 응답 서버가 로드한 버전을 확인합니다. 후보 지표는 최근 완료된 재학습 실행의 같은 평가 거래를 기준으로 합니다.', why: ['승격·복구는 Kubernetes 전환 작업자가 활성화된 환경에서 실행됩니다.', '고정 백테스트에는 여러 실행의 지표가 포함되어 별도로 표시합니다.'] },
   dash: { tag: '일별 집계', title: '거래 대응 현황', body: '선택일에 저장된 거래별 마지막 판정을 집계합니다.', why: ['추가 인증에는 재인증 가능 상태가 포함됩니다.', '숫자 카드·최근 거래·알림은 주기적으로 갱신됩니다.'] },
   replay: { tag: '시연용', title: 'IEEE 재생 → 결제 API', body: '캐글 IEEE-CIS 131~161일차 86,636건을 시간순으로 결제 API에 보내서, 서버 판정 → DB → 대시보드가 실제로 움직이게 합니다.', why: ['원본 CSV는 각자 PC의 ieee-fraud-detection 폴더 (깃에 없음)', '개발 서버(npm run dev)에서만 동작. 배포 서버용은 같은 일을 하는 파이썬 스크립트가 필요 (프론트)', '"사기 섞기"는 같은 기간 실제 사기 거래를 끼워 넣음. 이때 사기 비율·성능은 운영 수치 아님', '연결 서버가 모의 점수면 노란 경고가 뜸. 실제 모델 서버로 다시 보내야 함'] },
   errors: { tag: '백테스트', title: '성능·비용 분석', body: '확정 정답과 시드 42 예측을 비교합니다. 비용은 화면에서 바꿀 수 있는 가정입니다.', why: ['71점 이상에서 81점 이상을 빼면 인증 대상입니다.', '인증 사기 방지율은 실측값이 아닙니다.', '거래일 +120일은 라벨 지연 시연용 설정입니다.'] },

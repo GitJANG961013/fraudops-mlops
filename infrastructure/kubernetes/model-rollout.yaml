@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fraudops-model-rollout
+  namespace: fraudops-local
+data:
+  enabled: '1'
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fraudops-model-rollout
+  namespace: fraudops-local
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: fraudops-model-rollout
+  namespace: fraudops-local
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [fraudops-backend]
+    verbs: [get, patch]
+  - apiGroups: ['']
+    resources: [endpoints]
+    resourceNames: [fraudops-backend]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: fraudops-model-rollout
+  namespace: fraudops-local
+subjects:
+  - kind: ServiceAccount
+    name: fraudops-model-rollout
+    namespace: fraudops-local
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: fraudops-model-rollout
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraudops-model-rollout
+  namespace: fraudops-local
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: fraudops-model-rollout}
+  template:
+    metadata:
+      labels: {app: fraudops-model-rollout}
+    spec:
+      serviceAccountName: fraudops-model-rollout
+      containers:
+        - name: worker
+          image: fraudops-backend:kube-ha-local
+          imagePullPolicy: Never
+          command: [python, -m, backend.model_rollout_worker]
+          envFrom:
+            - secretRef: {name: fraudops-mlflow-rollout-writer}
+          env:
+            - {name: FRAUDOPS_DB_HOST, value: host.docker.internal}
+            - {name: MLFLOW_TRACKING_SERVER_CERT_PATH, value: /certs/mlflow.pem}
+            - {name: MLFLOW_HTTP_REQUEST_TIMEOUT, value: '5'}
+            - {name: MLFLOW_HTTP_REQUEST_MAX_RETRIES, value: '1'}
+            - name: FRAUDOPS_DB_USER
+              valueFrom:
+                secretKeyRef: {name: fraudops-backend-config, key: FRAUDOPS_DB_USER}
+            - name: FRAUDOPS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: fraudops-backend-config, key: FRAUDOPS_DB_PASSWORD}
+          volumeMounts:
+            - {name: certificates, mountPath: /certs, readOnly: true}
+      volumes:
+        - name: certificates
+          configMap: {name: fraudops-local-ca}

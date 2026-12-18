@@ -80,4 +80,14 @@ Deployment가 `2/2`이고 모델 확인 경로가 `model_version: 1`을 반환�
 
 파드의 초기화 컨테이너는 MLflow Registry에서 지정한 `fraud-model` 숫자 버전의 `serving/` 산출물을 가져온다. FastAPI는 같은 버전의 모델과 전처리 묶음을 로드한 뒤 샘플 검증이 끝나면 서비스를 시작한다. 이 구성의 배포 버전은 `local-stack.yaml`에 지정한 `1`이다.
 
-재학습 DAG는 조건을 통과한 후보를 선택하고 옵션에 따라 `@challenger`로 등록할 수 있다. 후보 등록 결과를 Kubernetes 배포와 자동으로 연결하는 단계는 구현 범위에 남아 있다. 이를 연결하려면 검증된 후보의 숫자 버전을 배포 설정에 반영하고, 롤링 교체 후 두 파드의 실제 적용 버전을 확인하며, 장애·성능 저하 시 직전 버전과 전처리 묶음으로 복구하는 절차가 필요하다. [Airflow 재학습 실행 안내](../../airflow/README-service-retraining.md)
+재학습 DAG는 조건을 통과한 후보를 `@challenger`로 등록할 수 있다. 서비스 요청의 비교 결과는 별도로 검토한다. 모델 관리 화면에서는 Registry에 검증된 `@challenger`의 숫자 버전과 승인 사유를 입력해 승격을 요청한다. [Airflow 재학습 실행 안내](../../airflow/README-service-retraining.md)
+
+## 관리자 승격·복구 활성화
+
+1. [014 마이그레이션](../../database/014_model_transitions.sql)을 테스트 MySQL에 적용하고, 배포에서 사용하는 앱 DB 계정에 `fraudops.model_transitions`의 `SELECT`, `INSERT`, `UPDATE` 권한을 부여한다.
+2. 갱신한 백엔드와 프론트 이미지를 위 방식으로 빌드한다. 테스트 Registry에서 `fraud-model`의 `champion`을 갱신할 수 있는 서비스 계정의 `MLFLOW_TRACKING_*` 설정 파일을 저장소 밖에 둔다.
+3. 위 배포 명령에 `--model-rollout-mlflow-env <설정 파일>`을 추가한다. 이 옵션은 전환 작업자와 모델 관리 버튼을 활성화한다. 전환 작업자만 지정한 Registry 계정과 백엔드 Deployment 수정 권한을 사용한다.
+
+승격 엔드포인트는 현재 버전, 목표 버전, 사유와 로그인한 관리자를 기록한다. 별도 작업자가 백엔드 파드를 롤링 교체하고, 서비스에 등록된 각 파드의 `/health/model`에서 목표 버전을 확인한 뒤 Registry `champion`을 변경한다. 중간에 실패하면 이전 버전의 서빙 상태와 별칭을 복원한다. 작업자 재시작 후에도 진행 중이거나 복원 중인 요청을 이어서 처리한다.
+
+복구 버튼은 마지막 완료 이력에 기록된 이전 버전을 적용한다. 배포를 다시 적용하더라도 작업자가 기록한 버전에는 파드 템플릿의 `fraudops/model-version` 주석을 사용한다. 관리자 화면의 전환 이력에서 요청자, 사유, 이전·목표 버전, 시각, 처리 상태를 확인할 수 있다.

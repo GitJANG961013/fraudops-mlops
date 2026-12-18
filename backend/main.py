@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.email_otp import EmailOTP
+from backend import model_rollout
 from backend.passkeys import Passkeys
 from backend.retraining import AirflowRetraining, KEY_PATTERN, RetrainingRequest
 from backend.scoring import DemoScorer, MLflowScorer
@@ -332,6 +333,23 @@ def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None)
         if isinstance(scorer, MLflowScorer):
             return scorer.model_info()
         return {"model_name": "fraud-model", "registry_version": None, "serving": None}
+
+    rollout_enabled = os.getenv("FRAUDOPS_MODEL_ROLLOUT_ENABLED") == "1" and admin_sessions is not None
+
+    @app.get("/admin/models/transitions", dependencies=[admin])
+    def admin_model_transitions():
+        if not rollout_enabled:
+            return {"enabled": False, "items": []}
+        with store.engine.connect() as db:
+            return {"enabled": True, "items": model_rollout.history(db)}
+
+    @app.post("/admin/models/transitions", status_code=202)
+    def admin_request_model_transition(request: Request, payload: model_rollout.TransitionRequest,
+                                       idempotency_key: Annotated[str, Header(pattern=KEY_PATTERN)]):
+        if not rollout_enabled:
+            raise HTTPException(503, "Model transitions are disabled")
+        actor = admin_sessions.require_session(request)["username"]
+        return model_rollout.submit(store.engine, idempotency_key, actor, payload)
 
     @app.get("/admin/transactions", dependencies=[admin])
     def list_transactions(

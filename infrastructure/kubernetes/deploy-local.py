@@ -68,7 +68,7 @@ def configure_redis():
     })
 
 
-def configure():
+def configure(rollout_env=None):
     ui = json.loads((STATE / 'local-access.json').read_text(encoding='utf-8'))
     database = json.loads((STATE / 'local-db.json').read_text(encoding='utf-8'))
     backend = {'FRAUDOPS_DB_USER': database['username'], 'FRAUDOPS_DB_PASSWORD': database['password'],
@@ -96,6 +96,14 @@ def configure():
         'mlflow.pem': (STAGING / 'mlflow-test-ca.pem').read_text(encoding='ascii'),
         'smtp.pem': (LOCAL_WORKSPACE / '.venv/fraudops-team-email-demo/demo-cert.pem').read_text(encoding='ascii'),
     })
+    if rollout_env is not None:
+        writer = read_env(rollout_env, 'MLFLOW_TRACKING_')
+        if not writer.get('MLFLOW_TRACKING_URI'):
+            raise ValueError('The rollout environment must include MLFLOW_TRACKING_URI')
+        apply_object('Secret', 'fraudops-mlflow-rollout-writer', writer)
+        kubectl('apply', '-f', str(DIRECTORY / 'model-rollout.yaml'))
+        # The feature setting is an environment variable read at API process startup.
+        kubectl('rollout', 'restart', 'deployment/fraudops-backend')
 
 
 def seed_replay():
@@ -129,11 +137,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--load-kind-images', action='store_true',
                         help='Import local Docker images into visible Docker Desktop kind nodes before deploying.')
+    parser.add_argument('--model-rollout-mlflow-env', type=Path,
+                        help='Enable model transitions with a dedicated MLflow alias writer environment file.')
     args = parser.parse_args()
     subprocess.run([*KUBE, 'wait', 'node', '--all', '--for=condition=Ready', '--timeout=45s'], check=True)
     if args.load_kind_images:
         load_kind_images()
-    configure()
+    configure(args.model_rollout_mlflow_env)
+    if args.model_rollout_mlflow_env is not None:
+        kubectl('rollout', 'status', 'deployment/fraudops-model-rollout', '--timeout=120s')
     for service in ('fraudops-redis', 'fraudops-backend', 'fraudops-frontend', 'fraudops-airflow'):
         kubectl('rollout', 'status', f'deployment/{service}', '--timeout=240s')
     seed_replay()

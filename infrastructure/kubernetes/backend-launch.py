@@ -19,7 +19,7 @@ from backend.scoring import MLflowScorer
 def main():
     scorer = MLflowScorer(
         os.environ['MLFLOW_TRACKING_URI'], Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']),
-        timeout=20, pinned_version=os.environ['FRAUDOPS_REFERENCE_VERSION'],
+        timeout=20, pinned_version=os.getenv('FRAUDOPS_DEPLOYED_MODEL_VERSION') or os.environ['FRAUDOPS_REFERENCE_VERSION'],
     )
     scorer.load()
     verification = scorer.predictor.self_check()

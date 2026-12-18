@@ -9,7 +9,7 @@ from mlflow.tracking import MlflowClient
 
 
 def main():
-    version = os.environ['FRAUDOPS_REFERENCE_VERSION']
+    version = os.getenv('FRAUDOPS_DEPLOYED_MODEL_VERSION') or os.environ['FRAUDOPS_REFERENCE_VERSION']
     root = Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS'])
     target = root / version
     manifest = {'meta.json', 'feature_builder.pkl', 'feature_list.json', 'input_schema.json', 'samples.json'}
