@@ -15,6 +15,7 @@ import { ConfusionCard } from './ModelErrors';
 import { evaluation, days, driftBacktest, type Evidence } from './backtestResults';
 import { LiveComparison, type CurrentModel, type RetrainingRun } from './LiveModelMetrics';
 import { useModelSwitch } from './ModelSwitch';
+import { DRIFT_PATH, DriftMonitorCard, driftMetric, useDriftReport } from './DriftMonitor';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import type { Alert, Page, Transaction } from './api';
 
@@ -53,7 +54,8 @@ const feed = import.meta.env.VITE_PIPELINE_URL?.trim() || defaultFeed;
 const seconds = Number(import.meta.env.VITE_PIPELINE_REFRESH_SECONDS);
 const interval = Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600 ? seconds : 30;
 
-export function PipelineStrip({status,demo}:{status:SystemStatus;demo:boolean}) {
+export function PipelineStrip({status,demo,api}:{status:SystemStatus;demo:boolean;api:Api}) {
+  const drift = driftMetric(useDriftReport(api, !demo));
   const url = demo ? defaultFeed : feed;
   const [result,setResult] = useState<{url:string;data:unknown;at:number;failed:boolean}>();
   const [refresh,reload] = useState(0);
@@ -88,7 +90,7 @@ export function PipelineStrip({status,demo}:{status:SystemStatus;demo:boolean}) 
     note:demo?'서버 조회 안 함':server?.ms!=null?server.ms+'ms · '+fmtAgo(status.checkedAt):fmtAgo(status.checkedAt)
   };
   const cards=(Object.keys(stages) as Stage[]).map(id=>{
-    const item:Metric=id==='serving'?serving:current?.data?metricFor(id,current.data,!demo && url!==defaultFeed):
+    const item:Metric=id==='serving'?serving:id==='monitor'&&drift?drift:current?.data?metricFor(id,current.data,!demo && url!==defaultFeed):
       {kind:'unknown',state:'idle',tool:'—',value:current?'조회 실패':'확인 중',note:'',source:'조회 전 또는 응답 없음'};
     return {...item,id,name:stages[id]};
   });
@@ -188,7 +190,8 @@ function CurrentModelCard({ model }: { model?: CurrentModel }) {
 }
 
 /** 드리프트 (재현율 하락) / Drift view */
-export function DriftView() {
+export function DriftView({ demo, api }: { demo: boolean; api: Api }) {
+  const drift = useDriftReport(api, !demo);
   const periods = [
     { name: 'valid', days: '102~130일차(거래일)', recall: 46.9, precision: 89.8 },
     { name: 'sim', days: '131~161일차(거래일)', recall: 35.1, precision: 81.8 },
@@ -198,6 +201,7 @@ export function DriftView() {
   return <>
     <div className="o-top"><div><h1>드리프트</h1><p className="o-sub">시간이 지나며 모델이 잡는 사기가 줄어드는지 봅니다. 줄어들면 재학습 근거가 됩니다.</p></div></div>
     <DesignNote id="drift" />
+    <DriftMonitorCard demo={demo} state={drift} />
     <section className="o-card"><div className="o-hd"><h2>81점 기준 재현율 · 정밀도 (v1)</h2><Tag kind="example" /></div>
       <div className="o-bars">{periods.map(p => <div key={p.name} className="o-bar"><small>{p.name} · {p.days}</small><div className="o-bar-row"><span>재현율</span><i style={{ width: p.recall + '%' }} className="r" /><b>{p.recall}%</b></div><div className="o-bar-row"><span>정밀도</span><i style={{ width: p.precision + '%' }} className="p" /><b>{p.precision}%</b></div></div>)}</div>
       <p className="o-note">재현율 46.9% → 36.9%: 시간이 지나며 놓치는 사기가 늘었습니다. v1 학습 때 정한 임계값 0.185도 이 기간엔 재현율 58%밖에 안 됩니다.</p>
@@ -215,8 +219,6 @@ export function DriftView() {
       <div className="o-table"><table><thead><tr><th>기간</th><th>거래 수</th><th>실제 사기</th><th>71점 이상 재현율</th><th>81점 이상 재현율</th></tr></thead>
         <tbody>{driftBacktest.windows.filter(w => w.recall81 != null).map(w => <tr key={w.days[0]}><td>{w.days[0]}~{w.days[1]}일차</td><td>{w.rows.toLocaleString('en-US')}</td><td>{w.fraud?.toLocaleString('en-US')}</td><td>{w.recall71}%</td><td>{w.recall81}%</td></tr>)}</tbody></table></div>
       <Source>같은 파일 · 162~182일차 저장된 v1 점수와 역사 라벨 연결</Source></section>
-    <section className="o-card"><div className="o-hd"><h2>운영 감시 결과</h2><Tag kind="backend" title="감시 결과 조회 API가 아직 없음" /></div>
-      <div className="o-empty">예시 · 감시 결과 연동 전. 연동되면 입력·점수 분포 변화와 확정 라벨 기반 재현율을 따로 보여 주고, 라벨이 부족한 기간은 "라벨 대기"로 표시합니다. 지금 팀 테스트 DB는 확정 라벨 0건이라 재현율은 라벨 대기입니다.</div></section>
   </>;
 }
 
@@ -306,7 +308,7 @@ export function ConnectionView({ status }: { status: SystemStatus }) {
     ['재학습 요청', 'GET · POST /admin/retraining/requests', 'live', '백엔드에 Airflow 연결 설정 필요'],
     ['모델 전환 · 복구 (담당자 기록)', '없음', 'backend', '전환·이력 API 필요 (담당자·사유·시각 저장)'],
     ['모델 성능 · 후보 비교', '없음', 'example', 'MLflow 조회 API 생기면 교체'],
-    ['드리프트 감시', '없음', 'example', '감시 DAG 결과 API 필요'],
+    ['드리프트 감시', `GET ${DRIFT_PATH}`, 'live', '감시 DAG 실행 결과 필요'],
     ['비밀번호 변경', '없음', 'backend', 'E03 · 화면은 준비됨'],
   ];
   const dot = (k: string) => { const x = status.checks.find(y => y.key === k); return x ? x.state : 'idle'; };

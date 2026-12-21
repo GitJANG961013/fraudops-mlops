@@ -8,6 +8,7 @@ export type ReviewSelection = { ids: number[]; toggle: (id: number) => void };
 const STATUS: Record<string, string> = { queued: '대기', running: '진행', success: '완료', completed: '완료', skipped: '생략', failed: '실패' };
 const REASON: Record<string, string> = {
   skipped_insufficient_labels: '학습 기준을 충족하지 못했습니다.',
+  skipped_insufficient_evaluation_labels: '평가 구간의 확정 사기가 기준보다 적어 학습을 생략했습니다.',
   no_eligible_selected_transactions: '학습에 포함할 수 있는 선택 거래가 없습니다.',
 };
 
