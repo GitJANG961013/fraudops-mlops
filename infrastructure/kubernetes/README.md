@@ -46,7 +46,8 @@ Airflow 실행 컨테이너의 `FRAUDOPS_REFERENCE_VERSION=champion`은 새 서�
 ## 시작
 
 1. Docker Desktop의 **Kubernetes**에서 로컬 클러스터를 시작한다. [Docker Desktop Kubernetes 안내](https://docs.docker.com/desktop/use-desktop/kubernetes/)
-2. kind 모드에서는 클러스터 설정의 **Show system containers**를 켜서 Docker CLI에서 노드에 접근할 수 있게 한다. 프로젝트 루트에서 새 백엔드 이미지를 빌드한 뒤, 준비된 프론트·Airflow 이미지와 함께 노드에 가져와 배포한다.
+2. **새 백엔드를 배포하기 전에** 대상 MySQL에 [015 정책 마이그레이션](../../database/015_score_policies.sql)을 적용한다. 신규 환경은 [DB 실행 순서](../../database/README.md#파일과-실행-순서)에 따라 선행 SQL도 적용한다. `fraudops.score_policies`에 FastAPI 계정의 `SELECT`·`INSERT`와 Airflow 계정의 `SELECT`를 부여하고, 각 계정으로 최신 정책 행을 조회해 확인한다. 초기 설치라면 51·71·81점이 조회된다. 정책 테이블이나 현재 정책 행을 조회할 수 없는 상태에서는 새 백엔드의 `/health/ready`와 신규 결제 요청이 `503`을 반환한다. [정책 API 적용 순서](../../backend/docs/score-policy.md#적용-및-연동)
+3. kind 모드에서는 클러스터 설정의 **Show system containers**를 켜서 Docker CLI에서 노드에 접근할 수 있게 한다. 프로젝트 루트에서 새 백엔드 이미지를 빌드한 뒤, 준비된 프론트·Airflow 이미지와 함께 노드에 가져와 배포한다.
 
    배포 전에 IEEE-CIS 원본 `train_transaction.csv`를 로컬 작업공간의 `database/`에 둔다. 배포 스크립트는 파일이 없거나 비어 있으면 클러스터를 변경하기 전에 종료한다. 프론트 파드가 준비되면 원본을 재생용 PVC로 복사한다. [원본 데이터 준비](../../docs/ml-initial-training.md#2-데이터-위치-저장소-밖)
 
@@ -65,7 +66,7 @@ Airflow 실행 컨테이너의 `FRAUDOPS_REFERENCE_VERSION=champion`은 새 서�
 
    이미지가 노드에 준비된 경우 `--load-kind-images`를 생략할 수 있다. 재빌드한 이미지를 실행 중인 배포에 적용하려면 이미지를 가져온 뒤 백엔드 Deployment를 롤링 재시작한다.
 
-3. 프론트 `http://localhost:5175/`와 Airflow `http://127.0.0.1:8082/`를 연다. 프론트 로그인은 로컬 관리자 설정의 계정을 사용한다.
+4. 새 FastAPI 파드의 `/health/ready`가 응답하는지 확인하고 프론트 `http://localhost:5175/`와 Airflow `http://127.0.0.1:8082/`를 연다. 프론트 로그인은 로컬 관리자 설정의 계정을 사용한다.
 
 ## 거래 재생과 응답 시간
 

@@ -19,6 +19,11 @@
 12. `010_admin_alert_reads.sql`: 고위험 차단 알림의 읽음 이력 테이블.
 13. `011_passkeys.sql`: 시연 계정의 패스키 공개키, 등록 요청 및 거래 연결 테이블.
 14. `012_transaction_review_signals.sql`: 거래별 새 패턴 검토 사유와 감지 모델 버전. MySQL 관리자 계정으로 적용하며 LAN API의 기존 계정에 기록·조회 권한과 라벨 조인에 필요한 거래 ID 조회 권한을 부여합니다.
+15. [`013_email_payment_codes.sql`](013_email_payment_codes.sql): 결제 이메일 인증번호의 다이제스트와 오입력 횟수를 저장합니다.
+16. [`014_model_transitions.sql`](014_model_transitions.sql): 관리자 모델 승격·복구 요청과 처리 상태를 기록합니다.
+17. [`015_score_policies.sql`](015_score_policies.sql): 결제 임계값의 변경 이력을 저장하고 초기값 51·71·81점을 등록합니다. **새 백엔드를 배포하기 전에** 대상 DB에 적용합니다.
+
+`015` 적용 후 FastAPI 계정에 `fraudops.score_policies`의 `SELECT`, `INSERT`를, Airflow 계정에 `SELECT`를 부여합니다. 백엔드 교체 전에 각 서비스가 실제 사용하는 계정으로 최신 정책 행을 조회해 확인합니다. [Kubernetes 배포 순서](../infrastructure/kubernetes/README.md#시작) · [정책 API 계약](../backend/docs/score-policy.md)
 
 SQL 파일은 Workbench에서 열어 전체 실행합니다. 스키마는 미리 생성되어 있어야 합니다.
 `CREATE TABLE IF NOT EXISTS`는 기존 테이블을 변경하거나 검증하지 않습니다. 다른 환경에서는 기존 구조부터 비교하세요.
@@ -39,6 +44,7 @@ DDL은 자동 커밋됩니다. 샘플 INSERT에 오류가 나면 실행을 중�
 | decisions | 6 | 대응 상태, 사유, 정책 버전 |
 | fraud_labels | 4 | 사후 정답과 확보 시점, 출처 |
 | retraining_history | 7 | 재학습 실행 상태, 버전, 평가 지표 |
+| score_policies | 9 | 결제 임계값, 변경자, 변경 사유 및 정책 이력 |
 
 원본 테이블은 각 파일의 TransactionID를 기본키로 사용합니다. identity는 일부 거래에만 존재할 수 있어 transaction에서 LEFT JOIN으로 조회합니다. 원본 테이블에는 적재 순서 의존성을 피하려고 외래키를 만들지 않았습니다. train과 test는 별도로 연결해야 합니다.
 
