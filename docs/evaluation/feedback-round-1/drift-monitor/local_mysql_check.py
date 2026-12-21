@@ -1,7 +1,8 @@
 """감시 DAG 로컬 통합 점검용 데이터와 독립 기대값 (MySQL 8.0, 팀 스키마 003·015 그대로).
 
 두 묶음을 서로 겹치지 않는 기간에 넣는다.
-- A 시험 DB 모양: 12-11~12-18 v1 16건·v2 2건, 12-19~12-21 v1 100건, 라벨 없음 → 값은 보이고 판정 보류.
+- A 시험 DB 모양: 12-11~12-17 v1 16건·v2 2건, 12-19~12-21 v1 100건, 라벨 없음. 팀 실행과 같은 기간
+  (기준 12-09~12-16, 비교 12-16~12-23)으로 나누면 기준 12건, 비교 104건 → 값은 보이고 판정 보류.
 - B 판정 경로: 11-23~11-30 기준 1,200건, 11-30~12-07 비교 1,200건(v1). 금액만 로그 척도로 0.4 표준편차 이동,
   점수는 같은 방식으로 생성. 비교 구간에 local_simulation 라벨(사기 약 20%).
   같은 거래의 두 번째 예측, 점수 없는 예측, 숫자가 아닌 모델 이름을 한 건씩 넣어 제외되는지 본다.
@@ -68,21 +69,55 @@ def psi(baseline, current):
     return float(np.sum((cur - base) * np.log(cur / base)))
 
 
-a_base = [(20 + 10 * i, 0.02 + 0.01 * i) for i in range(16)]
-fraud_scores = np.array([s for _, s, f in b_cur if f])
-expected = {
-    'A_integration_test': {'model_version': '1', 'baseline_rows': 16, 'current_rows': 100,
-                           'transaction_amount_psi': psi([a for a, _ in a_base], [a for a, _ in a_current]),
-                           'risk_score_psi': psi([s for _, s in a_base], [s for _, s in a_current]),
-                           'no_change_psi': 9 * (1 / 16 + 1 / 100)},
-    'B_monitoring': {'model_version': '1', 'baseline_rows': 1200, 'current_rows': 1200,
-                     'transaction_amount_psi': psi([a for a, _, _ in b_base], [a for a, _, _ in b_cur]),
-                     'risk_score_psi': psi([s for _, s, _ in b_base], [s for _, s, _ in b_cur]),
-                     'no_change_psi': 9 * (2 / 1200),
-                     'confirmed_rows': len(b_cur), 'confirmed_fraud': int(fraud_scores.size),
-                     'recall_at_71': float((fraud_scores >= 0.71).mean()),
-                     'recall_at_81': float((fraud_scores >= 0.81).mean())},
+# Expected values per run, from the generated rows only (no DAG code). Windows are [start, end) UTC.
+RUNS = {
+    'A_integration_test': {'baseline': (datetime(2026, 12, 9), datetime(2026, 12, 16)),
+                           'current': (datetime(2026, 12, 16), datetime(2026, 12, 23)), 'labels': False},
+    'B_monitoring': {'baseline': (datetime(2026, 11, 23), datetime(2026, 11, 30)),
+                     'current': (datetime(2026, 11, 30), datetime(2026, 12, 7)), 'labels': True},
 }
+first = {}
+for p_id, t_id, score, version, _ in predictions:  # first scored prediction per transaction and numeric model
+    if score is not None and version.isdecimal() and (t_id, version) not in first:
+        first[(t_id, version)] = score
+created = {t: (c, a) for t, c, a in rows}
+label_of = {t: f for t, f, _ in labels}
+
+
+def window_rows(window):
+    start, end = window
+    return [(created[t][1], s, label_of.get(t)) for (t, v), s in first.items()
+            if v == '1' and start <= created[t][0] < end]
+
+
+def band_shares(scores):
+    counts = np.histogram(scores, bins=[-np.inf, 0.51, 0.71, 0.81, np.inf])[0]
+    return [round(float(c / counts.sum()), 6) for c in counts]
+
+
+def band_psi(baseline, current):
+    edges = [-np.inf, 0.51, 0.71, 0.81, np.inf]
+    base = (np.histogram(baseline, edges)[0] + 0.5) / (len(baseline) + 2.0)
+    cur = (np.histogram(current, edges)[0] + 0.5) / (len(current) + 2.0)
+    return float(np.sum((cur - base) * np.log(cur / base)))
+
+
+expected = {}
+for name, run in RUNS.items():
+    base, cur = window_rows(run['baseline']), window_rows(run['current'])
+    n, m = len(base), len(cur)
+    item = {'model_version': '1', 'baseline_rows': n, 'current_rows': m,
+            'transaction_amount_psi': psi([a for a, _, _ in base], [a for a, _, _ in cur]),
+            'risk_score_psi': psi([s for _, s, _ in base], [s for _, s, _ in cur]),
+            'decision_band_psi': band_psi([s for _, s, _ in base], [s for _, s, _ in cur]),
+            'no_change_psi': 9 * (1 / n + 1 / m),
+            'baseline_band_shares': band_shares([s for _, s, _ in base]),
+            'current_band_shares': band_shares([s for _, s, _ in cur])}
+    if run['labels']:
+        fraud = np.array([s for _, s, f in cur if f == 1])
+        item.update(confirmed_rows=sum(f is not None for _, _, f in cur), confirmed_fraud=int(fraud.size),
+                    recall_at_71=float((fraud >= 0.71).mean()), recall_at_81=float((fraud >= 0.81).mean()))
+    expected[name] = item
 
 
 def sql_value(value):

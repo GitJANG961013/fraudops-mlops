@@ -1,10 +1,11 @@
-# 2026-12-21 KST 17:49, Python 3.13.18, main b8bc8d5 + 이 변경
+# 2026-12-21 KST 18:30, Python 3.13.18, main 9255239 + 이 변경
 # python -m pytest -v tests/test_fraudops_drift_monitor.py
 tests/test_fraudops_drift_monitor.py::PsiTests::test_noise_without_change_matches_theory_and_stays_below_the_threshold_at_1000_rows PASSED
 tests/test_fraudops_drift_monitor.py::PsiTests::test_psi_matches_the_fixed_backtest_formula PASSED
 tests/test_fraudops_drift_monitor.py::ReportTests::test_enough_rows_are_judged_with_caution_and_action_levels PASSED
 tests/test_fraudops_drift_monitor.py::ReportTests::test_first_scored_prediction_per_model_and_versions_are_not_pooled PASSED
 tests/test_fraudops_drift_monitor.py::ReportTests::test_monitoring_run_withholds_values_for_small_windows PASSED
+tests/test_fraudops_drift_monitor.py::ReportTests::test_payment_band_psi_catches_a_fivefold_block_rate_that_decile_psi_misses PASSED
 tests/test_fraudops_drift_monitor.py::ReportTests::test_recall_states_follow_confirmed_labels_and_policy_points PASSED
 tests/test_fraudops_drift_monitor.py::ReportTests::test_report_passes_the_backend_contract PASSED
 tests/test_fraudops_drift_monitor.py::ReportTests::test_small_test_db_reports_values_with_judgment_withheld PASSED
@@ -13,4 +14,4 @@ tests/test_fraudops_drift_monitor.py::DagTests::test_dag_contract PASSED
 tests/test_fraudops_drift_monitor.py::DagTests::test_fixed_baseline_from_environment_and_conf_takes_precedence PASSED
 tests/test_fraudops_drift_monitor.py::DagTests::test_measure_reads_granted_columns_once_and_records_the_policy PASSED
 tests/test_fraudops_drift_monitor.py::DagTests::test_settings_refuse_unknown_or_loose_values PASSED
-==================== 13 passed, 17 subtests passed in 1.44s ====================
+==================== 14 passed, 19 subtests passed in 1.55s ====================

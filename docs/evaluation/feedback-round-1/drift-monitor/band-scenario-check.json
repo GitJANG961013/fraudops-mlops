@@ -1,0 +1,59 @@
+{
+  "baseline_counts": {
+    "normal": 86194,
+    "risk_signal": 616,
+    "step_up_auth": 272,
+    "block": 1875
+  },
+  "assumption": "other bands shrink in proportion",
+  "scenarios": [
+    {
+      "block_factor": 1.5,
+      "block_share_before": 0.021078,
+      "block_share_after": 0.031616,
+      "auth_or_block_after": 0.034641,
+      "score_decile_psi": 0.001,
+      "decision_band_psi": 0.0044
+    },
+    {
+      "block_factor": 2,
+      "block_share_before": 0.021078,
+      "block_share_after": 0.042155,
+      "auth_or_block_after": 0.045147,
+      "score_decile_psi": 0.0039,
+      "decision_band_psi": 0.0151
+    },
+    {
+      "block_factor": 3,
+      "block_share_before": 0.021078,
+      "block_share_after": 0.063233,
+      "auth_or_block_after": 0.066159,
+      "score_decile_psi": 0.0144,
+      "decision_band_psi": 0.0482
+    },
+    {
+      "block_factor": 4,
+      "block_share_before": 0.021078,
+      "block_share_after": 0.08431,
+      "auth_or_block_after": 0.087171,
+      "score_decile_psi": 0.0305,
+      "decision_band_psi": 0.0919
+    },
+    {
+      "block_factor": 5,
+      "block_share_before": 0.021078,
+      "block_share_after": 0.105388,
+      "auth_or_block_after": 0.108182,
+      "score_decile_psi": 0.0515,
+      "decision_band_psi": 0.1433
+    },
+    {
+      "block_factor": 10,
+      "block_share_before": 0.021078,
+      "block_share_after": 0.210776,
+      "auth_or_block_after": 0.213241,
+      "score_decile_psi": 0.2136,
+      "decision_band_psi": 0.4777
+    }
+  ]
+}

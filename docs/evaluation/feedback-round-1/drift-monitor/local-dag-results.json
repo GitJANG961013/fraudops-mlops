@@ -2,7 +2,7 @@
   "checks": [
     {
       "run": "A_integration_test",
-      "dag_run_id": "manual__2026-12-21T08:48:39.957211+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
       "field": "model_version",
       "dag": "1",
       "independent": "1",
@@ -10,47 +10,91 @@
     },
     {
       "run": "A_integration_test",
-      "dag_run_id": "manual__2026-12-21T08:48:39.957211+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
       "field": "baseline_rows",
-      "dag": 16,
-      "independent": 16,
+      "dag": 12,
+      "independent": 12,
       "match": true
     },
     {
       "run": "A_integration_test",
-      "dag_run_id": "manual__2026-12-21T08:48:39.957211+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
       "field": "current_rows",
-      "dag": 100,
-      "independent": 100,
+      "dag": 104,
+      "independent": 104,
       "match": true
     },
     {
       "run": "A_integration_test",
-      "dag_run_id": "manual__2026-12-21T08:48:39.957211+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
       "field": "transaction_amount_psi",
-      "dag": 0.367734,
-      "independent": 0.367734,
+      "dag": 0.257672,
+      "independent": 0.257672,
       "match": true
     },
     {
       "run": "A_integration_test",
-      "dag_run_id": "manual__2026-12-21T08:48:39.957211+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
       "field": "risk_score_psi",
-      "dag": 0.61358,
-      "independent": 0.61358,
+      "dag": 0.384294,
+      "independent": 0.384294,
       "match": true
     },
     {
       "run": "A_integration_test",
-      "dag_run_id": "manual__2026-12-21T08:48:39.957211+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
+      "field": "decision_band_psi",
+      "dag": 0.152939,
+      "independent": 0.152939,
+      "match": true
+    },
+    {
+      "run": "A_integration_test",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
       "field": "no_change_psi",
-      "dag": 0.6525,
-      "independent": 0.6525,
+      "dag": 0.836538,
+      "independent": 0.836538,
+      "match": true
+    },
+    {
+      "run": "A_integration_test",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
+      "field": "baseline_band_shares",
+      "dag": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "independent": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "match": true
+    },
+    {
+      "run": "A_integration_test",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
+      "field": "current_band_shares",
+      "dag": [
+        0.990385,
+        0.009615,
+        0.0,
+        0.0
+      ],
+      "independent": [
+        0.990385,
+        0.009615,
+        0.0,
+        0.0
+      ],
       "match": true
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "model_version",
       "dag": "1",
       "independent": "1",
@@ -58,7 +102,7 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "baseline_rows",
       "dag": 1200,
       "independent": 1200,
@@ -66,7 +110,7 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "current_rows",
       "dag": 1200,
       "independent": 1200,
@@ -74,7 +118,7 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "transaction_amount_psi",
       "dag": 0.176801,
       "independent": 0.176801,
@@ -82,7 +126,7 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "risk_score_psi",
       "dag": 0.014743,
       "independent": 0.014743,
@@ -90,7 +134,15 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
+      "field": "decision_band_psi",
+      "dag": 0.001164,
+      "independent": 0.001164,
+      "match": true
+    },
+    {
+      "run": "B_monitoring",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "no_change_psi",
       "dag": 0.015,
       "independent": 0.015,
@@ -98,7 +150,43 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
+      "field": "baseline_band_shares",
+      "dag": [
+        0.870833,
+        0.07,
+        0.028333,
+        0.030833
+      ],
+      "independent": [
+        0.870833,
+        0.07,
+        0.028333,
+        0.030833
+      ],
+      "match": true
+    },
+    {
+      "run": "B_monitoring",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
+      "field": "current_band_shares",
+      "dag": [
+        0.8625,
+        0.07,
+        0.0325,
+        0.035
+      ],
+      "independent": [
+        0.8625,
+        0.07,
+        0.0325,
+        0.035
+      ],
+      "match": true
+    },
+    {
+      "run": "B_monitoring",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "confirmed_fraud",
       "dag": 241,
       "independent": 241,
@@ -106,7 +194,7 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "recall_at_71",
       "dag": 0.3360995850622407,
       "independent": 0.3360995850622407,
@@ -114,7 +202,7 @@
     },
     {
       "run": "B_monitoring",
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "field": "recall_at_81",
       "dag": 0.17427385892116182,
       "independent": 0.17427385892116182,
@@ -124,47 +212,56 @@
   "all_match": true,
   "runs": {
     "A_integration_test": {
-      "dag_run_id": "manual__2026-12-21T08:48:39.957211+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:13.417224+00:00",
       "backend_model": "DriftReport.model_validate passed",
       "report": {
         "schema_version": 1,
         "model_version": "1",
         "baseline": {
-          "start": "2026-12-11T00:00:00Z",
-          "end": "2026-12-19T00:00:00Z",
-          "rows": 16
+          "start": "2026-12-09T00:00:00Z",
+          "end": "2026-12-16T00:00:00Z",
+          "rows": 12
         },
         "current": {
-          "start": "2026-12-19T00:00:00Z",
-          "end": "2026-12-22T00:00:00Z",
-          "rows": 100
+          "start": "2026-12-16T00:00:00Z",
+          "end": "2026-12-23T00:00:00Z",
+          "rows": 104
         },
         "distribution": [
           {
             "field": "transaction_amount",
             "method": "psi",
-            "value": 0.367734,
+            "value": 0.257672,
             "threshold": 0.1,
             "state": "insufficient_data",
             "level": null,
-            "no_change_psi": 0.6525
+            "no_change_psi": 0.836538
           },
           {
             "field": "risk_score",
             "method": "psi",
-            "value": 0.61358,
+            "value": 0.384294,
             "threshold": 0.1,
             "state": "insufficient_data",
             "level": null,
-            "no_change_psi": 0.6525
+            "no_change_psi": 0.836538
+          },
+          {
+            "field": "decision_band",
+            "method": "psi",
+            "value": 0.152939,
+            "threshold": 0.1,
+            "state": "insufficient_data",
+            "level": null,
+            "no_change_psi": 0.278846
           }
         ],
         "recall_trend": [
           {
             "window": {
-              "start": "2026-12-19T00:00:00Z",
-              "end": "2026-12-22T00:00:00Z",
-              "rows": 100
+              "start": "2026-12-16T00:00:00Z",
+              "end": "2026-12-23T00:00:00Z",
+              "rows": 104
             },
             "confirmed_rows": 0,
             "confirmed_fraud": 0,
@@ -182,6 +279,27 @@
           "basis": "docs/evaluation/feedback-round-1/drift-monitor/README.md"
         },
         "minimum_recall_fraud": 200,
+        "decision_band_rates": {
+          "points": [
+            51,
+            71,
+            81
+          ],
+          "baseline": {
+            "rows": 12,
+            "normal": 1.0,
+            "risk_signal": 0.0,
+            "step_up_auth": 0.0,
+            "block": 0.0
+          },
+          "current": {
+            "rows": 104,
+            "normal": 0.990385,
+            "risk_signal": 0.009615,
+            "step_up_auth": 0.0,
+            "block": 0.0
+          }
+        },
         "score_policy": {
           "policy_version": "v1-51-71-81",
           "signal": 51,
@@ -190,11 +308,11 @@
           "source": "database",
           "policy_id": 1
         },
-        "measured_at": "2026-12-21T08:48:41Z"
+        "measured_at": "2026-12-21T09:29:14Z"
       }
     },
     "B_monitoring": {
-      "dag_run_id": "manual__2026-12-21T08:48:47.552925+00:00",
+      "dag_run_id": "manual__2026-12-21T09:29:20.440467+00:00",
       "backend_model": "DriftReport.model_validate passed",
       "report": {
         "schema_version": 1,
@@ -227,6 +345,15 @@
             "state": "stable",
             "level": "within",
             "no_change_psi": 0.015
+          },
+          {
+            "field": "decision_band",
+            "method": "psi",
+            "value": 0.001164,
+            "threshold": 0.1,
+            "state": "stable",
+            "level": "within",
+            "no_change_psi": 0.005
           }
         ],
         "recall_trend": [
@@ -252,6 +379,27 @@
           "basis": "docs/evaluation/feedback-round-1/drift-monitor/README.md"
         },
         "minimum_recall_fraud": 200,
+        "decision_band_rates": {
+          "points": [
+            51,
+            71,
+            81
+          ],
+          "baseline": {
+            "rows": 1200,
+            "normal": 0.870833,
+            "risk_signal": 0.07,
+            "step_up_auth": 0.028333,
+            "block": 0.030833
+          },
+          "current": {
+            "rows": 1200,
+            "normal": 0.8625,
+            "risk_signal": 0.07,
+            "step_up_auth": 0.0325,
+            "block": 0.035
+          }
+        },
         "score_policy": {
           "policy_version": "v1-51-71-81",
           "signal": 51,
@@ -260,7 +408,7 @@
           "source": "database",
           "policy_id": 1
         },
-        "measured_at": "2026-12-21T08:48:49Z"
+        "measured_at": "2026-12-21T09:29:21Z"
       }
     }
   }

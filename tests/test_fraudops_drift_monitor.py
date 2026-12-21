@@ -14,18 +14,18 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'airflow' / 'dags'))
 sys.path.insert(0, str(ROOT))
 
-from fraudops_drift_report import (COLUMNS, build_report, default_windows, distribution_entry, no_change_psi, psi,
-                                   read_windows)
+from fraudops_drift_report import (COLUMNS, band_edges, band_rates, build_report, default_windows,
+                                              distribution_entry, no_change_psi, psi, read_windows)
 from fraudops_retraining_policy import default_policy, normalize_policy
 
 UTC = timezone.utc
 NOW = datetime(2026, 12, 21, 8, 30, tzinfo=UTC)
-WINDOWS = {'baseline_start': '2026-12-11T00:00:00Z', 'baseline_end': '2026-12-19T00:00:00Z',
-           'current_start': '2026-12-19T00:00:00Z', 'current_end': '2026-12-22T00:00:00Z'}
+WINDOWS = {'baseline_start': '2026-12-11T00:00:00Z', 'baseline_end': '2026-12-18T00:00:00Z',
+           'current_start': '2026-12-18T00:00:00Z', 'current_end': '2026-12-25T00:00:00Z'}
 
 
 def fixture_rows(label_source=None, fraud_every=4):
-    """Shaped like the team test DB: 16 v1 + 2 v2 scores before 12-19, 100 v1 scores on 12-21."""
+    """Shaped like the team test DB: 16 v1 + 2 v2 scores on 12-11..12-17, 100 v1 scores on 12-21."""
     rows, prediction = [], 0
     rng = np.random.default_rng(7)
     for i in range(18):
@@ -89,19 +89,23 @@ class ReportTests(unittest.TestCase):
     def test_small_test_db_reports_values_with_judgment_withheld(self):
         result = report()
         self.assertEqual((result['model_version'], result['baseline']['rows'], result['current']['rows']), ('1', 16, 100))
-        self.assertEqual([d['field'] for d in result['distribution']], ['transaction_amount', 'risk_score'])
+        self.assertEqual([d['field'] for d in result['distribution']], ['transaction_amount', 'risk_score', 'decision_band'])
         for entry in result['distribution']:
             self.assertIsNotNone(entry['value'])
             self.assertEqual((entry['threshold'], entry['state'], entry['level']), (0.10, 'insufficient_data', None))
-            # Noise alone is expected to give 0.65 at 16 and 100 rows: far above both thresholds.
-            self.assertAlmostEqual(entry['no_change_psi'], 9 * (1 / 16 + 1 / 100), places=6)
+        # Noise alone is expected to give 0.65 at 16 and 100 rows with 10 bins: far above both thresholds.
+        self.assertAlmostEqual(result['distribution'][1]['no_change_psi'], 9 * (1 / 16 + 1 / 100), places=6)
+        self.assertAlmostEqual(result['distribution'][2]['no_change_psi'], 3 * (1 / 16 + 1 / 100), places=6)
+        self.assertEqual((result['decision_band_rates']['points'], result['decision_band_rates']['baseline']['rows']),
+                         ([51, 71, 81], 16))
         self.assertEqual(result['psi_policy']['minimum_rows'], 1000)
         self.assertEqual(result['recall_trend'][0]['state'], 'label_pending')
         self.assertIsNone(result['recall_trend'][0]['recall_at_81'])
 
     def test_monitoring_run_withholds_values_for_small_windows(self):
         result = report(run_purpose='monitoring')
-        self.assertEqual([(d['value'], d['state']) for d in result['distribution']], [(None, 'insufficient_data')] * 2)
+        self.assertEqual([(d['value'], d['state']) for d in result['distribution']], [(None, 'insufficient_data')] * 3)
+        self.assertIsNone(result['decision_band_rates'])
 
     def test_enough_rows_are_judged_with_caution_and_action_levels(self):
         rng = np.random.default_rng(5)
@@ -113,8 +117,35 @@ class ReportTests(unittest.TestCase):
             with self.subTest(shift=shift, value=entry['value']):
                 self.assertEqual((entry['state'], entry['level']), expected)
         judged = report(large_rows(0.0), run_purpose='monitoring')
-        self.assertEqual([d['state'] for d in judged['distribution']], ['stable', 'stable'])
-        self.assertEqual([d['state'] for d in report(large_rows(0.8))['distribution']], ['drifted', 'drifted'])
+        self.assertEqual([d['state'] for d in judged['distribution']], ['stable', 'stable', 'stable'])
+        self.assertEqual([d['state'] for d in report(large_rows(0.8))['distribution'][:2]], ['drifted', 'drifted'])
+
+    def test_payment_band_psi_catches_a_fivefold_block_rate_that_decile_psi_misses(self):
+        # ML owner, 2026-12-21: 81+ share x5 left score PSI at 0.047. v1 validation shares (threshold-policy-bands.csv):
+        # normal 96.89%, risk signal 0.69%, step-up auth 0.31%, block 2.11%.
+        rng = np.random.default_rng(9)
+        shares = np.array([0.96894, 0.006925, 0.003058, 0.021078])
+
+        def scores(block_factor, n=40000):
+            share = shares.copy()
+            share[3] *= block_factor
+            share[:3] *= (1 - share[3]) / share[:3].sum()
+            band = rng.choice(4, size=n, p=share)
+            low, high = np.array([0, 0.51, 0.71, 0.81]), np.array([0.51, 0.71, 0.81, 1.0])
+            normal = np.minimum(rng.beta(0.6, 40, n), 0.5099)
+            return pd.Series(np.where(band == 0, normal, low[band] + rng.random(n) * (high[band] - low[band])))
+
+        policy = default_policy()
+        baseline, current = scores(1), scores(5)
+        decile = distribution_entry('risk_score', baseline, current, minimum_rows=1000, caution=0.10, action=0.25)
+        band = distribution_entry('decision_band', baseline, current, minimum_rows=1000, caution=0.10, action=0.25,
+                                  edges=band_edges(policy))
+        self.assertEqual((decile['state'], band['state'], band['level']), ('stable', 'drifted', 'caution'))
+        rates = band_rates(current.to_numpy(), policy)
+        self.assertAlmostEqual(rates['block'], 5 * 0.021078, delta=0.005)
+        # A score exactly on a point belongs to the higher band, like the payment decision.
+        self.assertEqual({k: v for k, v in band_rates(np.array([0.5, 0.51, 0.71, 0.81]), policy).items() if v},
+                         {'rows': 4, 'normal': 0.25, 'risk_signal': 0.25, 'step_up_auth': 0.25, 'block': 0.25})
 
     def test_first_scored_prediction_per_model_and_versions_are_not_pooled(self):
         rows = fixture_rows()
@@ -150,7 +181,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(default_windows(NOW)['current'],
                          (pd.Timestamp('2026-12-14', tz='UTC'), pd.Timestamp('2026-12-21', tz='UTC')))
         for bad in ({**WINDOWS, 'baseline_end': '2026-12-20T00:00:00Z'}, {'current_start': '2026-12-19T00:00:00Z'},
-                    {**WINDOWS, 'current_start': '2026-12-19T00:00:00'}):
+                    {**WINDOWS, 'current_start': '2026-12-18T00:00:00'},
+                    {**WINDOWS, 'current_end': '2026-12-24T00:00:00Z'}):  # not 7 days
             with self.subTest(conf=bad), self.assertRaises(ValueError):
                 read_windows(bad, NOW)
 
@@ -197,8 +229,8 @@ class DagTests(unittest.TestCase):
                          connect=lambda: FakeConnection(rows, queries), policy_reader=lambda: policy)
         select, params = queries[-1]
         # Only the two windows are read, not the span between them.
-        self.assertEqual(params, (datetime(2026, 12, 11), datetime(2026, 12, 19), datetime(2026, 12, 19),
-                                  datetime(2026, 12, 22)))
+        self.assertEqual(params, (datetime(2026, 12, 11), datetime(2026, 12, 18), datetime(2026, 12, 18),
+                                  datetime(2026, 12, 25)))
         for column in ('prediction_status', 'model_features', 'predicted_at', 'idempotency_key'):
             self.assertNotIn(column, select)
         self.assertEqual(len(queries), 2)  # time zone, then one SELECT
@@ -233,7 +265,8 @@ class DagTests(unittest.TestCase):
         self.assertEqual([defaults[key] for key in ('psi_caution', 'psi_action', 'minimum_rows', 'minimum_recall_fraud',
                                                      'label_sources')], [0.10, 0.25, 1000, 200, []])
         for environment in ({'FRAUDOPS_DRIFT_MIN_ROWS': '500'}, {'FRAUDOPS_DRIFT_PSI_THRESHOLD': '0.3'},
-                            {'FRAUDOPS_DRIFT_PSI_ACTION': 'nan'}, {'FRAUDOPS_LABEL_SOURCES': '"review"'}):
+                            {'FRAUDOPS_DRIFT_PSI_ACTION': 'nan'}, {'FRAUDOPS_LABEL_SOURCES': '"review"'},
+                            {'FRAUDOPS_DRIFT_SCHEDULE': '@weekly'}):  # a schedule needs a fixed baseline
             with self.subTest(environment=environment), patch.dict(os.environ, environment), \
                     self.assertRaises(ValueError):
                 settings({})
@@ -242,6 +275,10 @@ class DagTests(unittest.TestCase):
             changed = settings({})
         self.assertEqual([changed[key] for key in ('psi_caution', 'psi_action', 'minimum_rows', 'label_sources')],
                          [0.2, 0.3, 2000, ['review']])
+        with patch.dict(os.environ, {'FRAUDOPS_DRIFT_SCHEDULE': '@weekly',
+                                     'FRAUDOPS_DRIFT_BASELINE_START': '2026-12-01T00:00:00Z',
+                                     'FRAUDOPS_DRIFT_BASELINE_END': '2026-12-15T00:00:00Z'}):
+            self.assertEqual(len(settings({})['fixed_baseline']), 2)
 
     def test_dag_contract(self):
         from fraudops_drift_monitor import drift_dag

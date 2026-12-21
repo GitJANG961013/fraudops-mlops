@@ -1,4 +1,4 @@
-"""Aggregate drift report for one serving model: amount and score PSI, recall once labels exist.
+"""Aggregate drift report for one serving model: amount, score and payment-band PSI, recall once labels exist.
 
 Contract: docs/drift-monitoring-handoff.md (finalize_result return value, schema_version 1) and the
 backend model in backend/drift.py. The report holds counts and aggregates only, never transaction
@@ -10,6 +10,11 @@ Rules
 - PSI: bins are the deciles of the baseline window (edges -inf/+inf at both ends), each bin count gets
   +0.5 so an empty bin does not divide by zero, PSI = sum((cur - base) * ln(cur / base)). This is the
   method of the fixed backtest (docs/evaluation/kyeongho-challenger-monitoring/drift_backtest.py).
+- Windows: the current window is always 7 days (ML owner, 2026-12-21); the baseline may be longer
+  and is fixed for scheduled runs (FRAUDOPS_DRIFT_BASELINE_START/END).
+- Payment bands: PSI over the run's policy bands (normal, risk signal, step-up auth, block), the
+  classic score-band use of PSI. Decile PSI barely moves when only the top 2% grows, so this entry
+  and the band rates (decision_band_rates) show changes in the share blocked or sent to auth.
 - Judgment (docs/evaluation/feedback-round-1/drift-monitor/README.md): both windows need at least
   minimum_rows (1,000) rows of the model. Then PSI >= 0.10 is "drifted" (화면: 변화 감지) and the extra
   field level says how large: within (< 0.10), caution (0.10 to < 0.25), action (>= 0.25).
@@ -32,6 +37,8 @@ DEFAULT_MINIMUM_ROWS = 1000          # per window and model; below it noise can 
 PSI_CAUTION = 0.10                   # contract threshold: drifted at or above (변화 감지)
 PSI_ACTION = 0.25                    # extra level 'action': review for retraining
 DEFAULT_MINIMUM_RECALL_FRAUD = 200   # same as the retraining evaluation minimum (standard error ~3.5%p)
+COMPARISON_DAYS = 7                  # current window length (ML owner, 2026-12-21)
+BANDS = ('normal', 'risk_signal', 'step_up_auth', 'block')
 BASIS = 'docs/evaluation/feedback-round-1/drift-monitor/README.md'
 COLUMNS = ['transaction_id', 'amount', 'created_at', 'prediction_id', 'risk_score', 'model_version',
            'is_fraud', 'label_source', 'labeled_at']
@@ -51,8 +58,8 @@ def iso(stamp):
 def default_windows(now):
     """Two complete UTC weeks before today's midnight: baseline, then current."""
     end = pd.Timestamp(now).tz_convert('UTC').normalize()
-    return {'baseline': (end - timedelta(days=14), end - timedelta(days=7)),
-            'current': (end - timedelta(days=7), end)}
+    week = timedelta(days=COMPARISON_DAYS)
+    return {'baseline': (end - 2 * week, end - week), 'current': (end - week, end)}
 
 
 def read_windows(conf, now):
@@ -68,6 +75,9 @@ def read_windows(conf, now):
             raise ValueError(f'{name} window end must follow its start')
     if windows['baseline'][1] > windows['current'][0]:
         raise ValueError('Baseline and current windows must not overlap')
+    start, end = windows['current']
+    if end - start != timedelta(days=COMPARISON_DAYS):
+        raise ValueError(f'The current window must be exactly {COMPARISON_DAYS} days')
     return windows
 
 
@@ -114,6 +124,16 @@ def bin_edges(baseline):
     return np.r_[-np.inf, np.unique(np.quantile(baseline, np.arange(1, 10) / 10)), np.inf]
 
 
+def band_edges(policy):
+    """Payment bands of the run's policy; a score equal to a point belongs to the higher band."""
+    return np.array([-np.inf, policy['signal'] / 100, policy['auth'] / 100, policy['block'] / 100, np.inf])
+
+
+def band_rates(scores, policy):
+    counts = np.histogram(scores, bins=band_edges(policy))[0]
+    return {'rows': int(counts.sum()), **{band: round(float(count / counts.sum()), 6) for band, count in zip(BANDS, counts)}}
+
+
 def psi(baseline, current, edges=None):
     edges = bin_edges(baseline) if edges is None else edges
     base, cur = proportions(baseline, edges), proportions(current, edges)
@@ -125,13 +145,13 @@ def no_change_psi(bins, baseline_rows, current_rows):
     return (bins - 1) * (1 / baseline_rows + 1 / current_rows)
 
 
-def distribution_entry(field, baseline, current, *, minimum_rows, caution, action, report_small=False):
+def distribution_entry(field, baseline, current, *, minimum_rows, caution, action, report_small=False, edges=None):
     entry = {'field': field, 'method': 'psi', 'value': None, 'threshold': caution, 'state': 'insufficient_data',
              'level': None, 'no_change_psi': None}
     enough = len(baseline) >= minimum_rows and len(current) >= minimum_rows
     if baseline.empty or current.empty or not (enough or report_small):
         return entry
-    edges = bin_edges(baseline.to_numpy())
+    edges = bin_edges(baseline.to_numpy()) if edges is None else edges
     value = round(psi(baseline.to_numpy(), current.to_numpy(), edges), 6)  # judge the value that is shown
     entry.update(value=value,
                  no_change_psi=round(no_change_psi(len(edges) - 1, len(baseline), len(current)), 6))
@@ -175,16 +195,20 @@ def build_report(rows, windows, *, policy, as_of, model_version=None, minimum_ro
         return scored.loc[scored.created_at.ge(start) & scored.created_at.lt(end)]
 
     baseline, current = window_rows('baseline'), window_rows('current')
+    small = run_purpose == 'integration_test'
+    enough = len(baseline) >= minimum_rows and len(current) >= minimum_rows
+    entries = [(field, baseline[column], current[column], None)
+               for field, column in (('transaction_amount', 'amount'), ('risk_score', 'risk_score'))]
+    entries.append(('decision_band', baseline.risk_score, current.risk_score, band_edges(policy)))
     report = {
         'schema_version': SCHEMA_VERSION,
         'model_version': version,
         'baseline': {'start': iso(windows['baseline'][0]), 'end': iso(windows['baseline'][1]), 'rows': len(baseline)},
         'current': {'start': iso(windows['current'][0]), 'end': iso(windows['current'][1]), 'rows': len(current)},
         'distribution': [
-            distribution_entry(field, baseline[column], current[column], minimum_rows=minimum_rows,
-                               caution=psi_caution, action=psi_action,
-                               report_small=run_purpose == 'integration_test')
-            for field, column in (('transaction_amount', 'amount'), ('risk_score', 'risk_score'))
+            distribution_entry(field, base, cur, minimum_rows=minimum_rows, caution=psi_caution, action=psi_action,
+                               report_small=small, edges=edges)
+            for field, base, cur, edges in entries
         ],
         'recall_trend': [recall_point(current, windows['current'], policy, label_sources,
                                       pd.Timestamp(as_of).tz_convert('UTC'), minimum_recall_fraud)],
@@ -193,6 +217,11 @@ def build_report(rows, windows, *, policy, as_of, model_version=None, minimum_ro
         'psi_policy': {'caution': psi_caution, 'action': psi_action, 'minimum_rows': minimum_rows,
                        'bins': 'baseline deciles, +0.5 per bin', 'basis': BASIS},
         'minimum_recall_fraud': minimum_recall_fraud,
+        # Shares of normal / risk signal / step-up auth / block at the run's policy points, same sample rule as PSI.
+        'decision_band_rates': ({'points': [policy['signal'], policy['auth'], policy['block']],
+                                 'baseline': band_rates(baseline.risk_score.to_numpy(), policy),
+                                 'current': band_rates(current.risk_score.to_numpy(), policy)}
+                                if not (baseline.empty or current.empty) and (enough or small) else None),
         'score_policy': policy,
         'measured_at': iso(pd.Timestamp(as_of).tz_convert('UTC').floor('s')),
     }

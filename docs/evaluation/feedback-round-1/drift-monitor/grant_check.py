@@ -7,7 +7,7 @@ from fraudops_retraining_policy import database_connection, read_database_policy
 
 print('checked_at', datetime.now(timezone.utc).isoformat(timespec='seconds'))
 windows = read_windows({'baseline_start': '2026-11-23T00:00:00Z', 'baseline_end': '2026-12-19T00:00:00Z',
-                        'current_start': '2026-12-19T00:00:00Z', 'current_end': '2026-12-22T00:00:00Z'},
+                        'current_start': '2026-12-19T00:00:00Z', 'current_end': '2026-12-26T00:00:00Z'},
                        datetime.now(timezone.utc))
 try:
     with database_connection() as connection:

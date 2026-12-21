@@ -1,16 +1,17 @@
-"""Operational drift monitor: amount and score PSI per serving model, recall once labels are confirmed.
+"""Operational drift monitor: amount, score and payment-band PSI per serving model, recall once labels exist.
 
 The backend reads the return value of finalize_result (GET /admin/monitoring/drift); see
 docs/drift-monitoring-handoff.md. Settings, all optional:
 
-DAG conf             baseline_start/baseline_end, current_start/current_end (UTC ISO with offset),
+DAG conf             baseline_start/baseline_end, current_start/current_end (UTC ISO with offset; the
+                     current window is exactly 7 days),
                      model_version, run_purpose ('monitoring' or 'integration_test': a small test DB
                      reports values with the judgment withheld)
 environment          FRAUDOPS_DRIFT_PSI_THRESHOLD (default 0.10, drifted), FRAUDOPS_DRIFT_PSI_ACTION
                      (default 0.25), FRAUDOPS_DRIFT_MIN_ROWS (default 1000, never lower),
                      FRAUDOPS_DRIFT_MIN_RECALL_FRAUD (default 200),
                      FRAUDOPS_DRIFT_BASELINE_START/END (fixed baseline, e.g. the first weeks after the
-                     serving model went live; unset: the week before the current week; conf wins),
+                     serving model went live; required with a schedule; unset: the week before; conf wins),
                      FRAUDOPS_LABEL_SOURCES (JSON list; unset: labels count as pending),
                      FRAUDOPS_DRIFT_SCHEDULE (cron or preset; unset: manual runs only)
 The reasons for these values: docs/evaluation/feedback-round-1/drift-monitor/README.md.
@@ -56,6 +57,12 @@ def settings(conf):
     action = positive_number('FRAUDOPS_DRIFT_PSI_ACTION', os.getenv('FRAUDOPS_DRIFT_PSI_ACTION', 0.25), float)
     if not caution < action:
         raise ValueError('FRAUDOPS_DRIFT_PSI_THRESHOLD must be below FRAUDOPS_DRIFT_PSI_ACTION')
+    fixed = {key: os.environ[name] for key, name in (('baseline_start', 'FRAUDOPS_DRIFT_BASELINE_START'),
+                                                     ('baseline_end', 'FRAUDOPS_DRIFT_BASELINE_END'))
+             if os.getenv(name)}
+    if os.getenv('FRAUDOPS_DRIFT_SCHEDULE') and len(fixed) != 2:
+        # ML owner, 2026-12-21: scheduled runs compare against one fixed baseline, not the previous week.
+        raise ValueError('A drift schedule needs FRAUDOPS_DRIFT_BASELINE_START and FRAUDOPS_DRIFT_BASELINE_END')
     sources = os.getenv('FRAUDOPS_LABEL_SOURCES')
     sources = json.loads(sources) if sources else []
     if not isinstance(sources, list) or not all(isinstance(item, str) and item for item in sources):
@@ -64,10 +71,7 @@ def settings(conf):
             'psi_caution': caution, 'psi_action': action,
             'minimum_recall_fraud': positive_number('FRAUDOPS_DRIFT_MIN_RECALL_FRAUD',
                                                     os.getenv('FRAUDOPS_DRIFT_MIN_RECALL_FRAUD', 200), int),
-            'model_version': conf.get('model_version'),
-            'fixed_baseline': {key: os.environ[name] for key, name in (('baseline_start', 'FRAUDOPS_DRIFT_BASELINE_START'),
-                                                                       ('baseline_end', 'FRAUDOPS_DRIFT_BASELINE_END'))
-                               if os.getenv(name)}}
+            'model_version': conf.get('model_version'), 'fixed_baseline': fixed}
 
 
 def measure(conf, now, *, connect=None, policy_reader=None):

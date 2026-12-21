@@ -7,11 +7,15 @@ import sys
 sys.path.insert(0, sys.argv[3])
 from backend.drift import DriftReport  # noqa: E402
 
+BANDS = ('normal', 'risk_signal', 'step_up_auth', 'block')
+
 db = sqlite3.connect(sys.argv[1])
 rows = db.execute("""SELECT x.run_id, x.value FROM xcom x
                      WHERE x.dag_id = 'fraudops_drift_monitor' AND x.task_id = 'finalize_result' AND x.key = 'return_value'
                      ORDER BY x.run_id""").fetchall()
 expected = json.load(open(sys.argv[2]))['expected']
+if len(rows) != len(expected):
+    sys.exit(f'Expected {len(expected)} finished runs with a result, found {len(rows)}')
 checks, results = [], {}
 for (run_id, raw), name in zip(rows, ('A_integration_test', 'B_monitoring')):
     value = json.loads(raw)
@@ -24,7 +28,12 @@ for (run_id, raw), name in zip(rows, ('A_integration_test', 'B_monitoring')):
              ('current_rows', report['current']['rows'], want['current_rows']),
              ('transaction_amount_psi', psi['transaction_amount']['value'], round(want['transaction_amount_psi'], 6)),
              ('risk_score_psi', psi['risk_score']['value'], round(want['risk_score_psi'], 6)),
-             ('no_change_psi', psi['risk_score']['no_change_psi'], round(want['no_change_psi'], 6))]
+             ('decision_band_psi', psi['decision_band']['value'], round(want['decision_band_psi'], 6)),
+             ('no_change_psi', psi['risk_score']['no_change_psi'], round(want['no_change_psi'], 6)),
+             ('baseline_band_shares', [report['decision_band_rates']['baseline'][b] for b in BANDS],
+              want['baseline_band_shares']),
+             ('current_band_shares', [report['decision_band_rates']['current'][b] for b in BANDS],
+              want['current_band_shares'])]
     if 'recall_at_71' in want:
         point = report['recall_trend'][0]
         pairs += [('confirmed_fraud', point['confirmed_fraud'], want['confirmed_fraud']),

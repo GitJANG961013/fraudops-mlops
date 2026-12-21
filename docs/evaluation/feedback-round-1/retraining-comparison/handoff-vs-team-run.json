@@ -1,0 +1,315 @@
+{
+  "handoff_run_id": "manual__2026-12-16T00:14:26.806833+00:00",
+  "team_run_id": "fraudops-review-861eb9ad5b9d8466868a08e4bc121f95",
+  "team_run_state": "success",
+  "api_http_status": 200,
+  "api_equals_xcom": true,
+  "score_policy": {
+    "policy_version": "v1-51-71-81",
+    "signal": 51,
+    "auth": 71,
+    "block": 81,
+    "source": "database",
+    "policy_id": 1
+  },
+  "evaluation_rows": 58731,
+  "evaluation_fraud": 2209,
+  "float_tolerance": 1e-05,
+  "largest_float_diff": 2.8334690861386846e-06,
+  "team_selection_ap_margin_lightgbm_minus_xgboost": 0.0008516077687404922,
+  "all_same": true,
+  "exact_count": 23,
+  "check_count": 25,
+  "checks": [
+    {
+      "item": "decision",
+      "handoff_2026_12_16": "propose",
+      "team_run_2026_12_21": "propose",
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "selected",
+      "handoff_2026_12_16": "lightgbm",
+      "team_run_2026_12_21": "lightgbm",
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "ranking",
+      "handoff_2026_12_16": [
+        "lightgbm",
+        "xgboost"
+      ],
+      "team_run_2026_12_21": [
+        "lightgbm",
+        "xgboost"
+      ],
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "approved",
+      "handoff_2026_12_16": true,
+      "team_run_2026_12_21": true,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "reference_version",
+      "handoff_2026_12_16": "1",
+      "team_run_2026_12_21": "1",
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "champion_pr_auc",
+      "handoff_2026_12_16": 0.5287495872671786,
+      "team_run_2026_12_21": 0.5287495872671786,
+      "abs_diff": 0.0,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "reference.fraud_below_71",
+      "handoff_2026_12_16": 1334,
+      "team_run_2026_12_21": 1334,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "reference.normal_blocked",
+      "handoff_2026_12_16": 170,
+      "team_run_2026_12_21": 170,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "reference.pass_requests",
+      "handoff_2026_12_16": 147,
+      "team_run_2026_12_21": 147,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "lightgbm.rank",
+      "handoff_2026_12_16": 1,
+      "team_run_2026_12_21": 1,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "lightgbm.approved",
+      "handoff_2026_12_16": true,
+      "team_run_2026_12_21": true,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "lightgbm.selection_ap",
+      "handoff_2026_12_16": 0.6903452274193947,
+      "team_run_2026_12_21": 0.6903423939503086,
+      "abs_diff": 2.8334690861386846e-06,
+      "exact": false,
+      "same": true
+    },
+    {
+      "item": "lightgbm.pr_auc",
+      "handoff_2026_12_16": 0.6133181520998695,
+      "team_run_2026_12_21": 0.6133181386698601,
+      "abs_diff": 1.3430009437875867e-08,
+      "exact": false,
+      "same": true
+    },
+    {
+      "item": "lightgbm.fraud_below_71",
+      "handoff_2026_12_16": 1278,
+      "team_run_2026_12_21": 1278,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "lightgbm.normal_blocked",
+      "handoff_2026_12_16": 96,
+      "team_run_2026_12_21": 96,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "lightgbm.pass_requests",
+      "handoff_2026_12_16": 109,
+      "team_run_2026_12_21": 109,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "lightgbm.checks_passed",
+      "handoff_2026_12_16": [
+        [
+          "PR-AUC +0.005 이상",
+          true
+        ],
+        [
+          "81점+ Recall 유지",
+          true
+        ],
+        [
+          "71점+ Recall 유지",
+          true
+        ],
+        [
+          "81점+ Precision 하락 <= 0.02",
+          true
+        ],
+        [
+          "81점+ 비율 변화 <= 30%",
+          true
+        ]
+      ],
+      "team_run_2026_12_21": [
+        [
+          "PR-AUC +0.005 이상",
+          true
+        ],
+        [
+          "81점+ Recall 유지",
+          true
+        ],
+        [
+          "71점+ Recall 유지",
+          true
+        ],
+        [
+          "81점+ Precision 하락 <= 0.02",
+          true
+        ],
+        [
+          "81점+ 비율 변화 <= 30%",
+          true
+        ]
+      ],
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.rank",
+      "handoff_2026_12_16": 2,
+      "team_run_2026_12_21": 2,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.approved",
+      "handoff_2026_12_16": false,
+      "team_run_2026_12_21": false,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.selection_ap",
+      "handoff_2026_12_16": 0.6894907861815681,
+      "team_run_2026_12_21": 0.6894907861815681,
+      "abs_diff": 0.0,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.pr_auc",
+      "handoff_2026_12_16": 0.6135102882944492,
+      "team_run_2026_12_21": 0.6135102882944492,
+      "abs_diff": 0.0,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.fraud_below_71",
+      "handoff_2026_12_16": 1354,
+      "team_run_2026_12_21": 1354,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.normal_blocked",
+      "handoff_2026_12_16": 81,
+      "team_run_2026_12_21": 81,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.pass_requests",
+      "handoff_2026_12_16": 105,
+      "team_run_2026_12_21": 105,
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    },
+    {
+      "item": "xgboost.checks_passed",
+      "handoff_2026_12_16": [
+        [
+          "PR-AUC +0.005 이상",
+          true
+        ],
+        [
+          "81점+ Recall 유지",
+          false
+        ],
+        [
+          "71점+ Recall 유지",
+          false
+        ],
+        [
+          "81점+ Precision 하락 <= 0.02",
+          true
+        ],
+        [
+          "81점+ 비율 변화 <= 30%",
+          true
+        ]
+      ],
+      "team_run_2026_12_21": [
+        [
+          "PR-AUC +0.005 이상",
+          true
+        ],
+        [
+          "81점+ Recall 유지",
+          false
+        ],
+        [
+          "71점+ Recall 유지",
+          false
+        ],
+        [
+          "81점+ Precision 하락 <= 0.02",
+          true
+        ],
+        [
+          "81점+ 비율 변화 <= 30%",
+          true
+        ]
+      ],
+      "abs_diff": null,
+      "exact": true,
+      "same": true
+    }
+  ]
+}

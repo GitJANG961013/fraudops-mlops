@@ -6,11 +6,24 @@
   "expected": {
     "A_integration_test": {
       "model_version": "1",
-      "baseline_rows": 16,
-      "current_rows": 100,
-      "transaction_amount_psi": 0.36773406125158564,
-      "risk_score_psi": 0.6135796113814453,
-      "no_change_psi": 0.6525
+      "baseline_rows": 12,
+      "current_rows": 104,
+      "transaction_amount_psi": 0.25767173188633846,
+      "risk_score_psi": 0.3842939818014758,
+      "decision_band_psi": 0.1529386353395346,
+      "no_change_psi": 0.8365384615384616,
+      "baseline_band_shares": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "current_band_shares": [
+        0.990385,
+        0.009615,
+        0.0,
+        0.0
+      ]
     },
     "B_monitoring": {
       "model_version": "1",
@@ -18,7 +31,20 @@
       "current_rows": 1200,
       "transaction_amount_psi": 0.17680140260494323,
       "risk_score_psi": 0.014743198858798628,
+      "decision_band_psi": 0.0011635863847332243,
       "no_change_psi": 0.015000000000000001,
+      "baseline_band_shares": [
+        0.870833,
+        0.07,
+        0.028333,
+        0.030833
+      ],
+      "current_band_shares": [
+        0.8625,
+        0.07,
+        0.0325,
+        0.035
+      ],
       "confirmed_rows": 1200,
       "confirmed_fraud": 241,
       "recall_at_71": 0.3360995850622407,
