@@ -105,7 +105,7 @@ export function ModelComparison() {
     </section>
 
     <section className="panel detail" style={{ marginBottom: 22 }}>
-      <div className="panel-title"><h2><ShieldCheck size={18} />점수 정책 (백엔드 draft-v1-block-81)</h2></div>
+      <div className="panel-title"><h2><ShieldCheck size={18} />점수 정책 (고정 백테스트 기준)</h2></div>
       <div className="table-wrap"><table><thead><tr><th>점수 (floor(확률×100))</th><th>대응</th><th>결과서 비교표에서의 집계</th></tr></thead><tbody>
         <tr><td className="mono">0~50</td><td><span className="badge proceed"><i />정상</span></td><td rowSpan={2}>71점 미만 = 통과 (사기면 "놓친 사기")</td></tr>
         <tr><td className="mono">51~70</td><td><span className="badge proceed"><i />정상 + 위험 신호</span></td></tr>

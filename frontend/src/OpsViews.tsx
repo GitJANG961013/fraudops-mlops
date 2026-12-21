@@ -154,9 +154,9 @@ function ModelOverview({ username, api, demo, model, run, message }: ModelViewPr
       {!demo ? <CurrentModelCard model={model} /> : <section className="o-card"><div className="o-hd"><h2>현재 운영 모델</h2><Tag kind="example" /></div>
         <dl className="o-dl"><dt>이름</dt><dd>fraud-model</dd><dt>버전</dt><dd>v1 · @champion</dd><dt>알고리즘</dt><dd>LightGBM · 피처 470개</dd><dt>학습일</dt><dd>2026-12-11</dd><dt>검증 AP</dt><dd>0.666 (102~130일차(거래일))</dd><dt>전환 담당자</dt><dd><span className="o-who-chip"><i>F</i>fraudops (관리자)</span></dd><dt>전환 사유</dt><dd>첫 배포</dd></dl>
         <Source>docs/evaluation/seo-data-model.md 머리 표</Source></section>}
-      <section className="o-card"><div className="o-hd"><h2>점수 정책</h2><Tag kind="live" title="백엔드 choose_action 기준" /></div>
+      <section className="o-card"><div className="o-hd"><h2>점수 정책 · 고정 백테스트 기준</h2><Tag kind="example" title="고정 백테스트 기준 · 현재 운영 정책과 다를 수 있음" /></div>
         <ul className="o-bands">{bands.map(([r, t, c]) => <li key={r} className={c}><b>{r}</b>{t}</li>)}</ul>
-        <p className="o-muted">정책 draft-v1-block-81 (백엔드 초안 · 재합의되면 반영)</p></section>
+        <p className="o-muted">고정 백테스트에 사용한 기준입니다. 현재 운영 정책은 서버 설정을 확인해 주세요.</p></section>
     </div>
     {run ? <LiveComparison run={run} /> : !demo && <p className="o-note">{message} · 아래는 고정 백테스트 자료입니다.</p>}
     <ModelCharts tag={<Tag kind="example" />} />
