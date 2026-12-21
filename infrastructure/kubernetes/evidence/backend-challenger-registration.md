@@ -30,4 +30,4 @@ Airflow 등록 단계의 `self_check` 출력은 다음과 같다.
 
 고정 백테스트의 거래 금액 PSI, v1 점수 PSI, 71점·81점 주간 재현율은 재학습 담당자의 `487d1e4` 결과에 있다. 기존 v1 점수 58,731건과 재채점 점수의 최대 절대 차이는 약 `5e-11`이다. [고정 백테스트 결과](../../../docs/evaluation/kyeongho-challenger-monitoring/README.md#5번-고정-백테스트-집계)
 
-백엔드에서 팀 Airflow 계정으로 테스트 DB를 조회해 거래 18건과 확정 라벨 0건을 확인했다. `predictions` 점수 조회는 MySQL 오류 `1142`로 거절됐다. 운영 점수 모니터링에는 해당 계정의 조회 권한이 필요하고, 운영 재현율은 확정 라벨이 쌓인 뒤 집계한다.
+초기 점검에서는 팀 Airflow 계정으로 테스트 DB의 거래 18건과 확정 라벨 0건을 확인했고, `predictions` 점수 조회에서 MySQL 오류 `1142`가 발생했다. 2026-12-21 팀 Airflow 파드에서 다시 점검한 결과 `predictions` 조회에 성공했고, 점수가 있는 거래 126건을 확인했다. [DB 조회 권한 재점검](../../../docs/drift-monitoring-handoff.md#db-조회-권한-재점검)

@@ -6,7 +6,7 @@
 
 2026-12-18 테스트 MySQL에서 거래 18건과 결제 당시 피처 18건을 확인했습니다. 거래 시각은 UTC 기준 2026-12-11 08:00:17부터 2026-12-18 02:34:19까지입니다. 저장된 점수는 모델 v1 16건, v2 2건이고 확정 라벨은 0건입니다. 이 데이터로 입력·점수 조회와 응답 형태를 점검할 수 있습니다. 운영 조치 판정과 확정 라벨 기반 재현율 집계는 각각 충분한 표본과 라벨이 확보된 뒤에 시작합니다.
 
-- Airflow의 기존 읽기 계정은 `transactions`와 `fraud_labels` 조회가 가능합니다. `predictions` 조회는 MySQL 권한 오류 `1142`가 확인됐습니다. DB 관리자가 기존 계정에 아래 컬럼의 읽기 권한을 부여하고 Airflow 컨테이너에서 연결을 재확인합니다.
+- 2026-12-18에는 Airflow의 기존 읽기 계정으로 `transactions`와 `fraud_labels`를 조회했고, `predictions` 조회에서는 MySQL 권한 오류 `1142`가 발생했습니다. 2026-12-21 팀 환경에서는 같은 계정으로 예측 점수 조회에 성공했습니다. [DB 조회 권한 재점검](#db-조회-권한-재점검)
 - 입력은 `transactions.transaction_id`로 연결합니다. 거래 생성 시각 `created_at`, 당시 `model_features`, `predictions`의 원점수·모델 버전, `fraud_labels`의 `is_fraud`·`label_source`·`labeled_at`을 사용합니다. 비교 단위는 거래 한 건과 모델 숫자 버전입니다. 같은 거래에 예측이 여러 건이면 해당 모델에서 `risk_score`가 있는 첫 예측 한 건을 사용합니다.
 - 기준·비교 기간은 UTC의 `[start, end)`로 전달합니다. 서로 다른 모델 버전의 점수를 한 분포로 합치지 않습니다. 기간과 최소 표본, 비교 피처, 조치 임계값은 ML 기준이 확정되면 적용합니다. 허용 `label_source`는 실제 라벨 데이터가 확인될 때까지 운영 값으로 지정할 수 없습니다.
 
@@ -17,7 +17,21 @@ GRANT SELECT (prediction_id, transaction_id, risk_score, model_version, predicte
 ON fraudops.predictions TO 'fraudops_airflow'@'localhost';
 ```
 
-위 계정의 호스트는 테스트 조회에서 확인한 값입니다. 배포 환경에서는 Airflow 연결에서 `CURRENT_USER()`를 확인해 해당 계정에 부여합니다.
+위 구문은 예측 조회 권한이 없는 환경에 적용합니다. 배포 환경에서는 Airflow 연결에서 `CURRENT_USER()`를 확인해 해당 계정에 부여합니다.
+
+## DB 조회 권한 재점검
+
+2026-12-21 17:30~17:31 KST에 팀 테스트 클러스터 `docker-desktop/fraudops-local`의 `deploy/fraudops-airflow` 컨테이너에서 배포된 DB 연결을 사용했습니다. `CURRENT_USER()`는 `fraudops_airflow@localhost`, 접속 스키마는 `fraudops`였습니다. 이번 점검에서는 읽기 전용 쿼리만 실행했습니다.
+
+| 조회 항목 | 결과 |
+| --- | --- |
+| `score_policies` 최신 정책 행 | 조회 성공 |
+| `transactions`의 `transaction_id`, `created_at`, `amount`, `model_features` | 조회 성공 |
+| `predictions`의 `prediction_id`, `transaction_id`, `risk_score`, `model_version`, `predicted_at` | 조회 성공 |
+| `fraud_labels`의 `transaction_id`, `is_fraud`, `label_source`, `labeled_at` | 조회 성공, 확정 라벨 0건 |
+| 거래 ID로 연결한 `risk_score IS NOT NULL` 행 | 예측 점수 126건, 서로 다른 거래 126건 |
+
+같은 날 18:02 KST에 테스트 Airflow를 재배포하고 `fraudops_drift_monitor` 등록과 수동 실행 성공을 확인했습니다. Run ID와 금액·점수 PSI를 관리자 API와 Airflow 결과에서 대조했습니다. [팀 환경의 감시 실행 증빙](../infrastructure/kubernetes/evidence/backend-team-airflow-feedback-2026-12-21.md#5번--드리프트-감시)
 
 ## Airflow 결과와 관리자 API
 
@@ -60,4 +74,4 @@ ON fraudops.predictions TO 'fraudops_airflow'@'localhost';
 | 장기욱 | 읽기 권한과 Airflow API 계정을 확인해 배포하고, 테스트 응답을 확인합니다. 파이프라인 실패 알림의 채널과 수신자를 정합니다. | DB 관리자 권한 변경 확인, 채널과 수신자 확정, 실데이터 조회 증빙 |
 | 백선영 | 테스트 결과가 나온 뒤 화면 값과 해당 API 응답을 대조해 기존 프론트 검증 증빙에 추가하는 요청을 유지합니다. | 화면 캡처와 비교한 API 응답 |
 
-현재 확인한 범위는 테스트 DB 조회, 집계 계약, 백엔드 조회 API입니다. 실제 감시 DAG, 운영 라벨 기반 재현율, 외부 채널 송수신은 첫 통합 실행에서 검증합니다.
+팀 테스트 환경에서 DB 조회, 감시 DAG 수동 실행, 관리자 API 응답까지 확인했습니다. 확정 라벨 기반 재현율 계산은 라벨이 확보되면 검증합니다.

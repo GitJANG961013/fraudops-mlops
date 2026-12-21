@@ -1,0 +1,136 @@
+{
+  "endpoint": "GET /admin/monitoring/drift",
+  "http_status": 200,
+  "response": {
+    "status": "available",
+    "latest_run": {
+      "dag_run_id": "manual__feedback-7f7204e-20261221T090209Z",
+      "state": "success"
+    },
+    "report_run_id": "manual__feedback-7f7204e-20261221T090209Z",
+    "report": {
+      "schema_version": 1,
+      "model_version": "1",
+      "baseline": {
+        "start": "2026-12-11T00:00:00Z",
+        "end": "2026-12-19T00:00:00Z",
+        "rows": 16
+      },
+      "current": {
+        "start": "2026-12-19T00:00:00Z",
+        "end": "2026-12-23T00:00:00Z",
+        "rows": 107
+      },
+      "distribution": [
+        {
+          "field": "transaction_amount",
+          "method": "psi",
+          "value": 0.871158,
+          "threshold": 0.1,
+          "state": "insufficient_data"
+        },
+        {
+          "field": "risk_score",
+          "method": "psi",
+          "value": 3.366078,
+          "threshold": 0.1,
+          "state": "insufficient_data"
+        }
+      ],
+      "recall_trend": [
+        {
+          "window": {
+            "start": "2026-12-19T00:00:00Z",
+            "end": "2026-12-23T00:00:00Z",
+            "rows": 107
+          },
+          "confirmed_rows": 0,
+          "confirmed_fraud": 0,
+          "recall_at_71": null,
+          "recall_at_81": null,
+          "state": "label_pending"
+        }
+      ]
+    }
+  },
+  "airflow": {
+    "dag_run_id": "manual__feedback-7f7204e-20261221T090209Z",
+    "state": "success",
+    "conf": {
+      "baseline_start": "2026-12-11T00:00:00Z",
+      "baseline_end": "2026-12-19T00:00:00Z",
+      "current_start": "2026-12-19T00:00:00Z",
+      "current_end": "2026-12-23T00:00:00Z",
+      "model_version": "1",
+      "run_purpose": "integration_test"
+    },
+    "start_date": "2026-12-21T09:02:15.920013Z",
+    "end_date": "2026-12-21T09:02:20.128785Z",
+    "finalize_result": {
+      "schema_version": 1,
+      "model_version": "1",
+      "baseline": {
+        "start": "2026-12-11T00:00:00Z",
+        "end": "2026-12-19T00:00:00Z",
+        "rows": 16
+      },
+      "current": {
+        "start": "2026-12-19T00:00:00Z",
+        "end": "2026-12-23T00:00:00Z",
+        "rows": 107
+      },
+      "distribution": [
+        {
+          "field": "transaction_amount",
+          "method": "psi",
+          "value": 0.871158,
+          "threshold": 0.1,
+          "state": "insufficient_data",
+          "level": null,
+          "no_change_psi": 0.287383
+        },
+        {
+          "field": "risk_score",
+          "method": "psi",
+          "value": 3.366078,
+          "threshold": 0.1,
+          "state": "insufficient_data",
+          "level": null,
+          "no_change_psi": 0.287383
+        }
+      ],
+      "recall_trend": [
+        {
+          "window": {
+            "start": "2026-12-19T00:00:00Z",
+            "end": "2026-12-23T00:00:00Z",
+            "rows": 107
+          },
+          "confirmed_rows": 0,
+          "confirmed_fraud": 0,
+          "recall_at_71": null,
+          "recall_at_81": null,
+          "state": "label_pending"
+        }
+      ],
+      "run_purpose": "integration_test",
+      "psi_policy": {
+        "caution": 0.1,
+        "action": 0.25,
+        "minimum_rows": 1000,
+        "bins": "baseline deciles, +0.5 per bin",
+        "basis": "docs/evaluation/feedback-round-1/drift-monitor/README.md"
+      },
+      "minimum_recall_fraud": 200,
+      "score_policy": {
+        "policy_version": "v1-51-71-81",
+        "signal": 51,
+        "auth": 71,
+        "block": 81,
+        "source": "database",
+        "policy_id": 1
+      },
+      "measured_at": "2026-12-21T09:02:17Z"
+    }
+  }
+}
