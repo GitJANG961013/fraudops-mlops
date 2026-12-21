@@ -1,4 +1,8 @@
-"""Feedback 12-21 items 7-9, 11 and the champion reference: failure codes, retry policy, alerts, limits."""
+"""Feedback 12-21 items 7-9, 11 and the champion reference: failure codes, retry policy, alerts, limits.
+
+Second review (12-21 14:05): Airflow timeouts reach the request status, and a run stopped by
+dagrun_timeout is reported by the DAG callback because Airflow skips its running task.
+"""
 
 import json
 import os
@@ -117,6 +121,14 @@ class FinalFailureAlertTests(unittest.TestCase):
             failures.notify_final_failure(failure_context(RuntimeError()))
         self.assertIn('alert_failed error_type=OSError', logs.output[0])
 
+    def test_failed_send_gives_the_claim_back_for_a_later_callback(self):
+        sys.modules['fake_mailer'] = FakeMailer(fail=True)
+        with self.assertLogs(failures.LOGGER, 'ERROR'):
+            failures.notify_final_failure(failure_context(RuntimeError(), run_id='run-retry'))
+        sys.modules['fake_mailer'] = self.mailer
+        failures.notify_final_failure(failure_context(RuntimeError(), run_id='run-retry'))
+        self.assertEqual(len(self.mailer.sent), 1)
+
     def test_missing_recipient_or_mailer_sends_nothing(self):
         for variable in ('FRAUDOPS_ALERT_EMAIL_TO', 'FRAUDOPS_MAILER_MODULE'):
             with self.subTest(missing=variable), patch.dict(os.environ, {variable: ''}):
@@ -124,6 +136,69 @@ class FinalFailureAlertTests(unittest.TestCase):
                     os.environ[variable] = 'module_that_is_not_deployed'
                 with self.assertLogs(failures.LOGGER, 'WARNING'):
                     failures.notify_final_failure(failure_context(RuntimeError(), run_id=f'run-{variable}'))
+        self.assertEqual(self.mailer.sent, [])
+
+
+class RunFailureCallbackTests(unittest.TestCase):
+    """DAG on_failure_callback with the two context shapes of Airflow 3.1 dag_processing/processor.py."""
+
+    def setUp(self):
+        self.work = TemporaryDirectory()
+        self.addCleanup(self.work.cleanup)
+        self.mailer = FakeMailer()
+        modules = patch.dict(sys.modules, {'fake_mailer': self.mailer})
+        environment = patch.dict(os.environ, {'FRAUDOPS_MAILER_MODULE': 'fake_mailer',
+                                              'FRAUDOPS_ALERT_EMAIL_TO': 'ops@example.test',
+                                              'FRAUDOPS_RETRAIN_OUTPUT': self.work.name})
+        for item in (modules, environment):
+            item.start()
+            self.addCleanup(item.stop)
+
+    def running_request(self, run_id, state='running'):
+        import hashlib
+
+        folder = Path(self.work.name) / 'service-requests' / hashlib.sha256(b'backend-9').hexdigest()[:24]
+        folder.mkdir(parents=True)
+        status = folder / 'status.json'
+        status.write_text(json.dumps({'request_id': 'backend-9', 'dag_run_ids': [run_id], 'state': state,
+                                      'phase': 'execute'}), encoding='utf-8')
+        return status
+
+    def timed_out_context(self, run_id):
+        ti = SimpleNamespace(dag_id='fraudops_retraining', task_id='train_candidate', log_url='http://airflow/log/9')
+        dag_run = SimpleNamespace(run_id=run_id, conf={'service_request': {'request_id': 'backend-9'}})
+        return {'ti': ti, 'dag_run': dag_run, 'reason': 'timed_out'}
+
+    def test_timed_out_run_marks_the_request_failed_and_sends_one_mail(self):
+        status_path = self.running_request('run-timeout')
+        failures.notify_run_failure(self.timed_out_context('run-timeout'))
+        failures.notify_run_failure(self.timed_out_context('run-timeout'))
+        status = json.loads(status_path.read_text(encoding='utf-8'))
+        self.assertEqual((status['state'], status['error_code'], status['error_type'], status['failed_phase']),
+                         ('failed', 'timeout', 'DagRunTimeout', 'train_candidate'))
+        self.assertEqual(len(self.mailer.sent), 1)
+        mail = self.mailer.sent[0]
+        self.assertIn('timeout', mail['subject'])
+        for field in ('전체 실행 시간 제한', 'run-timeout', 'train_candidate', 'http://airflow/log/9'):
+            self.assertIn(field, mail['body'])
+
+    def test_finished_request_and_other_runs_are_not_rewritten(self):
+        status_path = self.running_request('run-earlier', state='completed')
+        failures.notify_run_failure(self.timed_out_context('run-earlier'))
+        self.assertEqual(json.loads(status_path.read_text(encoding='utf-8'))['state'], 'completed')
+        self.assertFalse(failures.mark_interrupted_request(
+            {'service_request': {'request_id': 'backend-9'}}, 'run-other', {}))
+
+    def test_minimal_context_without_task_still_alerts(self):
+        context = {'dag': SimpleNamespace(dag_id='fraudops_retraining'), 'run_id': 'run-minimal',
+                   'reason': 'timed_out'}
+        failures.notify_run_failure(context)
+        self.assertEqual(len(self.mailer.sent), 1)
+        self.assertIn('실패 작업: dag_run', self.mailer.sent[0]['body'])
+
+    def test_task_failures_are_left_to_the_task_callback(self):
+        context = {**self.timed_out_context('run-task'), 'reason': 'task_failure'}
+        failures.notify_run_failure(context)
         self.assertEqual(self.mailer.sent, [])
 
 
@@ -159,6 +234,19 @@ class DagLimitTests(unittest.TestCase):
                 self.assertIn(failures.notify_final_failure, list(task.on_failure_callback or []))
         for task_id in ('fetch_transactions', 'check_data', 'train_candidate'):
             self.assertEqual(retraining_dag.get_task(task_id).retries, 1)
+
+    def test_run_limit_outlasts_every_task_attempt_and_has_a_dag_callback(self):
+        from datetime import timedelta
+
+        longest = timedelta()
+        for task_id in ('fetch_transactions', 'check_data', 'train_candidate'):
+            task = retraining_dag.get_task(task_id)
+            longest += (task.retries + 1) * task.execution_timeout + task.retries * task.retry_delay
+        longest += retraining_dag.get_task('finalize_result').execution_timeout
+        self.assertEqual(longest, timedelta(minutes=178))
+        self.assertGreater(retraining_dag.dagrun_timeout, longest)
+        callbacks = retraining_dag.on_failure_callback
+        self.assertIn(failures.notify_run_failure, callbacks if isinstance(callbacks, list) else [callbacks])
 
 
 class ReferenceVersionTests(unittest.TestCase):
@@ -197,6 +285,44 @@ class ServiceFailureStatusTests(unittest.TestCase):
         self.assertEqual((status['state'], status['error_code'], status['failed_phase'], status['error_type']),
                          ('failed', 'connection', 'fetch', 'ConnectionRefusedError'))
         self.assertNotIn('10.0.0.1', json.dumps(status))
+
+
+class TimeoutStatusTests(unittest.TestCase):
+    """AirflowTaskTimeout derives from BaseException, so `except Exception` never recorded it."""
+
+    def test_service_request_timeout_is_recorded_as_failed(self):
+        from airflow.exceptions import AirflowTaskTimeout
+
+        with TemporaryDirectory() as directory, patch.dict(os.environ, {'FRAUDOPS_ML_SOURCE': str(ROOT / 'ml')}):
+            settings = {'train_start': '2026-12-01T00:00:00Z', 'train_end': '2026-12-04T00:00:00Z',
+                        'calibration_end': '2026-12-05T00:00:00Z', 'evaluation_end': '2026-12-06T00:00:00Z',
+                        'new_after': '2026-12-02T12:00:00Z', 'label_sources': ['review']}
+            request = {'request_id': 'backend-5', 'selected_transaction_ids': [5], 'reason': 'review',
+                       'as_of_time': '2026-12-08T00:00:00Z'}
+
+            def stuck(*_):
+                raise AirflowTaskTimeout()
+
+            with self.assertRaises(AirflowTaskTimeout):
+                run_service_request(request, Path(directory), run_id='timeout-run', settings=settings,
+                                    row_loader=stuck, phase='fetch')
+            status = json.loads(next(Path(directory).glob('service-requests/*/status.json')).read_text())
+        self.assertEqual((status['state'], status['error_code'], status['failed_phase'], status['error_type']),
+                         ('failed', 'timeout', 'fetch', 'AirflowTaskTimeout'))
+
+    def test_admin_request_timeout_is_recorded_as_failed(self):
+        from airflow.exceptions import AirflowTaskTimeout
+        import fraudops_retraining_admin as admin
+
+        payload = {'request_id': 'admin-5', 'transaction_ids': [5], 'id_namespace': 'snapshot_transaction_id'}
+        with TemporaryDirectory() as directory, \
+                patch.object(admin, 'snapshot_paths', return_value=({}, 'parquet')), \
+                patch.object(admin, 'selected_transactions', side_effect=AirflowTaskTimeout()):
+            with self.assertRaises(AirflowTaskTimeout):
+                admin.run_admin_request(Path(directory), Path(directory), payload, 10, run_id='timeout-run')
+            status = json.loads(next(Path(directory).glob('admin-requests/*/status.json')).read_text())
+        self.assertEqual((status['state'], status['error_code'], status['failed_phase']),
+                         ('failed', 'timeout', 'admin_request'))
 
 
 if __name__ == '__main__':

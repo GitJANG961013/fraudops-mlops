@@ -337,7 +337,7 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                               })
             write_status(status_path,status)
             return status
-        except Exception as error:
+        except BaseException as error:  # AirflowTaskTimeout derives from BaseException; the status must not stay running
             status.update(state='failed', **failure_fields(error, status.get('phase', phase)))
             write_status(status_path,status)
             raise

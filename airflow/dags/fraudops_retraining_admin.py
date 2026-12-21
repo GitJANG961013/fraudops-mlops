@@ -117,7 +117,7 @@ def run_admin_request(snapshot, output_root, payload, as_of_day, *, run_id, cand
                               comparison=result.get('comparison'))
             write_status(status_path, status)
             return status
-        except Exception as error:
+        except BaseException as error:  # AirflowTaskTimeout derives from BaseException; the status must not stay running
             status.update(state='failed', **failure_fields(error, 'admin_request'))
             write_status(status_path, status)
             raise

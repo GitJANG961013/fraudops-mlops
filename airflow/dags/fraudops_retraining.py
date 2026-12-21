@@ -9,7 +9,7 @@ from pathlib import Path
 
 from airflow.sdk import dag, get_current_context, task
 from fraudops_retraining_candidate import prepare_inputs, run_candidate, sha256, snapshot_paths
-from fraudops_retraining_failures import notify_final_failure, run_with_retry_policy
+from fraudops_retraining_failures import notify_final_failure, notify_run_failure, run_with_retry_policy
 
 LOGGER = logging.getLogger(__name__)
 
@@ -28,8 +28,11 @@ QUERY_TIMEOUT = minutes('FRAUDOPS_QUERY_TIMEOUT_MINUTES', 10)
 CHECK_TIMEOUT = minutes('FRAUDOPS_CHECK_TIMEOUT_MINUTES', 15)
 TRAIN_TIMEOUT = minutes('FRAUDOPS_TRAIN_TIMEOUT_MINUTES', 60)
 RESULT_TIMEOUT = minutes('FRAUDOPS_RESULT_TIMEOUT_MINUTES', 5)
-RUN_TIMEOUT = minutes('FRAUDOPS_RUN_TIMEOUT_MINUTES', 120)
 RETRY = {'retries': 1, 'retry_delay': timedelta(minutes=1)}
+# Longest path when every attempt runs to its limit: fetch, check and train twice each with a retry
+# delay, then finalize = 2*10+1 + 2*15+1 + 2*60+1 + 5 = 178 minutes. The run limit stays above it so a
+# stuck task fails (and alerts) at task level first; dagrun_timeout is only the safety net.
+RUN_TIMEOUT = minutes('FRAUDOPS_RUN_TIMEOUT_MINUTES', 180)
 
 
 def validate_conf(conf):
@@ -136,6 +139,8 @@ def execute_snapshot_request(dag_run, expected_inputs=None):
     dagrun_timeout=RUN_TIMEOUT,
     # Called for a task only after its last retry fails; the alert never changes the failed state.
     default_args={'on_failure_callback': notify_final_failure},
+    # A run stopped by dagrun_timeout skips its running task, so only the DAG callback reports it.
+    on_failure_callback=notify_run_failure,
     tags=['fraudops', 'retraining'],
 )
 def fraudops_retraining():
