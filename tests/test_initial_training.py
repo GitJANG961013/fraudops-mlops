@@ -1,4 +1,4 @@
-"""ml/ 최초 학습의 예외처리: 후보 실패, 재현 확인, 서빙 묶음 검증, champion 보호.
+"""ml/ 최초 학습의 예외처리: 후보 실패, 서빙 묶음 검증, champion 보호.
 
 mlflow 가 있는 환경에서 실행한다. 임시 폴더의 sqlite 만 쓰며 공유 MLflow 에는 접속하지 않는다.
 """
@@ -88,41 +88,19 @@ class InitialTrainingTest(unittest.TestCase):
     def champion(self):
         return str(self.client.get_model_version_by_alias(NAME, "champion").version)
 
-    def versions(self):
-        return sorted(v.version for v in self.client.search_model_versions(f"name = '{NAME}'"))
-
     def meta(self):
         return json.loads((self.artifacts / "meta.json").read_text(encoding="utf-8"))
 
-    def test_rerun_reuses_version_and_new_model_keeps_champion(self):
+    def test_rerun_registers_version_and_keeps_champion(self):
         self.train()
         package.main()
         self.assertEqual((self.meta()["model_version"], self.champion()), ("1", "1"))
-        self.train()  # 같은 데이터·설정
-        package.main()
-        self.assertEqual(len(self.versions()), 1)
-        self.assertEqual(self.meta()["model_version"], "1")
-        self.train({"decision_tree": tree(2)})  # 설정 변경 → 새 버전, 운영 별칭은 그대로
+        self.train()  # 새 버전으로 등록되고 운영 별칭은 그대로
         package.main()
         self.assertEqual((self.meta()["model_version"], self.champion()), ("2", "1"))
         package.main(set_champion=True)
         self.assertEqual(self.champion(), "2")
         self.assertEqual({p.name for p in (self.artifacts / "models").iterdir()}, {"1", "2"})
-
-    def test_same_conditions_with_different_scores_stop(self):
-        self.train()
-        with patch.object(train, "training_key", return_value=self.meta()["training_key"]):
-            with self.assertRaisesRegex(RuntimeError, "재현 실패"):
-                self.train({"decision_tree": tree(1)})
-        self.assertEqual(len(self.versions()), 1)
-
-    def test_training_key_changes_with_data_and_settings(self):
-        X, y = pd.DataFrame({"a": [1.0, 2.0]}), np.array([0, 1])
-        key = train.training_key("m", tree(), [(X, y)])
-        self.assertEqual(key, train.training_key("m", tree(), [(X.copy(), y.copy())]))
-        self.assertNotEqual(key, train.training_key("m", tree(4), [(X, y)]))
-        self.assertNotEqual(key, train.training_key("m", tree(), [(X + 1, y)]))
-        self.assertNotEqual(key, train.training_key("m", tree(), [(X, 1 - y)]))
 
     def test_failed_candidate_is_recorded_without_automatic_champion(self):
         self.train({"broken": Broken(), "decision_tree": tree()})

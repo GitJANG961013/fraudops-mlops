@@ -19,7 +19,7 @@ python run_all.py
 |---|---|
 | Gold train | 356,216건 (day 1~101), 사기 12,039건, 피처 470개 |
 | Gold valid / sim / final | 88,957 / 86,636 / 58,731건 |
-| LightGBM valid PR-AUC | 0.6663 (ROC-AUC 0.9288). 등록된 v1 기준이며, 다른 PC에서 새로 학습하면 조금 다를 수 있다 (2026-12-21 재실행 0.6656) |
+| LightGBM valid PR-AUC | 0.6663 (ROC-AUC 0.9288). 등록된 v1 기준이며, 다른 PC에서 새로 학습하면 조금 다를 수 있다 (2026-12-21 재실행 0.6659) |
 | 샘플 점수 | 저장소 루트에서 `python ml/serving/example_predict.py --version 1` 세 건 차이 0 |
 
 ## 2. 데이터 위치 (저장소 밖)
