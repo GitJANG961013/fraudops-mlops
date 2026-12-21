@@ -218,7 +218,7 @@ flowchart LR
 
 고위험 알림 목록에서는 **81점 이상 즉시 차단**을 빨간색으로, **이메일 인증 실패로 인한 차단**을 노란색으로 구분합니다. 이메일 인증 실패 알림에는 `인증번호 5회 틀림`이나 `인증 시간 만료`처럼 구체적인 사유가 표시됩니다. [인증번호 5회 오입력 알림 확대 화면](frontend/docs/guides/readme-demo/email-otp-failed-alert.png)
 
-위 **이전 운영 버전으로 복구** 캡처는 예시 이력입니다. 팀 테스트 환경에서는 전환 작업자를 활성화하고 관리자 API로 실제 LightGBM v2를 승격한 뒤 v1으로 복구했습니다. [실제 승격·복구 이력](infrastructure/kubernetes/evidence/backend-team-model-rollout-2026-12-21.md)
+위 **이전 운영 버전으로 복구** 캡처는 예시 이력입니다. 팀 테스트 환경에서는 전환 작업자를 활성화하고 관리자 API로 실제 LightGBM v2를 승격한 뒤 v1으로 복구했습니다. 관리자 화면에도 두 전환이 모두 적용 완료로 표시됐습니다. [실제 관리자 화면](frontend/docs/evaluation/feedback-round-1/captures/model-v2-promotion-v1-rollback.png) · [두 파드·결제 응답 검증](infrastructure/kubernetes/evidence/backend-team-model-rollout-2026-12-21.md)
 
 #### 시연 순서
 
@@ -332,6 +332,8 @@ flowchart LR
 Airflow는 조회·검사·학습 단계에 시간 제한을 두고, DB 연결이나 시간 초과처럼 일시적일 수 있는 오류를 한 번 재시도합니다. 입력·계약 오류는 원인 코드를 남기고 즉시 실패로 처리합니다.
 
 태스크가 마지막 시도에서 실패하면 설정된 운영 수신자에게 실행당 한 통의 알림을 보냅니다. 메일에는 DAG·Run ID, 실패 작업, 오류 종류와 원인 코드, 발생 시각, 로그 링크를 담습니다. SMTP 오류는 로그에 기록하고 DAG의 실패 상태를 유지합니다. [재학습 예외처리](docs/exception-handling/retraining.md) · [최종 실패 메일 수신 근거](docs/evaluation/retraining-failure-mail-2026-12-21.md)
+
+결제 API의 예측 타임아웃은 거래 보류와 운영 집계로, Airflow 요청 잠금은 최종 실패 메일 수신으로 각각 검증했습니다. 파드 장애 전환과 실제 모델 승격·복구 기록도 검증 목차에서 확인할 수 있습니다. [장애·복구·알림 검증 범위](docs/evaluation/verification-index.md#장애복구알림-검증-범위)
 
 ## 4. 기대 효과와 향후 과제
 

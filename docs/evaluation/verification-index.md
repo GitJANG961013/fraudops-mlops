@@ -33,7 +33,7 @@
 | 파드 한 개 중단 | 파드 A가 중단된 동안 파드 B가 기존 관리자 세션 조회와 신규 거래 점수 산출을 처리했습니다. 동일 결제 입력과 요청 키로 재요청하면 기존 거래 ID와 판정을 반환했습니다. 별도 시험에서는 A가 보낸 이메일 인증번호를 B가 검증해 같은 거래를 진행 상태로 전환했습니다. | [이중화 검증 결과](../../infrastructure/kubernetes/evidence/backend-failover.md#검증-결과) |
 | 파드 자동 복구·노드 전체 중단 | 중단된 파드가 교체된 뒤 다시 `2/2 Ready`가 됐습니다. 단일 노드 전체가 멈춘 시험에서는 서비스가 일시 중단됐으며 노드를 재개한 뒤 복구됐습니다. | [장애 전환과 자동 복구 기록](../../infrastructure/kubernetes/evidence/backend-failover.md#검증-결과) |
 | 모델 교체·복구 | 격리 Registry와 Deployment에서 `v1 → 검증용 v2 → v1` 순서로 교체·복구하고, 각 단계에서 파드별 버전과 실제 결제 점수를 대조했습니다. | [격리 모델 교체·복구 시험](../../infrastructure/kubernetes/evidence/backend-failover.md#모델-교체롤백-검증-범위) |
-| 팀 Registry 실제 후보 승격·복구 | 관리자 API로 LightGBM v2를 승격하고 v1으로 복구했습니다. Registry `champion`, 두 FastAPI 파드, 대표 결제 응답이 단계별 목표 버전과 일치했습니다. | [후보 평가 Run·승격과 복구 이력·응답 JSON](../../infrastructure/kubernetes/evidence/backend-team-model-rollout-2026-12-21.md) |
+| 팀 Registry 실제 후보 승격·복구 | 관리자 API로 LightGBM v2를 승격하고 v1으로 복구했습니다. Registry `champion`, 두 FastAPI 파드, 대표 결제 응답이 단계별 목표 버전과 일치했고, 관리자 화면에서 두 요청의 완료 상태를 확인했습니다. | [후보 평가 Run·승격과 복구 이력·응답 JSON](../../infrastructure/kubernetes/evidence/backend-team-model-rollout-2026-12-21.md) · [관리자 화면 캡처](../../frontend/docs/evaluation/feedback-round-1/captures/model-v2-promotion-v1-rollback.png) |
 
 ## 재학습과 운영 감시
 
@@ -41,8 +41,19 @@
 - **최종 실패 알림** — 로컬 Kubernetes 재학습에서 첫 실패 뒤 수신함은 0통, 마지막 재시도 뒤 격리 Mailpit에는 1통이었으며 DAG는 `failed` 상태로 남았습니다. [실행 및 수신 기록](retraining-failure-mail-2026-12-21.md) · [콜백 자동 테스트](kyeongho-exception-handling-1221.md#시험-결과)
 - **드리프트** — 고정 백테스트에서 라벨 확정 전 금액·점수의 분포 변화와 확정 후 주간 재현율을 따로 집계했습니다. 화면의 주간 수치는 거래를 주 단위로 집계한 결과입니다. 운영 감시 DAG의 배포와 자동 실행 일정은 대기 중입니다. [고정 백테스트 기록](kyeongho-challenger-monitoring/README.md) · [운영 드리프트 감시 인수인계](../drift-monitoring-handoff.md)
 
+## 장애·복구·알림 검증 범위
+
+| 시험 | 확보한 증빙 | 남은 검증 |
+| --- | --- | --- |
+| 파드 장애 주입과 서비스 복구 | 파드 한 개를 중단해 다른 파드에서 결제가 이어졌고 Deployment가 `2/2 Ready`로 복구됐습니다. [파드 장애 전환](../../infrastructure/kubernetes/evidence/backend-failover.md#검증-결과) | 현재 시험 범위의 증빙 확보 |
+| 모델 전환과 복구 | 실제 팀 후보를 관리자 요청으로 `v1 → v2 → v1` 전환했습니다. 전환 실패 시 자동 복원 경로는 단위 테스트로 확인했습니다. [팀 Registry 실측](../../infrastructure/kubernetes/evidence/backend-team-model-rollout-2026-12-21.md) · [작업자 복원 테스트](../../tests/test_model_rollout.py) | 테스트 환경에서 v2 승격 이후 장애를 주입하고 v1 복귀 시 파드 상태와 예측을 대조 |
+| 거래 위험 알림 | 거래 28번이 고위험으로 차단되고 관리자 알림 30번과 연결됐습니다. [거래와 알림 캡처](../../frontend/docs/evaluation/feedback-round-1/captures/transaction-28-alert-30.png) | 현재 시험 범위의 증빙 확보 |
+| 예측 API 시간 초과 | 지연 주입 시 `PREDICTION_TIMEOUT`으로 거래가 보류됐고 관리자 보류 집계가 증가했습니다. [결제 API 검증](#결제-api와-관리자-콘솔) | 예측 실패가 원인인 운영 알림의 발송 및 수신 대조 |
+| 입력 피드 누락 감시 | 팀 테스트 환경의 유형별 발송 증빙 확인 대기 | 피드 누락을 감지한 Run과 알림 발송·수신 기록 대조 |
+| 재학습 최종 실패 알림과 재개 | 요청 잠금 시험에서 재시도 후 Mailpit에 최종 실패 메일이 한 통 도착했습니다. 별도 격리 시험에서는 DB 조회 장애 원인을 조치한 후 재실행이 정상 종료됐습니다. [실패 메일과 Run ID](retraining-failure-mail-2026-12-21.md) · [재개 시험](kyeongho-airflow-final-validation.md#실행-결과) | 유형별 시험은 해당 Run의 원인 코드로 구분 |
+
 ## 추가 검증 항목
 
-- 관리자 화면의 실제 승격·복구 이력 캡처를 전환 API 요청 ID에 연결합니다. 재학습 비교 화면은 완료된 검토 Run의 API 결과와 대조합니다.
+- 재학습 비교 화면을 완료된 검토 Run의 API 결과와 대조합니다.
 - 실운영 승인 경로의 오류율과 지연 분포는 실운영 환경에서 측정합니다. 시연 거래 28번과 알림 30번은 프론트에서 확인했습니다. [거래와 알림 화면](../../frontend/docs/evaluation/feedback-round-1/README.md)
 - 실제 드리프트 감시 Run의 PSI·주간 재현율을 화면과 대조합니다. 외부 메일함 배달은 외부 발송을 지원하는 SMTP 환경에서 검증합니다.
