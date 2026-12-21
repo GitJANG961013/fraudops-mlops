@@ -28,3 +28,9 @@ LightGBM은 선택 AP 1위이며 승인 조건 5개를 모두 통과해 적용 �
 | 위험 점수 PSI | 3.366078 | 3.3661 | 0.1 | 판정 보류 |
 
 기준 구간은 12월 11일 00:00~19일 00:00 UTC의 16건, 비교 구간은 12월 19일 00:00~23일 00:00 UTC의 107건입니다. 구간별 최소 1,000건에 미달해 두 지표 모두 `insufficient_data`입니다. 확정 라벨은 0건으로, 71점·81점 재현율은 `null`이며 상태는 `label_pending`입니다. `/admin/drift` 화면에서 같은 Run ID, 소수점 네 자리 PSI, `판정 보류`, `라벨 대기`를 대조합니다.
+
+### 표준 Airflow 이미지로 재검증
+
+커밋 `9255239`의 표준 `airflow-runtime.Dockerfile`을 사용해 `fraudops-airflow-kube:runtime-drift-20261221`을 빌드했습니다. 이미지의 드리프트 모듈 두 파일과 재학습 DAG를 확인한 뒤 팀 테스트 Airflow를 재배포했습니다. `fraudops_drift_monitor`와 `fraudops_retraining`이 DAG 목록에 표시됐고, Airflow 계정의 `predictions` 컬럼 조회가 성공했습니다.
+
+같은 입력으로 수동 실행한 `manual__runtime-9255239-20261221T092629Z`는 18:26:36 KST에 성공했습니다. `GET /admin/monitoring/drift`의 `report_run_id`와 Airflow Run ID가 일치했고, 금액 PSI `0.871158`, 점수 PSI `3.366078`, 판정 보류, 라벨 대기가 재현됐습니다. 이 실행이 최신 성공 결과이므로 재배포 후 화면 대조에는 이 Run ID를 사용합니다. [표준 이미지 Run의 API 응답과 XCom](backend-team-drift-runtime-2026-12-21.json)
