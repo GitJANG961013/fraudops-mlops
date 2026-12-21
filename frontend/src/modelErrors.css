@@ -150,6 +150,4 @@
 .impact-fields input{min-width:0;width:100%;border:1px solid var(--o-ink3);color:var(--o-ink);background:var(--o-bg);font:inherit;font-size:16px;border-radius:8px;padding:10px}
 .impact-process summary{cursor:pointer;font-weight:700;font-size:16px}
 .impact-process li{padding:8px;border-bottom:1px solid var(--o-line);line-height:1.6}
-.o-main .o-memo:has(+ .me){order:1;position:relative;top:auto;right:auto;transform:none;width:100%;margin:0 0 42px}
-.o-main .o-memo:has(+ .me)::before{display:none}
 @media(max-width:600px){.me .o-card{padding:12px}.me .impact-table :is(th,td){font-size:12px;padding:6px 4px;white-space:normal}.me .impact-summary .o-card{padding:12px}.me .me-score{grid-template-columns:48px 1fr 36px 85px;gap:4px}.me .me-mx{overflow:auto}.me .impact-nav button{font-size:13px;padding:7px}}

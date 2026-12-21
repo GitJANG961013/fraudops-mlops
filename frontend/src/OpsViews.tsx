@@ -150,7 +150,6 @@ function ModelOverview({ username, api, demo, model, run, message }: ModelViewPr
   const sw = useModelSwitch({ api, demo, username, model, pick, pass });
   const bands = [['0~50', '정상 진행', 'ok'], ['51~70', '위험 신호 (진행)', 'sig'], ['71~80', '추가 본인 확인 (이메일 6자리)', 'auth'], ['81~100', '즉시 차단', 'blk']];
   return <>
-    <DesignNote id="models" />
     <div className="o-grid2">
       {!demo ? <CurrentModelCard model={model} /> : <section className="o-card"><div className="o-hd"><h2>현재 운영 모델</h2><Tag kind="example" /></div>
         <dl className="o-dl"><dt>이름</dt><dd>fraud-model</dd><dt>버전</dt><dd>v1 · @champion</dd><dt>알고리즘</dt><dd>LightGBM · 피처 470개</dd><dt>학습일</dt><dd>2026-12-11</dd><dt>검증 AP</dt><dd>0.666 (102~130일차(거래일))</dd><dt>전환 담당자</dt><dd><span className="o-who-chip"><i>F</i>fraudops (관리자)</span></dd><dt>전환 사유</dt><dd>첫 배포</dd></dl>
@@ -200,7 +199,6 @@ export function DriftView({ demo, api }: { demo: boolean; api: Api }) {
   const split = [['train', '1~101', '356,216', '3.38%', '학습'], ['valid', '102~130', '88,957', '4.04%', '모델 선택'], ['sim', '131~161', '86,636', '3.26%', '운영 시뮬레이션'], ['final', '162~182', '58,731', '3.76%', '최종 테스트']];
   return <>
     <div className="o-top"><div><h1>드리프트</h1><p className="o-sub">시간이 지나며 모델이 잡는 사기가 줄어드는지 봅니다. 줄어들면 재학습 근거가 됩니다.</p></div></div>
-    <DesignNote id="drift" />
     <DriftMonitorCard demo={demo} state={drift} />
     <section className="o-card"><div className="o-hd"><h2>81점 기준 재현율 · 정밀도 (v1)</h2><Tag kind="example" /></div>
       <div className="o-bars">{periods.map(p => <div key={p.name} className="o-bar"><small>{p.name} · {p.days}</small><div className="o-bar-row"><span>재현율</span><i style={{ width: p.recall + '%' }} className="r" /><b>{p.recall}%</b></div><div className="o-bar-row"><span>정밀도</span><i style={{ width: p.precision + '%' }} className="p" /><b>{p.precision}%</b></div></div>)}</div>
@@ -318,7 +316,6 @@ export function ConnectionView({ status }: { status: SystemStatus }) {
       <div className="o-sys-tools"><span className="o-sys-cnt"><b className="ok">정상 {c.ok}</b><b className="warn">주의 {c.warn}</b><b className="down">중단 {c.down}</b><b className="idle">연결 전 {PENDING_DEFS.length}</b></span>
         <label className="o-switch"><input type="checkbox" checked={showApi} onChange={e => setShowApi(e.target.checked)} /><i />API 보기</label>
         <button className="secondary" disabled={status.busy} onClick={() => void status.run()}><RefreshCw size={15} />다시 확인</button></div></div>
-    <DesignNote id="status" />
     <div className="o-flow">{flow.map(([n, k], i) => <span key={n}>{i > 0 && <em>→</em>}<span className="o-flow-i"><b className={dot(k)} />{n}</span></span>)}<em>·</em><span className="o-flow-i"><b className="idle" />MLflow · Airflow · Evidently <small>(연결 전)</small></span></div>
     <div className="o-cards">
       {status.checks.map(x => <div key={x.key} className={'o-sc ' + x.state}><div className="o-sc-hd"><b>{x.name}</b><span className={'o-st ' + x.state}>{STATE_TEXT[x.state]}</span></div><small>{x.desc}</small><strong>{x.value}</strong><code className="o-api">{x.api}</code><span className="o-meta">{x.ms != null ? `응답 ${x.ms}ms · ` : ''}{x.state === 'down' && x.downSince ? `${fmtDur(Date.now() - x.downSince)}째 중단` : fmtAgo(status.checkedAt)}</span></div>)}
@@ -327,31 +324,4 @@ export function ConnectionView({ status }: { status: SystemStatus }) {
     <section className="o-card"><div className="o-hd"><h2>화면별 연결 상태</h2><small>회의에서 "왜 안 돼요?"가 나오면 이 표를 보세요</small></div>
       <div className="o-table"><table><thead><tr><th>화면</th><th className="o-apicol">API</th><th>상태</th><th>필요한 것</th></tr></thead><tbody>{screens.map(s => <tr key={s[0]}><td>{s[0]}</td><td className={'o-apicol ' + (s[1] === '없음' ? 'o-muted' : 'mono')}>{s[1]}</td><td><Tag kind={s[2]} /></td><td className="o-muted">{s[3] || '—'}</td></tr>)}</tbody></table></div></section>
   </div>;
-}
-
-/* ───────── 설계 메모 (아키텍처 그림과 다른 곳) / Design notes where screens differ from the architecture diagrams ───────── */
-const NOTE_KEY = 'fraudops-design-notes';
-function readNotes(): Record<string, boolean> { try { return {all:false,...JSON.parse(localStorage.getItem(NOTE_KEY) || '{}')}; } catch { return {all:false}; } }
-function writeNotes(v: Record<string, boolean>) { try { localStorage.setItem(NOTE_KEY, JSON.stringify(v)); } catch { /* 메모 상태는 이 페이지에서만 유지 */ } window.dispatchEvent(new Event(NOTE_KEY)); }
-function useNotes() { const [v, setV] = useState(readNotes); useEffect(() => { const on = () => setV(readNotes()); window.addEventListener(NOTE_KEY, on); return () => window.removeEventListener(NOTE_KEY, on); }, []); return v; }
-const NOTES: Record<string, { tag: string; title: string; body: string; why: string[] }> = {
-  drift: { tag: '그림과 다름', title: '드리프트', body: '아키텍처 그림에는 없는 화면이에요. 그림에서 재학습을 시작하는 기준은 "실제 정답 충분"(신규 확정 10,000건·사기 300건) 하나뿐이에요.', why: ['왜 넣었나: 재학습이 왜 필요한지 재현율 하락(46.9→36.9)으로 보여 주려고', '숫자는 신경호님 문서의 예시'] },
-  models: { tag: '설계 바뀜', title: '승격 승인 · 복구', body: '기본적으로 모델은 성능 지표(교체 조건 5가지)를 바탕으로 자동 교체돼요 (재학습 → 평가 → 등록 → Airflow → 배포 스크립트 → K8s). 필요한 경우 담당자가 비교표를 보고 "승격 승인 요청"을 누르면 같은 파이프라인이 교체하고, 문제가 생기면 담당자 판단으로 "이전 버전으로 복구"를 요청해요.', why: ['연결: 승격·복구 요청과 이력은 백엔드 /admin/models/transitions (12-18 추가). 담당자는 로그인 세션으로 서버가 기록', '요청 버튼이 꺼지는 경우: 샘플 모드, 전환 작업자가 꺼진 환경, champion과 실제 서빙 버전이 다를 때, 처리 중인 요청이 있을 때 (확인 창에 이유 표시)', '후보 버전: Registry @challenger 숫자. 운영 모델 조회 API가 challenger_version을 주면 자동으로 채움', '비교표 숫자는 백테스트 (docs/evaluation/02-retrain-model-evidence.md)', '아직 정할 것 (12/16 재학습 검증에서 나옴): 승인 후 적용·복구 담당, 최종 실패 알림 받는 사람, 중복 학습 판정 기준, 라벨 기준 시각 갱신 시점', '후보별 지표·승인 사유는 Airflow finalize_result에서 조회 가능 → 이 화면 연결 후보', '지금 코드 (12/21 확인): 재학습은 정답 확정된 거래만 쓰고 관리자 요청으로 시작, 후보는 MLflow @challenger 등록. 승격·복구는 전환 작업자가 Registry champion을 바꾸고 K8s를 재배포하며, 실패하면 이전 버전으로 복원'] },
-  dash: { tag: '임시 집계', title: '거래 대응 현황', body: '날짜별 판정 분포를 주는 API가 없어서, 거래 목록 최신 100건으로 진행·추가 인증·차단·보류를 셉니다.', why: ['제대로 하려면 (백엔드): /admin/dashboard 응답에 상태별 건수 추가', '위쪽 "운영 모델 성능" 줄은 서버 값이 아니라 백테스트 숫자', '숫자 카드·최근 거래·알림은 20초마다 자동 갱신'] },
-  replay: { tag: '시연용', title: 'IEEE 재생 → 결제 API', body: '캐글 IEEE-CIS 131~161일차 86,636건을 시간순으로 결제 API에 보내서, 서버 판정 → DB → 대시보드가 실제로 움직이게 합니다.', why: ['원본 CSV는 각자 PC의 ieee-fraud-detection 폴더 (깃에 없음)', '개발 서버(npm run dev)에서만 동작. 배포 서버용은 같은 일을 하는 파이썬 스크립트가 필요 (프론트)', '"사기 섞기"는 같은 기간 실제 사기 거래를 끼워 넣음. 이때 사기 비율·성능은 운영 수치 아님', '연결 서버가 모의 점수면 노란 경고가 뜸. 실제 모델 서버로 다시 보내야 함'] },
-  errors: { tag: '백테스트', title: '성능·비용 분석', body: '확정 정답과 시드 42 예측을 비교합니다. 비용은 화면에서 바꿀 수 있는 가정입니다.', why: ['71점 이상에서 81점 이상을 빼면 인증 대상입니다.', '인증 사기 방지율은 실측값이 아닙니다.', '거래일 +120일은 라벨 지연 시연용 설정입니다.'] },
-  review: { tag: '운영 흐름', title: '재학습 요청', body: '관리자가 확정 거래와 요청 사유를 제출하면 FastAPI가 Airflow에 실행을 등록합니다.', why: ['확정 거래만 선택할 수 있습니다.', '신규 확정 거래 1만 건과 학습셋 확정 사기 300건 기준을 Airflow에서 확인합니다.', '실행 이력에서 최종 상태와 생략·실패 사유를 확인합니다.'] },
-  status: { tag: '그림에 없음', title: '시스템 상태', body: '새 화면이지만, 04 배포 그림의 "Readiness 확인"(/health, /health/ready)을 화면에 보여 주는 거예요.', why: ['왜 넣었나: 회의에서 "왜 안 돼요?"를 바로 확인하려고', 'Evidently 카드는 그림에 없음 (드리프트 화면과 같은 이유)'] },
-};
-/** 화면 오른쪽 위 노란 메모지 / Sticky note */
-export function DesignNote({ id }: { id: keyof typeof NOTES }) {
-  const v = useNotes(), n = NOTES[id];
-  if (v.all === false || v[id] === false) return null;
-  return <div role="note" className="o-memo" aria-label={`설계 메모: ${n.title}`}><button className="o-memo-x" title="메모 접기" aria-label="메모 접기" onClick={() => writeNotes({ ...readNotes(), [id]: false })}>✕</button>
-    <b>{n.tag} · {n.title}</b><p>{n.body}</p><ul>{n.why.map(w => <li key={w}>{w}</li>)}</ul></div>;
-}
-/** 왼쪽 메뉴 아래 메모 켜기/끄기 / Sidebar toggle */
-export function NoteToggle() {
-  const v = useNotes(), hidden = v.all === false || Object.keys(NOTES).every(k => v[k] === false);
-  return <button className="o-memo-toggle" onClick={() => writeNotes(hidden ? {} : { all: false })}>{hidden ? '설계 메모 보기' : '설계 메모 숨기기'}</button>;
 }

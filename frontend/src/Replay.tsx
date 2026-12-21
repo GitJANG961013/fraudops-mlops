@@ -3,7 +3,6 @@ import { Pause, Play, RotateCcw } from 'lucide-react'
 import hours from './replayHours.json'
 import './replay.css'
 import { ReplayFeed } from './ReplayFeed'
-import { DesignNote } from './OpsViews'
 
 const n = (v: number) => v.toLocaleString('en-US')
 const dollars = (mills: number) => '$' + n(Math.round(mills / 1000))
@@ -54,7 +53,6 @@ export function Replay() {
       <input type="range" aria-label="재생 위치" aria-valuetext={stamp(end-1)} value={end} min={1} max={hours.length} onChange={e=>jump(+e.target.value)}/>
       <p>원본 거래를 시간별로 집계했습니다. {labels?'사기 여부는 원본 정답(isFraud) 기준이며 사기 금액은 실제 손실액과 다릅니다.':'거래 당시 확인할 수 있는 금액과 건수만 표시합니다.'} 반복 시 누적값은 초기화됩니다.</p>
     </section>
-    <DesignNote id="replay" />
     <ReplayFeed labels={labels} />
     <div className="rp-stats">{stats.map(([label,value,hint])=><section key={label} className="o-card">{label}<strong>{value}</strong><small>{hint}</small></section>)}</div>
     <div className="rp-grid">

@@ -153,17 +153,7 @@ body:has(.o-app){background:var(--o-bg)}
 @media (max-width:640px){.o-ticker{left:0}.o-tk-lab{padding:0 10px}.o-tk-go{padding:0 10px}}
 body:has(.o-ticker) .theme-selector{bottom:48px!important}
 
-/* 설계 메모지 / Design sticky notes */
 .o-main{position:relative}
-.o-memo{position:absolute;top:66px;right:26px;z-index:15;width:min(330px,calc(100% - 40px));background:#fff4b8;color:#4a3d00;border-radius:2px 2px 12px 2px;padding:14px 16px 12px;box-shadow:0 2px 0 rgba(0,0,0,.05),0 8px 18px rgba(0,0,0,.12);transform:rotate(-.6deg);font-size:12.5px;line-height:1.6;margin:0}
-@media (max-width:640px){.o-memo{position:relative;top:auto;right:auto;width:100%;transform:none}}
-.o-memo::before{content:'';position:absolute;top:-8px;left:50%;width:64px;height:16px;margin-left:-32px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.06)}
-.o-memo b{display:block;font-size:13px;margin-bottom:4px;color:#3a3000}.o-memo p{margin:0}.o-memo ul{margin:6px 0 0;padding-left:17px}
-.o-memo-x{position:absolute;top:6px;right:8px;background:none!important;border:0!important;color:#4a3d00!important;opacity:.55;cursor:pointer;padding:2px 4px!important;min-height:0!important;font-size:12px;box-shadow:none!important}
-.o-memo-x:hover{opacity:1}
-:root[data-theme=dark] .o-memo{background:#e9d97a;color:#2c2400}
-.o-memo-toggle{margin:auto 6px 10px!important;background:none!important;border:1px dashed var(--o-line)!important;color:var(--o-ink2)!important;border-radius:9px;padding:7px 10px!important;font-size:12px!important;font-weight:600;box-shadow:none!important;width:auto!important;justify-content:center}
-.o-memo-toggle::before{content:'📝 '}
 /* 후보 비교: LightGBM vs XGBoost */
 .o-cmp th label{display:inline-flex;align-items:center;gap:6px;margin:0;flex-direction:row;font-size:inherit;color:inherit;cursor:pointer}
 .o-cmp th.on,.o-cmp td.on{background:var(--o-brand-s)}
