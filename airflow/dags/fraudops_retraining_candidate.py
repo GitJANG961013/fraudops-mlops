@@ -169,7 +169,7 @@ def predict_candidate(bundle, features):
     return score(network, values)
 
 
-def fit_candidate(data, bundle):
+def fit_candidate(data, bundle, score_policy=None):
     import joblib
     import numpy as np
     import torch
@@ -207,13 +207,18 @@ def fit_candidate(data, bundle):
     torch.save(network.state_dict(), bundle / 'weights.pt')
     (bundle / 'feature_list.json').write_text(json.dumps(names), encoding='utf-8')
     np.testing.assert_allclose(predict_candidate(bundle, val[names]), scores, rtol=0, atol=1e-7)
-    metrics = evaluate(y_val, scores, threshold)
+    metrics = evaluate(y_val, scores, threshold, score_policy)
     return {**metrics, 'ap': metrics['pr_auc'], 'round_trip_verified': True,
             'threshold_source': 'calibration' if calibration is not None else 'evaluation_diagnostic'}
 
 
 def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new_fraud=300,
-                  ml_source=None, candidate_model=None):
+                  ml_source=None, candidate_model=None, score_policy=None):
+    """Train and compare one run. score_policy is the policy fixed when the run started; a direct
+    call without one reads it now (database, or the default points without a database)."""
+    from fraudops_retraining_policy import resolve_policy
+
+    score_policy = score_policy or resolve_policy()
     output = Path(output)
     snapshot = Path(snapshot)
     audit_path = snapshot / 'snapshot_audit.json'
@@ -236,11 +241,12 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
     # The existing min_new_fraud keyword supplies the training-set fraud threshold.
     summary, inputs = prepare_inputs(snapshot, as_of_day, min_new_labels, min_new_fraud)
     summary['candidate_model'] = kind
+    summary['score_policy'] = score_policy
     report = output / 'result.json'
     if output.exists():
         existing = json.loads(report.read_text(encoding='utf-8'))
         if any(existing.get(key) != summary[key] for key in (
-            'as_of_day', 'input_sha256', 'min_new_labels', 'min_train_fraud', 'candidate_model'
+            'as_of_day', 'input_sha256', 'min_new_labels', 'min_train_fraud', 'candidate_model', 'score_policy'
         )):
             raise ValueError('Existing run has different inputs; use a new output path')
         return existing
@@ -255,17 +261,17 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
                 from fraudops_retraining_team import fit_candidate_group, fit_team_candidate
 
                 if kind == 'both':
-                    summary.update(fit_candidate_group(snapshot, inputs, bundle, as_of_day, summary))
+                    summary.update(fit_candidate_group(snapshot, inputs, bundle, as_of_day, summary, score_policy))
                 else:
-                    summary.update(fit_team_candidate(snapshot, inputs, bundle, as_of_day, kind))
+                    summary.update(fit_team_candidate(snapshot, inputs, bundle, as_of_day, kind, score_policy))
             else:
                 if kind != 'legacy_pytorch':
                     raise ValueError('Select a team Gold snapshot to use a team candidate algorithm')
                 from fraudops_retraining_evaluation import compare_reference
 
-                summary['metrics'] = fit_candidate(inputs, bundle)
+                summary['metrics'] = fit_candidate(inputs, bundle, score_policy)
                 summary['comparison'] = compare_reference(snapshot, inputs[1], summary['metrics'],
-                                                          inputs[3] is not None, as_of_day)
+                                                          inputs[3] is not None, as_of_day, score_policy)
             summary['status'] = 'candidate_ready'
         current_files, _ = snapshot_paths(snapshot)
         if current_files.keys() != summary['input_sha256'].keys() or any(
@@ -274,8 +280,8 @@ def run_candidate(snapshot, output, as_of_day, *, min_new_labels=10_000, min_new
             raise ValueError('The input snapshot changed during the candidate run')
         (bundle / 'result.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
         bundle.rename(output)
-    LOGGER.info('status=%s as_of_day=%s counts=%s audit=%s comparison_status=%s',
-                summary['status'], as_of_day, summary['counts'],
+    LOGGER.info('status=%s as_of_day=%s score_policy=%s counts=%s audit=%s comparison_status=%s',
+                summary['status'], as_of_day, score_policy['policy_version'], summary['counts'],
                 {split: {k: v for k, v in audit.items() if k != 'feature_null_counts'}
                  for split, audit in summary['audit'].items()},
                 summary.get('comparison', {}).get('status'))
@@ -289,9 +295,13 @@ def main():
     parser.add_argument('--as-of-day', type=int, required=True)
     parser.add_argument('--ml-source', type=Path)
     parser.add_argument('--candidate-model', choices=('lightgbm', 'xgboost', 'pytorch_mlp', 'both'))
+    from fraudops_retraining_policy import policy_arguments, policy_from_arguments
+
+    policy_arguments(parser)
     args = parser.parse_args()
     print(json.dumps(run_candidate(args.snapshot, args.output, args.as_of_day, ml_source=args.ml_source,
-                                   candidate_model=args.candidate_model), indent=2))
+                                   candidate_model=args.candidate_model,
+                                   score_policy=policy_from_arguments(args)), indent=2))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,48 @@
+{
+  "71": {
+    "policy_version": "default-51-71-81",
+    "fraud_below_auth": 133,
+    "fraud_below_auth_amount": "15326.880021095275813",
+    "pass_requests": 31,
+    "normal_blocked": 0,
+    "at_auth": {
+      "tn": 2137,
+      "fp": 0,
+      "fn": 133,
+      "tp": 49
+    },
+    "at_step_up_recall": 0.2692307692307692,
+    "policy_points": {
+      "normal": 0,
+      "risk_signal": 51,
+      "step_up_auth": 71,
+      "block": 81
+    }
+  },
+  "66": {
+    "policy_version": "input-51-66-81",
+    "fraud_below_auth": 110,
+    "fraud_below_auth_amount": "13308.420037269592224",
+    "pass_requests": 54,
+    "normal_blocked": 0,
+    "at_auth": {
+      "tn": 2137,
+      "fp": 0,
+      "fn": 110,
+      "tp": 72
+    },
+    "at_step_up_recall": 0.3956043956043956,
+    "policy_points": {
+      "normal": 0,
+      "risk_signal": 51,
+      "step_up_auth": 66,
+      "block": 81
+    }
+  },
+  "direct_count": {
+    "fraud_below_71": 133,
+    "fraud_below_66": 110,
+    "step_up_71_81": 31,
+    "step_up_66_81": 54
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "result.json": {
+    "changed_values": [],
+    "added_keys": [
+      "$.comparison.approval_limits.maximum_precision_drop_at_block",
+      "$.comparison.approval_limits.maximum_recall_drop_at_auth_and_block",
+      "$.comparison.candidates.lightgbm.policy_counts.confusion_matrices.at_auth",
+      "$.comparison.candidates.lightgbm.policy_counts.confusion_matrices.at_block",
+      "$.comparison.candidates.lightgbm.policy_counts.fraud_below_auth",
+      "$.comparison.candidates.lightgbm.policy_counts.fraud_below_auth_amount",
+      "$.comparison.candidates.xgboost.policy_counts.confusion_matrices.at_auth",
+      "$.comparison.candidates.xgboost.policy_counts.confusion_matrices.at_block",
+      "$.comparison.candidates.xgboost.policy_counts.fraud_below_auth",
+      "$.comparison.candidates.xgboost.policy_counts.fraud_below_auth_amount",
+      "$.comparison.reference.confusion_matrices.at_auth",
+      "$.comparison.reference.confusion_matrices.at_block",
+      "$.comparison.reference.fraud_below_auth",
+      "$.comparison.reference.fraud_below_auth_amount",
+      "$.comparison.score_policy",
+      "$.score_policy"
+    ],
+    "policy_version_labels": []
+  },
+  "lightgbm/result.json": {
+    "changed_values": [],
+    "added_keys": [
+      "$.comparison.candidate.confusion_matrices.at_auth",
+      "$.comparison.candidate.confusion_matrices.at_block",
+      "$.comparison.candidate.fraud_below_auth",
+      "$.comparison.candidate.fraud_below_auth_amount",
+      "$.comparison.reference.confusion_matrices.at_auth",
+      "$.comparison.reference.confusion_matrices.at_block",
+      "$.comparison.reference.fraud_below_auth",
+      "$.comparison.reference.fraud_below_auth_amount",
+      "$.comparison.score_policy",
+      "$.score_policy",
+      "$.selection.approval_limits.maximum_precision_drop_at_block",
+      "$.selection.approval_limits.maximum_recall_drop_at_auth_and_block",
+      "$.selection.candidates.lightgbm.policy_counts.confusion_matrices.at_auth",
+      "$.selection.candidates.lightgbm.policy_counts.confusion_matrices.at_block",
+      "$.selection.candidates.lightgbm.policy_counts.fraud_below_auth",
+      "$.selection.candidates.lightgbm.policy_counts.fraud_below_auth_amount",
+      "$.selection.candidates.xgboost.policy_counts.confusion_matrices.at_auth",
+      "$.selection.candidates.xgboost.policy_counts.confusion_matrices.at_block",
+      "$.selection.candidates.xgboost.policy_counts.fraud_below_auth",
+      "$.selection.candidates.xgboost.policy_counts.fraud_below_auth_amount"
+    ],
+    "policy_version_labels": [
+      "backend-draft-2026-12-11",
+      "default-51-71-81"
+    ]
+  },
+  "xgboost/result.json": {
+    "changed_values": [],
+    "added_keys": [
+      "$.comparison.candidate.confusion_matrices.at_auth",
+      "$.comparison.candidate.confusion_matrices.at_block",
+      "$.comparison.candidate.fraud_below_auth",
+      "$.comparison.candidate.fraud_below_auth_amount",
+      "$.comparison.reference.confusion_matrices.at_auth",
+      "$.comparison.reference.confusion_matrices.at_block",
+      "$.comparison.reference.fraud_below_auth",
+      "$.comparison.reference.fraud_below_auth_amount",
+      "$.comparison.score_policy",
+      "$.score_policy",
+      "$.selection.approval_limits.maximum_precision_drop_at_block",
+      "$.selection.approval_limits.maximum_recall_drop_at_auth_and_block",
+      "$.selection.candidates.lightgbm.policy_counts.confusion_matrices.at_auth",
+      "$.selection.candidates.lightgbm.policy_counts.confusion_matrices.at_block",
+      "$.selection.candidates.lightgbm.policy_counts.fraud_below_auth",
+      "$.selection.candidates.lightgbm.policy_counts.fraud_below_auth_amount",
+      "$.selection.candidates.xgboost.policy_counts.confusion_matrices.at_auth",
+      "$.selection.candidates.xgboost.policy_counts.confusion_matrices.at_block",
+      "$.selection.candidates.xgboost.policy_counts.fraud_below_auth",
+      "$.selection.candidates.xgboost.policy_counts.fraud_below_auth_amount"
+    ],
+    "policy_version_labels": [
+      "backend-draft-2026-12-11",
+      "default-51-71-81"
+    ]
+  }
+}

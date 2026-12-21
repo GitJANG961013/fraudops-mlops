@@ -30,24 +30,30 @@ def pick_threshold(labels, scores):
     return float(thresholds[best])
 
 
-def evaluate(labels, scores, threshold):
+def evaluate(labels, scores, threshold, score_policy=None):
+    from fraudops_retraining_policy import default_policy
+
+    policy = score_policy or default_policy()
     labels = np.asarray(labels)
     scores = checked_scores(scores)
     threshold = float(checked_scores([threshold])[0])
     tn, fp, fn, tp = map(int, confusion_matrix(labels, scores >= threshold, labels=[0, 1]).ravel())
-    bands = {}
-    for name, mask in (
-        ('below_71', scores < 0.71),
-        ('pass_71_to_below_81', (scores >= 0.71) & (scores < 0.81)),
-        ('block_81_or_above', scores >= 0.81),
-    ):
-        bands[name] = {'normal': int((mask & (labels == 0)).sum()), 'fraud': int((mask & (labels == 1)).sum())}
+    # Raw score >= points / 100, the comparison ml/training/evaluate.py score_band uses.
+    auth, block = policy['auth'] / 100, policy['block'] / 100
+    masks = {'below_auth': scores < auth, 'auth_to_below_block': (scores >= auth) & (scores < block),
+             'block_or_above': scores >= block}
+    bands = {name: {'normal': int((mask & (labels == 0)).sum()), 'fraud': int((mask & (labels == 1)).sum())}
+             for name, mask in masks.items()}
+    # policy_bands keeps the earlier names, with the same counts, until the screen reads score_bands
+    # (request item 4). Its counts follow the run's policy, not the numbers in the names.
+    legacy = dict(zip(('below_71', 'pass_71_to_below_81', 'block_81_or_above'), bands.values()))
     return {'pr_auc': float(average_precision_score(labels, scores)), 'threshold': threshold,
             'precision': tp / max(1, tp + fp), 'recall': tp / (tp + fn), 'f1': 2 * tp / (2 * tp + fp + fn),
-            'fpr': fp / (fp + tn), 'tn': tn, 'fp': fp, 'fn': fn, 'tp': tp, 'policy_bands': bands}
+            'fpr': fp / (fp + tn), 'tn': tn, 'fp': fp, 'fn': fn, 'tp': tp, 'policy_bands': legacy,
+            'score_bands': bands, 'score_policy': policy}
 
 
-def compare_reference(snapshot, validation, candidate, independent_threshold, as_of_day):
+def compare_reference(snapshot, validation, candidate, independent_threshold, as_of_day, score_policy=None):
     from fraudops_retraining_candidate import sha256
 
     score_path = snapshot / 'reference_scores.csv'
@@ -65,7 +71,8 @@ def compare_reference(snapshot, validation, candidate, independent_threshold, as
 
     algorithm = reference_algorithm(meta, allow_offline=True)
     scores = pd.read_csv(score_path, dtype={'TransactionID': 'string'})
-    reference = evaluate(validation.isFraud, align_scores(validation.TransactionID, scores), meta['threshold'])
+    reference = evaluate(validation.isFraud, align_scores(validation.TransactionID, scores), meta['threshold'],
+                         score_policy)
     checks = {
         'ap_gain_at_least_0_005': candidate['pr_auc'] - reference['pr_auc'] >= 0.005,
         'recall_at_least_0_70': candidate['recall'] >= 0.70,
@@ -78,4 +85,5 @@ def compare_reference(snapshot, validation, candidate, independent_threshold, as
     else:
         status = 'rejected_metrics'
     return {'status': status, 'source': kind, 'reference_version': version,
-            'reference_algorithm': algorithm, 'reference_metrics': reference, 'checks': checks}
+            'reference_algorithm': algorithm, 'reference_metrics': reference, 'checks': checks,
+            'score_policy': reference['score_policy']}

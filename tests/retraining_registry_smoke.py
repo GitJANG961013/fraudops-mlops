@@ -20,6 +20,7 @@ from xgboost import XGBClassifier
 
 from fraudops_retraining_candidate import prepare_inputs
 from fraudops_retraining_demo import write_team_gold
+from fraudops_retraining_policy import default_policy
 from fraudops_retraining_registry import register_challenger
 from fraudops_retraining_team import fit_team_candidate, score_registered_reference, use_ml_source
 from fraudops_retraining_contract import validate_model_features
@@ -84,8 +85,9 @@ def check_algorithm(root, algorithm):
     assert reference['scored_rows'] == 40 and reference['algorithm'] == algorithm
     summary, data = prepare_inputs(snapshot, 123, 20, 10)
     with patch('fraudops_retraining_team.make_model', lambda *args: small_model(algorithm)):
-        result = {**summary, 'candidate_model': algorithm,
-                  **fit_team_candidate(snapshot, data, output, 123, algorithm)}
+        # run_candidate records the policy fixed at the start; registration checks it is still current.
+        result = {**summary, 'candidate_model': algorithm, 'score_policy': default_policy(),
+                  **fit_team_candidate(snapshot, data, output, 123, algorithm, default_policy())}
     assert result['comparison']['approved'], result['comparison']
     (output / 'result.json').write_text(json.dumps(result))
     import joblib

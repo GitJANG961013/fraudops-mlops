@@ -16,6 +16,7 @@ from fraudops_retraining_candidate import load_features, load_labels, sha256, sn
 from fraudops_retraining_evaluation import align_scores
 from fraudops_retraining_team import use_ml_source
 from fraudops_retraining_contract import validate_model_features, validate_operating_candidate
+from fraudops_retraining_policy import current_policy, policy_change
 
 
 def write_bundle_manifest(package):
@@ -31,7 +32,22 @@ def write_bundle_manifest(package):
     return hashes
 
 
-def register_challenger(snapshot, candidate, artifacts_root):
+class PolicyChanged(ValueError):
+    """The candidate was compared at score points that are no longer current (서정길 request 12-21, item 5)."""
+
+
+def check_policy_current(result, policy_now=None):
+    """Stop registration when the comparison's policy version differs from the policy in force now."""
+    compared = result.get('score_policy')
+    if compared is None:
+        raise PolicyChanged('The comparison result has no score policy; compare the candidate again')
+    change = policy_change(compared, policy_now or current_policy(compared))
+    if change is not None:
+        raise PolicyChanged('Score policy changed after the comparison ({compared_policy_version} -> '
+                            '{current_policy_version}); compare the candidate again'.format(**change))
+
+
+def register_challenger(snapshot, candidate, artifacts_root, *, policy_now=None):
     import mlflow
     import mlflow.lightgbm
     import mlflow.sklearn
@@ -44,6 +60,7 @@ def register_challenger(snapshot, candidate, artifacts_root):
     comparison = result['comparison']
     if not comparison.get('approved') or comparison['status'] != 'serving_review_required':
         raise ValueError('Candidate needs a passing team comparison before registration')
+    check_policy_current(result, policy_now)
     paths, ext = snapshot_paths(snapshot)
     if {name: sha256(path) for name, path in paths.items()} != result['input_sha256']:
         raise ValueError('Candidate was evaluated on a different snapshot')
@@ -79,7 +96,8 @@ def register_challenger(snapshot, candidate, artifacts_root):
     feature_contract = validate_model_features(model, builder, algorithm)
     schema = json.loads((snapshot / 'input_schema.json').read_text(encoding='utf-8'))
     base_meta = {'model_name': REGISTERED_MODEL_NAME, 'algorithm': algorithm,
-                 'policy_metrics': result['policy_metrics'], 'experiment_key': key,
+                 'policy_metrics': result['policy_metrics'], 'score_policy': result['score_policy'],
+                 'experiment_key': key,
                  'reference_version': comparison['reference_version'], 'feature_contract': feature_contract}
     FraudPredictor(model, builder, schema, base_meta, samples).self_check()
 

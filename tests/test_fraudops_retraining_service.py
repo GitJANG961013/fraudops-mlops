@@ -13,6 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'airflow'/'dags'))
 from fraudops_retraining_service import assess_rows, prepare_service_snapshot, run_service_request, validate_request
 from fraudops_retraining_team import use_ml_source
+from fraudops_retraining_policy import default_policy
 
 
 def fixture():
@@ -44,6 +45,7 @@ class ServiceRequestTests(unittest.TestCase):
         self.env=patch.dict(os.environ,{'FRAUDOPS_ML_SOURCE':str(ROOT/'ml')})
         self.env.start()
         self.addCleanup(self.env.stop)
+        os.environ.pop('FRAUDOPS_DB_HOST',None)  # the score policy falls back to the default points
 
     def run_service(self, request=None, loader=None):
         return run_service_request(request or self.request,self.root,run_id='fixture-run',
@@ -117,9 +119,10 @@ class ServiceRequestTests(unittest.TestCase):
             (output / 'snapshot_audit.json').write_text('{"as_of_day": 7}')
             return 7
 
-        def train(snapshot, output, as_of, *, candidate_model):
+        def train(snapshot, output, as_of, *, candidate_model, score_policy):
             paths, _ = snapshot_paths(snapshot)
             result = {'status': 'candidate_ready', 'counts': counts, 'candidate_model': candidate_model,
+                      'score_policy': score_policy,
                       'comparison': {'selected': 'lightgbm'},
                       'as_of_day': as_of, 'input_sha256': {name: sha256(path) for name, path in paths.items()}}
             output.mkdir()
@@ -145,6 +148,7 @@ class ServiceRequestTests(unittest.TestCase):
                 'evaluation_end': pd.Timestamp(self.settings['evaluation_end']).isoformat(),
                 'data_source': 'injected_fixture',
                 'reference_version': os.getenv('FRAUDOPS_REFERENCE_VERSION'),
+                'score_policy': default_policy(),
             })
             self.assertTrue(duplicate['reused_comparison'])
             self.assertEqual(first['result_path'], duplicate['result_path'])

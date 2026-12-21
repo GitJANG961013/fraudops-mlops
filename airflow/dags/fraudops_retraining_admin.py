@@ -9,6 +9,7 @@ import pandas as pd
 
 from fraudops_retraining_candidate import load_labels, run_candidate, sha256, snapshot_paths
 from fraudops_retraining_failures import failure_fields
+from fraudops_retraining_policy import resolve_policy, same_contract
 
 
 def normalize_request(payload):
@@ -71,7 +72,8 @@ def write_status(path, content):
     temporary.replace(path)
 
 
-def run_admin_request(snapshot, output_root, payload, as_of_day, *, run_id, candidate_model=None):
+def run_admin_request(snapshot, output_root, payload, as_of_day, *, run_id, candidate_model=None,
+                      score_policy=None):
     if type(as_of_day) is not int or as_of_day < 0:
         raise ValueError('as_of_day must be a nonnegative integer')
     from fraudops_retraining_contract import validate_operating_candidate
@@ -89,10 +91,13 @@ def run_admin_request(snapshot, output_root, payload, as_of_day, *, run_id, cand
     # A second run must retry instead of concurrently fitting the same request.
     with FileLock(str(directory / 'request.lock'), timeout=0):
         contract_path = directory / 'request.json'
-        if contract_path.exists():
-            if json.loads(contract_path.read_text(encoding='utf-8')) != contract:
-                raise ValueError('request_id already exists with different inputs')
-        else:
+        stored = json.loads(contract_path.read_text(encoding='utf-8')) if contract_path.exists() else None
+        # The request keeps the policy of its first run; a retry in a later run compares at the same points.
+        contract['score_policy'] = (stored['score_policy'] if stored and 'score_policy' in stored
+                                    else score_policy or resolve_policy())
+        if stored is not None and not same_contract(stored, contract):
+            raise ValueError('request_id already exists with different inputs')
+        if stored != contract:
             write_status(contract_path, contract)
         status = json.loads(status_path.read_text(encoding='utf-8')) if status_path.exists() else {}
         run_ids = list(dict.fromkeys([*status.get('dag_run_ids', []), run_id]))
@@ -110,7 +115,8 @@ def run_admin_request(snapshot, output_root, payload, as_of_day, *, run_id, cand
                 status.update(state='skipped', reason='no_eligible_selected_transactions')
             else:
                 candidate = directory / 'candidate'
-                result = run_candidate(snapshot, candidate, as_of_day, candidate_model=candidate_model)
+                result = run_candidate(snapshot, candidate, as_of_day, candidate_model=candidate_model,
+                                       score_policy=contract['score_policy'])
                 skipped = result['status'].startswith('skipped_')
                 status.update(state='skipped' if skipped else 'completed', reason=result['status'],
                               result_path=str(candidate / 'result.json'), counts=result['counts'],

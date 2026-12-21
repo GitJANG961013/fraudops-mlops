@@ -10,6 +10,7 @@ from pathlib import Path
 from airflow.sdk import dag, get_current_context, task
 from fraudops_retraining_candidate import prepare_inputs, run_candidate, sha256, snapshot_paths
 from fraudops_retraining_failures import notify_final_failure, notify_run_failure, run_with_retry_policy
+from fraudops_retraining_policy import current_policy, fix_run_policy, normalize_policy, policy_change
 
 LOGGER = logging.getLogger(__name__)
 
@@ -46,8 +47,23 @@ def validate_conf(conf):
     if 'service_request' in conf:
         if register:
             raise ValueError('Service requests return comparison results for backend review')
+        if 'score_policy' in conf:
+            raise ValueError('Service requests read the score policy from the database')
     elif type(conf.get('as_of_day')) is not int or conf['as_of_day'] < 0:
         raise ValueError('Trigger config requires a nonnegative integer as_of_day')
+    if 'score_policy' in conf:
+        normalize_policy(conf['score_policy'], 'input')
+
+
+def run_key(dag_run):
+    return hashlib.sha256(dag_run.run_id.encode()).hexdigest()[:24]
+
+
+def run_policy(dag_run):
+    """The score policy of a snapshot run: read at its first task, then read back from the same file."""
+    conf = dag_run.conf or {}
+    path = Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']) / 'run-policies' / f'{run_key(dag_run)}.json'
+    return fix_run_policy(path, conf.get('score_policy'))
 
 
 def service_phase(dag_run, phase):
@@ -89,39 +105,55 @@ def execute_snapshot_request(dag_run, expected_inputs=None):
     """Keep existing snapshot outputs, registration and retry identities."""
     conf = dag_run.conf or {}
     as_of_day = conf['as_of_day']
-    run_key = hashlib.sha256(dag_run.run_id.encode()).hexdigest()[:24]
     snapshot = Path(os.environ['FRAUDOPS_RETRAIN_SNAPSHOT'])
     if expected_inputs is not None:
         files, _ = snapshot_paths(snapshot)
         if {name: sha256(path) for name, path in files.items()} != expected_inputs:
             raise ValueError('Prepared snapshot changed between validation and execution')
-    output = Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']) / run_key
-    LOGGER.info('dag_run_id=%s as_of_day=%s snapshot=%s output=%s',
-                dag_run.run_id, as_of_day, snapshot, output)
+    output = Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']) / run_key(dag_run)
+    policy = run_policy(dag_run)
+    LOGGER.info('dag_run_id=%s as_of_day=%s snapshot=%s output=%s score_policy=%s',
+                dag_run.run_id, as_of_day, snapshot, output, policy['policy_version'])
     if 'admin_request' in conf:
         from fraudops_retraining_admin import run_admin_request
 
         admin_status = run_admin_request(
             snapshot, Path(os.environ['FRAUDOPS_RETRAIN_OUTPUT']), conf['admin_request'],
-            as_of_day, run_id=dag_run.run_id, candidate_model=conf.get('candidate_model'),
+            as_of_day, run_id=dag_run.run_id, candidate_model=conf.get('candidate_model'), score_policy=policy,
         )
         if 'result_path' not in admin_status:
             return admin_status
         output = Path(admin_status['result_path']).parent
         result = json.loads((output / 'result.json').read_text(encoding='utf-8'))
     else:
-        result = run_candidate(snapshot, output, as_of_day, candidate_model=conf.get('candidate_model'))
+        result = run_candidate(snapshot, output, as_of_day, candidate_model=conf.get('candidate_model'),
+                               score_policy=policy)
+    registration = None
     if conf.get('register_challenger', False) and result.get('comparison', {}).get('approved'):
         from fraudops_retraining_registry import register_challenger
 
-        registration = register_challenger(snapshot, output, Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']))
-        temporary = output / '.registry.json.tmp'
-        temporary.write_text(json.dumps(registration, indent=2), encoding='utf-8')
-        temporary.replace(output / 'registry.json')
-        LOGGER.info('Registered challenger version=%s mlflow_run_id=%s',
-                    registration['model_version'], registration['mlflow_run_id'])
+        # Request item 5: a comparison made at other points is not approval evidence for the current policy.
+        policy_now = current_policy(policy)
+        change = policy_change(result.get('score_policy'), policy_now)
+        if change is not None:
+            registration = {'status': 'blocked_policy_changed', **change}
+            LOGGER.warning('dag_run_id=%s registration blocked: compared at %s, current policy %s; '
+                           'trigger a new run to compare again', dag_run.run_id,
+                           change['compared_policy_version'], change['current_policy_version'])
+        else:
+            registered = register_challenger(snapshot, output, Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']),
+                                             policy_now=policy_now)
+            temporary = output / '.registry.json.tmp'
+            temporary.write_text(json.dumps(registered, indent=2), encoding='utf-8')
+            temporary.replace(output / 'registry.json')
+            LOGGER.info('Registered challenger version=%s mlflow_run_id=%s',
+                        registered['model_version'], registered['mlflow_run_id'])
+            registration = {'status': 'registered', 'model_version': registered['model_version'],
+                            'mlflow_run_id': registered['mlflow_run_id']}
     response = {'status': result['status'], 'result_path': str(output / 'result.json'),
-                'counts': result['counts']}
+                'counts': result['counts'], 'score_policy': result.get('score_policy', policy)}
+    if registration is not None:
+        response['registration'] = registration
     if conf.get('candidate_model') == 'both' and 'comparison' in result:
         response['comparison'] = result['comparison']
     if 'admin_request' in conf:
@@ -155,8 +187,11 @@ def fraudops_retraining():
         if 'service_request' in conf:
             return service_phase(dag_run, 'fetch')
         snapshot = Path(os.environ['FRAUDOPS_RETRAIN_SNAPSHOT'])
-        LOGGER.info('dag_run_id=%s phase=fetch snapshot=%s', dag_run.run_id, snapshot)
-        return {'snapshot_path': str(snapshot)}
+        # Fix the score policy when the run starts (request item 1); later tasks read the same file.
+        policy = run_policy(dag_run)
+        LOGGER.info('dag_run_id=%s phase=fetch snapshot=%s score_policy=%s source=%s',
+                    dag_run.run_id, snapshot, policy['policy_version'], policy['source'])
+        return {'snapshot_path': str(snapshot), 'score_policy': policy}
 
     @task(**RETRY, execution_timeout=CHECK_TIMEOUT)
     def check_data():

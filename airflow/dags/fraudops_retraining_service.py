@@ -14,6 +14,7 @@ import pandas as pd
 from fraudops_retraining_admin import write_status
 from fraudops_retraining_failures import failure_fields
 from fraudops_retraining_candidate import run_candidate, sha256, snapshot_paths, training_shortages
+from fraudops_retraining_policy import resolve_policy, same_contract
 from fraudops_retraining_team import use_ml_source
 
 
@@ -189,14 +190,14 @@ def _write_service_snapshot(rows, records, settings, request, output, source_has
     return as_of
 
 
-def train_or_reuse(snapshot, output_root, as_of, candidate_model, reference_version, counts):
+def train_or_reuse(snapshot, output_root, as_of, candidate_model, reference_version, counts, score_policy):
     """Share completed comparisons for the same immutable inputs across request IDs."""
     from importlib.metadata import version
 
     ml_source = Path(os.environ['FRAUDOPS_ML_SOURCE'])
     source_files = {
         f'airflow/{name}': Path(__file__).with_name(f'fraudops_retraining_{name}.py')
-        for name in ('service', 'candidate', 'team', 'evaluation', 'contract')
+        for name in ('service', 'candidate', 'team', 'evaluation', 'contract', 'policy')
     }
     for name in ('config.py', 'training/candidates.py', 'training/evaluate.py',
                  'preprocessing/features.py', 'preprocessing/silver.py'):
@@ -206,6 +207,8 @@ def train_or_reuse(snapshot, output_root, as_of, candidate_model, reference_vers
     identity = {
         'inputs': inputs, 'as_of_day': as_of, 'candidate_model': candidate_model,
         'reference_version': reference_version,
+        # A comparison made at other score points is not reused (서정길 request 12-21).
+        'score_policy': score_policy,
         'code': {name: sha256(path) for name, path in source_files.items()},
         'runtime': {name: version(name) for name in
                     ('lightgbm', 'xgboost-cpu', 'scikit-learn', 'pandas', 'numpy')},
@@ -220,8 +223,9 @@ def train_or_reuse(snapshot, output_root, as_of, candidate_model, reference_vers
         if reused:
             result = json.loads(result_path.read_text(encoding='utf-8'))
         else:
-            result = run_candidate(snapshot, destination, as_of, candidate_model=candidate_model)
-        if (result['input_sha256'] != inputs
+            result = run_candidate(snapshot, destination, as_of, candidate_model=candidate_model,
+                                   score_policy=score_policy)
+        if (result['input_sha256'] != inputs or result.get('score_policy') != score_policy
                 or result['status'] not in ('candidate_ready', 'skipped_insufficient_evaluation_labels')
                 or result['candidate_model'] != candidate_model or result['as_of_day'] != as_of
                 or any(result['counts'][k] != counts[k] for k in
@@ -251,7 +255,7 @@ def resolve_reference_version(configured, stored_contract=None):
 
 
 def run_service_request(payload, output_root, *, run_id, candidate_model='lightgbm', settings=None,
-                        row_loader=None, phase='complete'):
+                        row_loader=None, phase='complete', policy_reader=None):
     if phase not in ('fetch', 'assess', 'execute', 'complete'):
         raise ValueError('Unknown service request phase')
     settings = settings or settings_from_env()
@@ -272,10 +276,14 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
     stored=json.loads((directory/'request.json').read_text()) if (directory/'request.json').exists() else None
     contract={'request':request,'settings':settings,'candidate_model':candidate_model,
               'reference_version':resolve_reference_version(os.getenv('FRAUDOPS_REFERENCE_VERSION'),stored),
-              'input_schema_sha256':sha256(Path(schema_path)) if schema_path else None}
+              'input_schema_sha256':sha256(Path(schema_path)) if schema_path else None,
+              # Read once when the request starts and kept in request.json, like reference_version, so
+              # later phases and retries compare at the same points after a policy change.
+              'score_policy':(stored['score_policy'] if stored and 'score_policy' in stored
+                              else resolve_policy(reader=policy_reader))}
     with FileLock(str(directory/'request.lock'),timeout=0):
         contract_path=directory/'request.json'
-        if contract_path.exists() and json.loads(contract_path.read_text()) != contract:
+        if contract_path.exists() and not same_contract(json.loads(contract_path.read_text()), contract):
             raise ValueError('request_id already exists with different inputs')
         write_status(contract_path,contract)
         prior=json.loads(status_path.read_text()) if status_path.exists() else {}
@@ -325,7 +333,8 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                     score_registered_reference(snapshot,as_of,contract['reference_version'],
                         Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']),model_uri=os.getenv('FRAUDOPS_REFERENCE_MODEL_URI'))
                 result, result_path, comparison_key, reused = train_or_reuse(
-                    snapshot, output_root, as_of, candidate_model, contract['reference_version'], counts)
+                    snapshot, output_root, as_of, candidate_model, contract['reference_version'], counts,
+                    contract['score_policy'])
                 status.update(state='skipped' if result['status'].startswith('skipped_') else 'completed',
                               reason=result['status'],comparison=result.get('comparison'),
                               result_path=str(result_path), comparison_key=comparison_key,
@@ -334,6 +343,7 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                                   'evaluation_end': utc(settings['evaluation_end']).isoformat(),
                                   'data_source': evidence_source,
                                   'reference_version': contract['reference_version'],
+                                  'score_policy': contract['score_policy'],
                               })
             write_status(status_path,status)
             return status
