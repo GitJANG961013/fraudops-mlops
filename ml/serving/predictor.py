@@ -122,7 +122,7 @@ class FraudPredictor:
         try:
             X = self.fb.transform(to_frame(records, self.schema))
             p = self.model.predict_proba(X)[:, 1]
-        except ScoreError:
+        except (ScoreError, MemoryError, OSError):  # 일시적일 수 있는 오류는 재시도할 수 있게 그대로 전달
             raise
         except Exception as e:  # 호출하는 쪽이 ScoreError 하나만 처리하면 되도록 통일
             raise ScoreError(f"입력 변환 또는 예측 실패 ({type(e).__name__})") from e

@@ -156,6 +156,8 @@ class InitialTrainingTest(unittest.TestCase):
         record = predictor.samples[0]["input"]
         with patch.object(predictor.fb, "transform", side_effect=KeyError("x")), self.assertRaisesRegex(ScoreError, "KeyError"):
             predictor.score([record])
+        with patch.object(predictor.fb, "transform", side_effect=MemoryError()), self.assertRaises(MemoryError):
+            predictor.score([record])
         manifest = root / "1" / "manifest.json"
         content = manifest.read_bytes()
         manifest.unlink()  # 이전 묶음은 경고만
