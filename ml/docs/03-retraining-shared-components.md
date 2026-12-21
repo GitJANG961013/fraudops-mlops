@@ -183,7 +183,7 @@ decision = select_candidate(cands, pm_champion)     # pm_champion: 같은 평가
                 "reason": "OK PR-AUC +0.005 이상 (실제 +0.0300) / … / NG 81점+ Precision 하락 <= 0.02 (실제 +0.1000) / …",
                 "checks": [{"name": "PR-AUC +0.005 이상", "actual": "+0.0300", "passed": true}, "…"]},
    "xgboost":  {"rank": 2, "selection_ap": 0.67, "pr_auc": 0.62, "approved": true, "reason": "…", "checks": ["…"]}},
- "champion_pr_auc": 0.60, "policy_version": "backend-draft-2026-12-11"}
+ "champion_pr_auc": 0.60, "policy_version": "default-51-71-81"}
 ```
 
 - `decision`: `propose` | `keep_champion`. `propose`여도 **운영 교체가 아니라 적용 검토 대상**이다 (담당자 검토 + FastAPI 로드·샘플 점수 확인 후 교체).
