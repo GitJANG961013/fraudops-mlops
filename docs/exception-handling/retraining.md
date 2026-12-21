@@ -17,4 +17,4 @@
 
 - 격리 Airflow에서 DB 조회 오류를 주입했을 때 최초 시도와 자동 재시도까지 실패했습니다. 오류를 제거하고 같은 요청으로 재실행했을 때 모의 거래 4번은 미확정으로 제외됐고, `train_candidate`는 생략됐으며 `finalize_result`는 성공했습니다. 동일 요청을 다시 실행했을 때 추가 DB 조회가 없었습니다. 시험에서 재시도 대기 시간은 0초로 줄였습니다. [최종 검증 기록](../evaluation/kyeongho-airflow-final-validation.md) · [장애 주입과 재실행 기록](../evaluation/kyeongho-final-evidence/recovery/recovery-proof.json)
 - 서비스 요청 테스트에서 라벨 부족, 요청 범위 오류, 같은 요청의 재사용, 실패한 조회의 재시도를 확인할 수 있습니다. [서비스 요청 테스트](../../tests/test_fraudops_retraining_service.py) · [DAG 분기 테스트](../../tests/test_fraudops_retraining_dag.py)
-- 최종 실패 콜백의 중복 방지와 공통 메일 함수 연결은 자동 테스트 기록에 있습니다. 실제 수신은 지정한 실패 Run의 메일과 수신 화면으로 검증합니다. [12월 21일 예외처리와 시험 결과](../evaluation/kyeongho-exception-handling-1221.md)
+- 최종 실패 콜백의 중복 방지와 공통 메일 함수 연결은 자동 테스트 기록에 있습니다. 로컬 Kubernetes에서 재시도 대기 중 0통, 최종 실패 뒤 격리 Mailpit 수신 1통을 기록했습니다. [자동 테스트](../evaluation/kyeongho-exception-handling-1221.md) · [실행 및 수신 기록](../evaluation/retraining-failure-mail-2026-12-21.md)

@@ -1,0 +1,53 @@
+{
+  "dag_id": "fraudops_retraining",
+  "run_id": "manual__alert-smoke-b0c625fdb74a",
+  "dag_state": "failed",
+  "failed_task": "fetch_transactions",
+  "task_attempts": 2,
+  "task_history": [
+    {
+      "task_state": null,
+      "try_number": 0
+    },
+    {
+      "task_state": "running",
+      "try_number": 1
+    },
+    {
+      "task_state": "up_for_retry",
+      "try_number": 1
+    },
+    {
+      "task_state": "running",
+      "try_number": 2
+    },
+    {
+      "task_state": "failed",
+      "try_number": 2
+    }
+  ],
+  "started_at": "2026-12-21T05:08:34.785769+00:00",
+  "ended_at": "2026-12-21T05:09:44.962087+00:00",
+  "inbox": "isolated local Mailpit over TLS SMTP",
+  "messages_received": 1,
+  "configured_recipient_matched": true,
+  "mail_subject": "[FraudOps 파이프라인 장애] fraudops_retraining 최종 실패 · request_locked",
+  "cause_code": "request_locked",
+  "mail_error_type": "Timeout",
+  "mail_failed_at_utc": "2026-12-21T05:09:41+00:00",
+  "test_source": "unique service-request lock held past the scheduled retry; no payment reads",
+  "content_checks": {
+    "DAG ID:": true,
+    "Run ID:": true,
+    "실패 작업:": true,
+    "원인 코드:": true,
+    "오류 종류:": true,
+    "실패 시각(UTC):": true,
+    "로그:": true
+  },
+  "inbox_while_waiting_for_retry": {
+    "messages_received": 0,
+    "checked_at_utc": "2026-12-21T05:09:32.0993237Z"
+  },
+  "external_delivery_verified": false
+}
