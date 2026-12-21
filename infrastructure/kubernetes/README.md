@@ -38,6 +38,8 @@ FastAPI 파드 두 개는 Redis에서 관리자 세션과 로그인 시도 제�
 1. Docker Desktop의 **Kubernetes**에서 로컬 클러스터를 시작한다. [Docker Desktop Kubernetes 안내](https://docs.docker.com/desktop/use-desktop/kubernetes/)
 2. kind 모드에서는 클러스터 설정의 **Show system containers**를 켜서 Docker CLI에서 노드에 접근할 수 있게 한다. 프로젝트 루트에서 새 백엔드 이미지를 빌드한 뒤, 준비된 프론트·Airflow 이미지와 함께 노드에 가져와 배포한다.
 
+   배포 전에 IEEE-CIS 원본 `train_transaction.csv`를 로컬 작업공간의 `database/`에 둔다. 배포 스크립트는 파일이 없거나 비어 있으면 클러스터를 변경하기 전에 종료한다. 프론트 파드가 준비되면 원본을 재생용 PVC로 복사한다. [원본 데이터 준비](../../docs/ml-initial-training.md#2-데이터-위치-저장소-밖)
+
    ```powershell
    docker build --build-context ml=./ml --tag fraudops-backend:kube-ha-local ./backend
    .\.venv\Scripts\python.exe infrastructure\kubernetes\deploy-local.py --load-kind-images
@@ -54,6 +56,14 @@ FastAPI 파드 두 개는 Redis에서 관리자 세션과 로그인 시도 제�
    이미지가 노드에 준비된 경우 `--load-kind-images`를 생략할 수 있다. 재빌드한 이미지를 실행 중인 배포에 적용하려면 이미지를 가져온 뒤 백엔드 Deployment를 롤링 재시작한다.
 
 3. 프론트 `http://localhost:5175/`와 Airflow `http://127.0.0.1:8082/`를 연다. 프론트 로그인은 로컬 관리자 설정의 계정을 사용한다.
+
+## 거래 재생과 응답 시간
+
+로컬 시연 DB에 테스트 거래를 저장해도 되는 환경에서 아래 명령을 실행한다. 프론트 포트 포워딩을 통해 원본의 정상 거래 80건과 사기 거래 20건을 차례로 전송한다. 결과 JSON에는 요청별 지연과 거래 ID가 들어간다. [12월 21일 측정 기록](evidence/backend-replay-2026-12-21.md)
+
+```powershell
+python infrastructure/kubernetes/measure-replay.py --reference-ms 200
+```
 
 배포 상태는 `kubectl --context docker-desktop -n fraudops-local get pods,svc,pvc`로 확인한다. 첫 후보 학습 전에 실제 확정 라벨 출처와 UTC 집계 기준을 `fraudops-training-inputs` 설정에 넣어야 한다.
 
@@ -80,7 +90,7 @@ Deployment가 `2/2`이고 모델 확인 경로가 `model_version: 1`을 반환�
 
 파드의 초기화 컨테이너는 MLflow Registry에서 지정한 `fraud-model` 숫자 버전의 `serving/` 산출물을 가져온다. FastAPI는 같은 버전의 모델과 전처리 묶음을 로드한 뒤 샘플 검증이 끝나면 서비스를 시작한다. 이 구성의 배포 버전은 `local-stack.yaml`에 지정한 `1`이다.
 
-재학습 DAG는 조건을 통과한 후보를 `@challenger`로 등록할 수 있다. 서비스 요청의 비교 결과는 별도로 검토한다. 모델 관리 화면에서는 Registry에 검증된 `@challenger`의 숫자 버전과 승인 사유를 입력해 승격을 요청한다. [Airflow 재학습 실행 안내](../../airflow/README-service-retraining.md)
+재학습 DAG는 조건을 통과한 후보를 `@challenger`로 등록할 수 있다. 서비스 요청의 비교 결과는 별도로 검토한다. 관리자 API `GET /admin/models/current`는 Registry의 `champion`을 `registry_version`으로, `challenger`를 `challenger_version`으로, 실제 서빙 상태를 `serving`으로 반환한다. 후보 별칭이 없거나 Registry 조회가 실패하면 해당 버전 필드는 `null`이다. 승격 요청에는 후보의 숫자 버전과 승인 사유가 필요하다. [Airflow 재학습 실행 안내](../../airflow/README-service-retraining.md)
 
 팀 테스트 Airflow에서 LightGBM 후보를 `@challenger` 버전 `2`로 등록하고 샘플 5건의 점수를 대조했다. [백엔드 후보 등록 및 DB 조회 검증](evidence/backend-challenger-registration.md)
 

@@ -21,8 +21,7 @@ def main():
         os.environ['MLFLOW_TRACKING_URI'], Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']),
         timeout=20, pinned_version=os.getenv('FRAUDOPS_DEPLOYED_MODEL_VERSION') or os.environ['FRAUDOPS_REFERENCE_VERSION'],
     )
-    scorer.load()
-    verification = scorer.predictor.self_check()
+    verification = scorer.load()
     with Redis(host=os.environ['FRAUDOPS_REDIS_HOST'], password=os.environ['FRAUDOPS_REDIS_PASSWORD'],
                socket_connect_timeout=1, socket_timeout=1, retry=Retry(NoBackoff(), 0)) as redis:
         admin = AdminSessions(

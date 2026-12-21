@@ -39,7 +39,7 @@ FraudOps는 **사기 거래를 놓치는 경우를 줄이면서, 정상 거래�
 | 장기욱 | 프로젝트 리드, FastAPI 백엔드, MySQL 및 인프라 구성 |
 | 서정길 | 데이터 분석, 최초 모델 학습 및 선정 |
 | 신경호 | Airflow 재학습 자동화, 후보 모델 비교 및 검증 |
-| 백선영 | 프론트엔드, 모의 결제 및 관리자 대시보드 |
+| 백선영 | 프론트엔드 설계·구현, 모의 결제와 모델 승격·복구 화면 설계, 운영 지표, 거래 데이터 재생, 화면·API 연동 시험 ([상세](frontend/README.md)) |
 
 ### 1-3. 저장소 구성
 
@@ -221,6 +221,9 @@ flowchart LR
 | 거래 내역·상세 | `/admin/transactions`, `/admin/transactions/:id` | 거래별 점수, 판정 사유, 모델·정책 버전, 최근 인증 결과 |
 | 고위험 알림 | `/admin/alerts` | 81점 이상 즉시 차단과 이메일 인증 실패 차단 알림, 거래 상세 이동, 읽음 처리 |
 | 새 패턴·재학습 검토 | `/admin/review` | 검토 사유와 확정 상태 조회, 확정 거래 선택, Airflow 재학습 요청 및 실행 결과 확인 |
+| 성능·비용 분석 | `/admin/errors` | v1과 재학습 후보의 정밀도·재현율·혼동행렬, 51·71·81 기준별 오탐·미탐 비용 비교 |
+| 드리프트 | `/admin/drift` | 라벨 확정 전 주간 금액·점수 분포 변화(PSI), 라벨 확정 후 주간 재현율의 예시 |
+| 시스템 상태 | `/admin/connections` | 결제 요청부터 관리자 화면까지 각 단계와 화면별 API 연결 상태 |
 | 모델 관리 | `/admin/models` | 완료된 재학습 실행의 후보 비교, Registry `champion`과 실제 서빙 버전, 전환·복구 요청과 이력. 전환 실행에는 작업자 활성화가 필요합니다. |
 | 과거 거래 재생 | `/replay` | 원본 CSV가 준비된 환경에서 IEEE-CIS 운영 시뮬레이션 구간의 거래를 시간순으로 결제 API에 전송 |
 
@@ -272,6 +275,7 @@ flowchart LR
     end
     a --> mysql["호스트 MySQL · 거래·판정·인증 상태"]
     b --> mysql
+    replay["IEEE-CIS 재생 CSV · PVC"] --> front
     mlflow["MLflow 테스트 Registry · 모델·전처리"] -->|기동 시 같은 버전 로드| a
     mlflow --> b
     airflow -->|확정 라벨 조회| mysql
@@ -279,6 +283,10 @@ flowchart LR
 ```
 
 각 FastAPI 파드는 MLflow에서 같은 숫자 버전의 모델과 전처리 묶음을 로드하고, 샘플 점수를 검증한 뒤 서비스를 시작합니다. 배포 구성과 설정은 [Kubernetes 배포 문서](infrastructure/kubernetes/README.md)에 정리했습니다.
+
+배포 스크립트는 `database/train_transaction.csv`를 거래 재생용 PVC에 적재합니다. 재생 요청은 프론트의 `/pay/transactions`를 통해 FastAPI에 전달되고, 거래 ID·모델 버전·판정을 관리자 화면에서 확인할 수 있습니다. 재학습의 태스크 재시도와 재실행 결과는 [재학습 복구 검증](docs/evaluation/kyeongho-airflow-final-validation.md), 드리프트 API의 조회 계약과 데이터 조건은 [드리프트 감시 인수인계](docs/drift-monitoring-handoff.md)에 정리했습니다.
+
+12월 21일 로컬 Kubernetes에서 거래 100건을 한 건씩 재생한 결과, 100건 모두 HTTP 200을 반환했고 결제 판정 응답 시간 p95는 **177.74ms**였습니다. 관리자 API에서 운영 모델 버전과 대표 거래의 판정·고위험 알림을 대조했습니다. [측정 조건과 검증 기록](infrastructure/kubernetes/evidence/backend-replay-2026-12-21.md)
 
 ### 3-2 이중화
 

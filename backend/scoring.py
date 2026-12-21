@@ -73,15 +73,29 @@ class MLflowScorer:
             model_features = predictor.model.feature_name_
         if model_features is None or list(model_features) != list(predictor.fb.feature_names):
             raise ValueError("Model and preprocessor feature contracts differ")
+        verification = predictor.self_check()
         self.predictor = predictor
+        return verification
 
-    def _registry_version(self):
+    def _registry_version(self, alias="champion"):
         import mlflow
         from mlflow import MlflowClient
 
         mlflow.set_tracking_uri(self.tracking_uri)
         client = MlflowClient(tracking_uri=self.tracking_uri)
-        return client.get_model_version_by_alias("fraud-model", "champion").version
+        return client.get_model_version_by_alias("fraud-model", alias).version
+
+    def _registry_versions(self):
+        versions = {}
+        for alias in ("champion", "challenger"):
+            try:
+                versions[alias] = str(self._registry_version(alias))
+            except Exception as error:
+                if alias != "challenger" or getattr(error, "error_code", None) not in {
+                    "INVALID_PARAMETER_VALUE", "RESOURCE_DOES_NOT_EXIST",
+                }:
+                    LOGGER.warning("model_registry_unavailable alias=%s error_type=%s", alias, type(error).__name__)
+        return versions
 
     def model_info(self):
         from socket import gethostname
@@ -102,14 +116,14 @@ class MLflowScorer:
         try:
             with self.registry_lock:
                 if self.registry_lookup is None or self.registry_lookup.done():
-                    self.registry_lookup = self.registry_worker.submit(self._registry_version)
+                    self.registry_lookup = self.registry_worker.submit(self._registry_versions)
                 lookup = self.registry_lookup
-            version = lookup.result(timeout=2)
-            registry_version = str(version) if version is not None else None
+            versions = lookup.result(timeout=2)
         except Exception as error:
             LOGGER.warning("model_registry_unavailable error_type=%s", type(error).__name__)
-            registry_version = None
-        return {"model_name": "fraud-model", "registry_version": registry_version, "serving": serving}
+            versions = {}
+        return {"model_name": "fraud-model", "registry_version": versions.get("champion"),
+                "challenger_version": versions.get("challenger"), "serving": serving}
 
     def _predict(self, amount, features):
         if self.predictor is None:

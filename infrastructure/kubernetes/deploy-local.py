@@ -109,11 +109,7 @@ def configure(rollout_env=None, airflow_api=None):
         kubectl('rollout', 'restart', 'deployment/fraudops-backend')
 
 
-def seed_replay():
-    data = LOCAL_WORKSPACE / 'database/train_transaction.csv'
-    if not data.is_file():
-        print('Replay data is optional and was not found at database/train_transaction.csv.')
-        return
+def seed_replay(data):
     target = '/app/ieee-fraud-detection/train_transaction.csv'
     probe = kubectl('exec', 'deployment/fraudops-frontend', '--', 'sh', '-c',
                     f'test -f {target} && wc -c < {target} || true', capture_output=True, text=True)
@@ -145,6 +141,9 @@ def main():
     parser.add_argument('--airflow-api-env', type=Path,
                         help='Load the FastAPI Airflow connection settings from a private environment file.')
     args = parser.parse_args()
+    replay_data = LOCAL_WORKSPACE / 'database/train_transaction.csv'
+    if not replay_data.is_file() or not replay_data.stat().st_size:
+        parser.error(f'Replay data is required. Place a nonempty train_transaction.csv at {replay_data}')
     airflow_api = None
     if args.airflow_api_env is not None:
         values = read_env(args.airflow_api_env, 'FRAUDOPS_AIRFLOW_')
@@ -160,7 +159,7 @@ def main():
         kubectl('rollout', 'status', 'deployment/fraudops-model-rollout', '--timeout=120s')
     for service in ('fraudops-redis', 'fraudops-backend', 'fraudops-frontend', 'fraudops-airflow'):
         kubectl('rollout', 'status', f'deployment/{service}', '--timeout=240s')
-    seed_replay()
+    seed_replay(replay_data)
     port_forward('fraudops-frontend', 5175, 5173, '/')
     port_forward('fraudops-airflow', 8082, 8080, '/api/v2/monitor/health')
     print('Frontend: http://localhost:5175/ | Airflow: http://127.0.0.1:8082/')
