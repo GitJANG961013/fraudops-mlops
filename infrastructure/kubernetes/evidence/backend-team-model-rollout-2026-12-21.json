@@ -1,0 +1,103 @@
+{
+  "environment": "docker-desktop/fraudops-local team test environment",
+  "started_at": "2026-12-21T07:58:58.291814+00:00",
+  "phases": {
+    "baseline_v1": {
+      "registry_champion": "1",
+      "pod_health": {
+        "fraudops-backend-6f45d4cdc4-f75rp": {
+          "model_version": "1",
+          "n_samples": 5,
+          "max_abs_diff": 0.0
+        },
+        "fraudops-backend-6f45d4cdc4-gh8km": {
+          "model_version": "1",
+          "n_samples": 5,
+          "max_abs_diff": 0.0
+        }
+      },
+      "payment": {
+        "transaction_id": 124,
+        "model_version": "1",
+        "risk_score": 0.0366121,
+        "status": "PROCEED",
+        "reason": "LOW_RISK",
+        "policy_version": "draft-v1-block-81"
+      },
+      "payment_ms": 248.55
+    },
+    "promoted_v2": {
+      "registry_champion": "2",
+      "pod_health": {
+        "fraudops-backend-c7fbfcb47-dvzcq": {
+          "model_version": "2",
+          "n_samples": 5,
+          "max_abs_diff": 1.1102230246251565e-16
+        },
+        "fraudops-backend-c7fbfcb47-tk955": {
+          "model_version": "2",
+          "n_samples": 5,
+          "max_abs_diff": 1.1102230246251565e-16
+        }
+      },
+      "payment": {
+        "transaction_id": 125,
+        "model_version": "2",
+        "risk_score": 0.0081885,
+        "status": "PROCEED",
+        "reason": "LOW_RISK",
+        "policy_version": "draft-v1-block-81"
+      },
+      "payment_ms": 137.06
+    },
+    "restored_v1": {
+      "registry_champion": "1",
+      "pod_health": {
+        "fraudops-backend-86cdbd8f56-v7ppm": {
+          "model_version": "1",
+          "n_samples": 5,
+          "max_abs_diff": 0.0
+        },
+        "fraudops-backend-86cdbd8f56-wgx74": {
+          "model_version": "1",
+          "n_samples": 5,
+          "max_abs_diff": 0.0
+        }
+      },
+      "payment": {
+        "transaction_id": 126,
+        "model_version": "1",
+        "risk_score": 0.0366121,
+        "status": "PROCEED",
+        "reason": "LOW_RISK",
+        "policy_version": "draft-v1-block-81"
+      },
+      "payment_ms": 230.27
+    }
+  },
+  "promote_request_id": "957b878d2f484b5b84a8601247d3d619",
+  "promote_history": {
+    "id": "957b878d2f484b5b84a8601247d3d619",
+    "action": "promote",
+    "state": "applied",
+    "reason": "Team test: verify LightGBM candidate v2 and restore v1",
+    "error": null,
+    "previous_version": "1",
+    "target_version": "2",
+    "requested_at": "2026-12-21T07:59:01.232890+00:00",
+    "finished_at": "2026-12-21T08:00:40.825814+00:00"
+  },
+  "rollback_request_id": "27a4299011534a2cb970222aea006ff3",
+  "rollback_history": {
+    "id": "27a4299011534a2cb970222aea006ff3",
+    "action": "rollback",
+    "state": "applied",
+    "reason": "Team test: verify LightGBM candidate v2 and restore v1",
+    "error": null,
+    "previous_version": "2",
+    "target_version": "1",
+    "requested_at": "2026-12-21T08:00:42.895456+00:00",
+    "finished_at": "2026-12-21T08:01:18.822120+00:00"
+  },
+  "finished_at": "2026-12-21T08:01:21.056718+00:00"
+}

@@ -84,7 +84,10 @@ def configure(rollout_env=None, airflow_api=None):
         airflow_smtp['FRAUDOPS_ALERT_EMAIL_TO'] = recipient
     payment = {'FRAUDOPS_PG_KEY': ui['payment_test_key'], 'FRAUDOPS_EMAIL_DEMO_TOKEN': ui['email_demo_token']}
 
-    kubectl('apply', '-f', str(DIRECTORY / 'local-stack.yaml'))
+    # The workload can start as soon as its manifest is applied. Refresh its
+    # bootstrap scripts and connection settings before creating new Pods.
+    namespace = {'apiVersion': 'v1', 'kind': 'Namespace', 'metadata': {'name': NAMESPACE}}
+    kubectl('apply', '-f', '-', input=json.dumps(namespace), text=True)
     configure_redis()
     for name, values in {
         'fraudops-backend-config': backend,
@@ -110,6 +113,8 @@ def configure(rollout_env=None, airflow_api=None):
         if not writer.get('MLFLOW_TRACKING_URI'):
             raise ValueError('The rollout environment must include MLFLOW_TRACKING_URI')
         apply_object('Secret', 'fraudops-mlflow-rollout-writer', writer)
+    kubectl('apply', '-f', str(DIRECTORY / 'local-stack.yaml'))
+    if rollout_env is not None:
         kubectl('apply', '-f', str(DIRECTORY / 'model-rollout.yaml'))
     if rollout_env is not None or airflow_api is not None:
         # The API reads these settings at process startup.

@@ -218,7 +218,7 @@ flowchart LR
 
 고위험 알림 목록에서는 **81점 이상 즉시 차단**을 빨간색으로, **이메일 인증 실패로 인한 차단**을 노란색으로 구분합니다. 이메일 인증 실패 알림에는 `인증번호 5회 틀림`이나 `인증 시간 만료`처럼 구체적인 사유가 표시됩니다. [인증번호 5회 오입력 알림 확대 화면](frontend/docs/guides/readme-demo/email-otp-failed-alert.png)
 
-**이전 운영 버전으로 복구** 화면은 복구 대상과 사유 입력란, 전환·복구 이력의 예시를 보여줍니다. 시연 화면의 복구 요청 버튼은 API 연결 대기 상태입니다.
+위 **이전 운영 버전으로 복구** 캡처는 예시 이력입니다. 팀 테스트 환경에서는 전환 작업자를 활성화하고 관리자 API로 실제 LightGBM v2를 승격한 뒤 v1으로 복구했습니다. [실제 승격·복구 이력](infrastructure/kubernetes/evidence/backend-team-model-rollout-2026-12-21.md)
 
 #### 시연 순서
 
@@ -263,7 +263,17 @@ flowchart LR
 1. **확정 결과 수집** — 기존 학습 데이터의 확정 라벨과 새로 들어온 확정 라벨을 거래 ID 기준으로 합칩니다. 카드사 연동이 완료되면 카드사가 사기로 최종 확정한 결과도 원래 거래와 연결해 신규 사기 라벨로 사용합니다. 미확정 거래와 중복 거래는 학습 집계에서 제외합니다.
 2. **재학습 시작** — 정상과 사기를 합한 **신규 확정 거래가 10,000건 이상**이고, 이번 학습셋에서 **기존 확정 사기와 신규 확정 사기를 합해 300건 이상**이면 Airflow가 후보 모델을 학습합니다.
 3. **운영 모델 교체 판단** — 후보는 선택 구간 AP 순으로 검토하고, 별도 평가 구간에서 운영 모델과 같은 거래로 비교합니다. 승인 기준은 PR-AUC 0.005 이상 개선, 71·81점 이상 재현율 각각 유지, 81점 이상 정밀도 하락 2%p 이내, 전체 거래 중 81점 이상 비율의 상대 변화 30% 이내입니다. 다섯 조건을 모두 통과한 후보만 적용 검토 대상으로 선정하고, 통과 후보가 없으면 기존 모델을 유지합니다. [공용 승인 기준](ml/training/evaluate.py) · [기준 미달·운영 유지 시험](docs/evaluation/kyeongho-final-evidence/two-candidate/verification.md)
-4. **관리자 승인과 복구** — 등록된 `@challenger`에 대해 관리자가 사유와 함께 승격을 요청합니다. 작업자가 FastAPI 파드의 실제 로드 버전을 확인한 뒤 Registry `champion`을 변경합니다. 복구는 직전 모델과 해당 전처리 묶음을 적용하며, 담당자·시각·사유·이전/목표 버전·처리 상태를 기록합니다. [승격·복구 활성화 안내](infrastructure/kubernetes/README.md#관리자-승격복구-활성화) · [격리 환경 교체·복구 기록](docs/evaluation/verification-index.md#배포와-파드-장애-전환)
+4. **관리자 승인과 복구** — 등록된 `@challenger`에 대해 관리자가 사유와 함께 승격을 요청합니다. 작업자가 FastAPI 파드의 실제 로드 버전을 확인한 뒤 Registry `champion`을 변경합니다. 복구는 직전 모델과 해당 전처리 묶음을 적용하며, 담당자·시각·사유·이전/목표 버전·처리 상태를 기록합니다. [승격·복구 활성화 안내](infrastructure/kubernetes/README.md#관리자-승격복구-활성화)
+
+**팀 테스트 Registry에서 실제 후보 검증**
+
+| 단계 | 확인 결과 |
+| --- | --- |
+| 후보 평가와 등록 | 평가 거래 58,731건에서 승인 조건 5개를 충족한 LightGBM을 팀 Registry의 `@challenger` v2로 등록했습니다. [후보 비교와 등록 근거](docs/evaluation/verification-index.md#모델-선정과-후보-등록) |
+| 관리자 승인 후 v2 승격 | 로그인한 관리자의 API 요청이 완료됐고, Registry `champion`과 두 FastAPI 파드가 모두 v2를 반환했습니다. 결제 거래 `#125`도 응답 버전이 v2였습니다. |
+| v1 복구 | 관리자 복구 요청이 완료됐고, Registry `champion`과 두 파드, 결제 거래 `#126`이 모두 v1로 돌아왔습니다. |
+
+후보 평가 Airflow Run ID, 등록 MLflow Run ID, 두 전환 요청 ID와 각 파드·결제 응답을 실행 기록에 함께 남겼습니다. [승격·복구 실행 기록과 응답 JSON](infrastructure/kubernetes/evidence/backend-team-model-rollout-2026-12-21.md)
 
 [Airflow 재학습 기준](airflow/README-service-retraining.md) · [새 패턴 비교 기준](docs/evaluation/kyeongho-training-fraud-gate.md#신규-패턴-비교-리포트)
 

@@ -111,6 +111,8 @@ Deployment가 `2/2`이고 모델 확인 경로가 `model_version: 1`을 반환�
 2. 갱신한 백엔드와 프론트 이미지를 위 방식으로 빌드한다. 테스트 Registry에서 `fraud-model`의 `champion`을 갱신할 수 있는 서비스 계정의 `MLFLOW_TRACKING_*` 설정 파일을 저장소 밖에 둔다.
 3. 위 배포 명령에 `--model-rollout-mlflow-env <설정 파일>`을 추가한다. 이 옵션은 전환 작업자와 모델 관리 버튼을 활성화한다. 전환 작업자만 지정한 Registry 계정과 백엔드 Deployment 수정 권한을 사용한다.
 
+기존 클러스터를 갱신할 때도 배포 스크립트가 `fraudops-bootstrap`의 초기화 파일과 연결 설정을 먼저 반영한 뒤 워크로드를 적용한다. 백엔드 Deployment만 수동으로 갱신할 때는 `fraudops-bootstrap`의 `fetch-model-bundle.py`도 현재 저장소 버전인지 확인한다. 초기화 컨테이너와 API는 모두 파드의 `fraudops/model-version` 주석을 따라야 한다. 이 값이 서로 다르면 새 파드의 모델 디렉터리에 목표 버전 파일이 없어 준비 상태에 도달하지 못할 수 있다. [팀 Registry 승격·복구 결과](evidence/backend-team-model-rollout-2026-12-21.md)
+
 승격 엔드포인트는 현재 버전, 목표 버전, 사유와 로그인한 관리자를 기록한다. 별도 작업자가 백엔드 파드를 롤링 교체하고, 서비스에 등록된 각 파드의 `/health/model`에서 목표 버전을 확인한 뒤 Registry `champion`을 변경한다. 중간에 실패하면 이전 버전의 서빙 상태와 별칭을 복원한다. 작업자 재시작 후에도 진행 중이거나 복원 중인 요청을 이어서 처리한다.
 
 복구 버튼은 마지막 완료 이력에 기록된 이전 버전을 적용한다. 배포를 다시 적용하더라도 작업자가 기록한 버전에는 파드 템플릿의 `fraudops/model-version` 주석을 사용한다. 관리자 화면의 전환 이력에서 요청자, 사유, 이전·목표 버전, 시각, 처리 상태를 확인할 수 있다.
