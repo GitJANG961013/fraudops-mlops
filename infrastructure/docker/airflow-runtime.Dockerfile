@@ -1,6 +1,8 @@
 ARG AIRFLOW_BASE=fraudops-retraining:integrated-8b6b809
 FROM ${AIRFLOW_BASE}
 
+ENV PYTHONPATH=/opt/fraudops/shared
+COPY --chown=airflow:root backend/smtp_mail.py /opt/fraudops/shared/backend/smtp_mail.py
 COPY --chown=airflow:root airflow/dags/fraudops_retraining*.py /opt/fraudops/dags/
 COPY --chown=airflow:root ml/config.py /team/ml/config.py
 COPY --chown=airflow:root ml/training/ /team/ml/training/

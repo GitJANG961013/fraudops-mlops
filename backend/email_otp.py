@@ -2,15 +2,12 @@ import hmac
 import logging
 import os
 import secrets
-import smtplib
-import ssl
-from contextlib import closing
 from email.headerregistry import Address
-from email.message import EmailMessage
 
 from fastapi import HTTPException
 from sqlalchemy import insert, select, update
 
+from backend.smtp_mail import send_mail
 from backend.storage import EMAIL_DEMO_ACCOUNT, email_payment_codes
 
 LOGGER = logging.getLogger(__name__)
@@ -25,14 +22,8 @@ class EmailOTP:
             raise ValueError("Set a randomly generated FRAUDOPS_EMAIL_DEMO_TOKEN")
         self.token = token.encode()
         self.recipient = Address(addr_spec=os.environ["FRAUDOPS_EMAIL_DEMO_ADDRESS"])
-        self.sender = Address(addr_spec=os.environ["FRAUDOPS_SMTP_FROM"])
-        if not all(address.username and address.domain and address.addr_spec.isascii()
-                   for address in (self.recipient, self.sender)):
-            raise ValueError("Set valid ASCII email addresses for the sender and demo account")
-        self.host = os.environ["FRAUDOPS_SMTP_HOST"]
-        self.port = int(os.getenv("FRAUDOPS_SMTP_PORT", "465"))
-        self.username = os.environ["FRAUDOPS_SMTP_USER"]
-        self.password = os.environ["FRAUDOPS_SMTP_PASSWORD"]
+        if not (self.recipient.username and self.recipient.domain and self.recipient.addr_spec.isascii()):
+            raise ValueError("Set a valid ASCII email address for the demo account")
 
     @property
     def email_hint(self):
@@ -48,15 +39,8 @@ class EmailOTP:
         return hmac.digest(self.token, f"email-payment:{challenge_id}:{code}".encode(), "sha256")
 
     def _deliver(self, transaction_id, code):
-        message = EmailMessage()
-        message["From"] = self.sender
-        message["To"] = self.recipient
-        message["Subject"] = "FraudOps 결제 인증번호"
-        message.set_content(f"거래 {transaction_id}의 인증번호는 {code}입니다. 결제 화면의 남은 시간 안에 입력하세요.")
-        connection = smtplib.SMTP_SSL(self.host, self.port, timeout=5, context=ssl.create_default_context())
-        with closing(connection) as smtp:
-            smtp.login(self.username, self.password)
-            smtp.send_message(message)
+        send_mail(to=self.recipient.addr_spec, subject="FraudOps 결제 인증번호",
+                  body=f"거래 {transaction_id}의 인증번호는 {code}입니다. 결제 화면의 남은 시간 안에 입력하세요.")
 
     def send(self, transaction_id, account_id, *, retry=False):
         with self.store.engine.begin() as db:

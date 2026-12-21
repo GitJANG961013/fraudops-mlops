@@ -272,8 +272,12 @@ spec:
           envFrom:
             - secretRef: {name: fraudops-airflow-db}
             - secretRef: {name: fraudops-mlflow-airflow}
+            - secretRef: {name: fraudops-airflow-smtp}
             - configMapRef: {name: fraudops-training-inputs}
           env:
+            - {name: FRAUDOPS_SMTP_HOST, value: localhost}
+            - {name: FRAUDOPS_SMTP_PORT, value: '8465'}
+            - {name: FRAUDOPS_SMTP_CA_FILE, value: /certs/smtp.pem}
             - {name: AIRFLOW__CORE__LOAD_EXAMPLES, value: 'False'}
             - {name: AIRFLOW__CORE__DAGS_FOLDER, value: /opt/fraudops/dags}
             - {name: FRAUDOPS_DB_HOST, value: host.docker.internal}
@@ -290,6 +294,12 @@ spec:
           volumeMounts:
             - {name: certificates, mountPath: /certs, readOnly: true}
             - {name: state, mountPath: /opt/airflow}
+        - name: smtp-relay
+          image: fraudops-airflow-kube:integrated-8b6b809
+          imagePullPolicy: Never
+          command: [python, /bootstrap/smtp-relay.py]
+          volumeMounts:
+            - {name: bootstrap, mountPath: /bootstrap, readOnly: true}
       volumes:
         - name: bootstrap
           configMap: {name: fraudops-bootstrap}

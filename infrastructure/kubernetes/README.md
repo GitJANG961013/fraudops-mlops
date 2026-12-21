@@ -33,6 +33,14 @@ FastAPI 파드 두 개는 Redis에서 관리자 세션과 로그인 시도 제�
 | `fraudops-retraining-staging/backend-reader.env`, `kyeongho-airflow.env`, `mlflow-test-ca.pem` | MLflow 조회·재학습 접속 설정과 TLS 인증서 |
 | `fraudops-airflow-state/mysql.env` | Airflow의 확정 거래 조회 계정 |
 
+### Airflow 메일 전송 인계
+
+Kubernetes Airflow 런타임 이미지에서 `from backend.smtp_mail import send_mail`로 공통 SMTP 함수를 가져옵니다. DAG에서 `send_mail(to=주소, subject=제목, body=본문)`을 호출하면 한 통을 전송하며, 전송 실패는 `OSError`로 전달됩니다. 결제 OTP도 이 함수를 사용합니다.
+
+배포 스크립트는 기존 로컬 SMTP 파일의 발신 주소와 인증 설정을 Airflow 전용 Secret에 연결합니다. Airflow는 파드 내부 릴레이와 SMTP 전용 CA 파일을 사용합니다. 실패 알림을 받을 주소가 확정되면 같은 로컬 파일에 `FRAUDOPS_ALERT_EMAIL_TO`를 추가합니다. 기존 파드가 있으면 Secret 갱신 후 Airflow Deployment를 재시작할 때 새 환경 변수가 반영됩니다.
+
+재학습 최종 실패 콜백에 이 함수를 연결한 다음, 승인된 테스트 수신 주소에서 메일 1통이 도착하는지 확인합니다. 수신 증빙에는 DAG ID와 Run ID를 남기고 SMTP 인증 정보나 거래 데이터는 포함하지 않습니다.
+
 ## 시작
 
 1. Docker Desktop의 **Kubernetes**에서 로컬 클러스터를 시작한다. [Docker Desktop Kubernetes 안내](https://docs.docker.com/desktop/use-desktop/kubernetes/)

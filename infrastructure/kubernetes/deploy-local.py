@@ -74,8 +74,14 @@ def configure(rollout_env=None, airflow_api=None):
     backend = {'FRAUDOPS_DB_USER': database['username'], 'FRAUDOPS_DB_PASSWORD': database['password'],
                'LOCAL_ADMIN_USERNAME': ui['username'], 'LOCAL_ADMIN_PASSWORD': ui['password']}
     smtp = LOCAL_WORKSPACE / '.venv/fraudops-email-smtp.env'
-    backend.update(read_env(smtp, 'FRAUDOPS_SMTP_'))
+    smtp_settings = read_env(smtp, 'FRAUDOPS_SMTP_')
+    backend.update(smtp_settings)
     backend.update(read_env(smtp, 'FRAUDOPS_EMAIL_DEMO_ADDRESS'))
+    airflow_smtp = {key: smtp_settings[key] for key in
+                    ('FRAUDOPS_SMTP_FROM', 'FRAUDOPS_SMTP_USER', 'FRAUDOPS_SMTP_PASSWORD')}
+    recipient = read_env(smtp, 'FRAUDOPS_ALERT_EMAIL_TO').get('FRAUDOPS_ALERT_EMAIL_TO', '').strip()
+    if recipient:
+        airflow_smtp['FRAUDOPS_ALERT_EMAIL_TO'] = recipient
     payment = {'FRAUDOPS_PG_KEY': ui['payment_test_key'], 'FRAUDOPS_EMAIL_DEMO_TOKEN': ui['email_demo_token']}
 
     kubectl('apply', '-f', str(DIRECTORY / 'local-stack.yaml'))
@@ -86,6 +92,7 @@ def configure(rollout_env=None, airflow_api=None):
         'fraudops-mlflow-reader': read_env(STAGING / 'backend-reader.env', 'MLFLOW_TRACKING_'),
         'fraudops-mlflow-airflow': read_env(STAGING / 'kyeongho-airflow.env', 'MLFLOW_TRACKING_'),
         'fraudops-airflow-db': read_env(LOCAL_WORKSPACE / '.venv/fraudops-airflow-state/mysql.env', 'FRAUDOPS_DB_'),
+        'fraudops-airflow-smtp': airflow_smtp,
     }.items():
         apply_object('Secret', name, values)
     apply_object('ConfigMap', 'fraudops-bootstrap', {

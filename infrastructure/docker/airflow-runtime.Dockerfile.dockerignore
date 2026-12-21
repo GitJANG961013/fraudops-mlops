@@ -1,4 +1,7 @@
 **
+!backend/
+backend/**
+!backend/smtp_mail.py
 !airflow/
 !airflow/dags/
 !airflow/dags/fraudops_retraining*.py
