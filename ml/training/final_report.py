@@ -5,7 +5,7 @@ import mlflow
 import pandas as pd
 
 from config import ARTIFACT_DIR, MLFLOW_TRACKING_URI, REGISTERED_MODEL_NAME
-from training.evaluate import metrics, policy_metrics
+from training.evaluate import metrics, policy_metrics, policy_points
 from training.train import load
 
 
@@ -26,7 +26,8 @@ def main():
     pdf = pd.DataFrame(pol).T
     pdf.to_csv(ARTIFACT_DIR / "champion_policy_by_split.csv")
     print(df.round(4).to_string())
-    print("\n[서버 정책 구간 기준: at_block = 81점 이상, at_step_up = 71점 이상]")
+    points = policy_points()
+    print(f"\n[서버 정책 구간 기준: at_block = {points['block']}점 이상, at_step_up = {points['step_up_auth']}점 이상]")
     print(pdf.round(4).to_string())
 
 

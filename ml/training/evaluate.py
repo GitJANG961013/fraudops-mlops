@@ -37,39 +37,61 @@ def metrics(y, p, threshold: float) -> dict:
     }
 
 
-def score_band(p) -> np.ndarray:
-    """서버와 같은 방식으로 구간 이름을 붙인다 (원점수 x 100 을 내림한 점수로 경계 비교)."""
-    pts = np.floor(np.asarray(p, dtype=float) * 100)
-    names = list(POLICY_BANDS)
-    edges = [POLICY_BANDS[n] * 100 for n in names]
-    idx = np.searchsorted(edges, pts, side="right") - 1
-    return np.array(names, dtype=object)[np.clip(idx, 0, len(names) - 1)]
+def policy_points(bands: dict | None = None) -> dict:
+    """구간 이름별 시작 점수(0~100 정수). bands 를 안 주면 config 의 초기값(51/71/81)을 쓴다."""
+    bands = POLICY_BANDS if bands is None else bands
+    if list(bands) != list(POLICY_BANDS):
+        raise ValueError(f"구간은 {list(POLICY_BANDS)} 순서로 모두 있어야 함: {list(bands)}")
+    points = {n: round(v * 100) for n, v in bands.items()}
+    if any(abs(v * 100 - points[n]) > 1e-6 for n, v in bands.items()):
+        raise ValueError(f"구간 시작 점수는 1점 단위여야 함: {bands}")
+    edges = list(points.values())
+    if edges[0] != 0 or edges[-1] > 100 or any(a >= b for a, b in zip(edges, edges[1:])):
+        raise ValueError(f"구간 시작 점수는 0에서 시작해 100 이하로 커져야 함: {points}")
+    return points
 
 
-def policy_metrics(y, p) -> dict:
-    """서버 정책 구간 기준 운영 성능.
+def score_band(p, bands: dict | None = None) -> np.ndarray:
+    """서버와 같은 방식으로 구간 이름을 붙인다 (원점수 >= 시작 점수 / 100).
 
-    at_block       : 81점 이상(즉시 차단)을 사기 판정으로 봤을 때
-    at_step_up     : 71점 이상(추가 인증 + 차단)을 사기 판정으로 봤을 때
+    점수에 100 을 곱해 비교하면 0.55 * 100 = 55.00000000000001 이라 55점대가 아래 구간으로 밀린다.
+    """
+    points = policy_points(bands)
+    edges = [v / 100 for v in points.values()]
+    idx = np.searchsorted(edges, np.asarray(p, dtype=float), side="right") - 1
+    return np.array(list(points), dtype=object)[np.clip(idx, 0, len(edges) - 1)]
+
+
+def policy_metrics(y, p, bands: dict | None = None, policy_version: str | None = None) -> dict:
+    """서버 정책 구간 기준 운영 성능. 초기값과 다른 구간을 쓰면 policy_version 도 함께 준다.
+
+    at_block       : 즉시 차단 시작 점수(초기값 81) 이상을 사기 판정으로 봤을 때
+    at_step_up     : 추가 인증 시작 점수(초기값 71) 이상을 사기 판정으로 봤을 때
+    policy_points  : 이 결과를 잴 때 쓴 구간별 시작 점수
     bands          : 구간별 거래 비중·구간 내 사기율·전체 사기 중 그 구간 몫
     """
     y = np.asarray(y).astype(int)
-    band = score_band(p)
-    names = list(POLICY_BANDS)
+    points = policy_points(bands)
+    if policy_version is None:
+        if points != policy_points():
+            raise ValueError("초기값과 다른 구간에는 policy_version 이 필요함")
+        policy_version = POLICY_VERSION
+    band = score_band(p, bands)
+    names = list(points)
 
     def at(min_band):
         hit = np.isin(band, names[names.index(min_band):])
         tp = int((hit & (y == 1)).sum())
         return {"rate": float(hit.mean()), "precision": tp / max(int(hit.sum()), 1), "recall": tp / max(int(y.sum()), 1)}
 
-    bands = {}
+    by_band = {}
     for n in names:
         m = band == n
-        bands[n] = {"n": int(m.sum()), "share": float(m.mean()),
-                    "fraud_rate": float(y[m].mean()) if m.any() else 0.0,
-                    "fraud_captured": float(y[m].sum() / max(y.sum(), 1))}
-    return {"policy_version": POLICY_VERSION, "pr_auc": float(average_precision_score(y, p)),
-            "at_block": at("block"), "at_step_up": at("step_up_auth"), "bands": bands}
+        by_band[n] = {"n": int(m.sum()), "share": float(m.mean()),
+                      "fraud_rate": float(y[m].mean()) if m.any() else 0.0,
+                      "fraud_captured": float(y[m].sum() / max(y.sum(), 1))}
+    return {"policy_version": policy_version, "policy_points": points, "pr_auc": float(average_precision_score(y, p)),
+            "at_block": at("block"), "at_step_up": at("step_up_auth"), "bands": by_band}
 
 
 def should_retrain(n_new_confirmed: int, n_new_fraud: int) -> bool:
@@ -82,14 +104,16 @@ def approve_checks(candidate: dict, champion: dict) -> list[dict]:
     gain = candidate["pr_auc"] - champion["pr_auc"]
     cb, hb = candidate["at_block"], champion["at_block"]
     cs, hs = candidate["at_step_up"], champion["at_step_up"]
+    points = candidate.get("policy_points") or policy_points()  # 예전 결과에는 없음 → 초기값
+    auth, block = points["step_up_auth"], points["block"]
     rate_change = abs(cb["rate"] - hb["rate"]) / max(hb["rate"], 1e-9)
     rows = [
         (f"PR-AUC +{APPROVE_MIN_PR_AUC_GAIN} 이상", f"{gain:+.4f}", gain >= APPROVE_MIN_PR_AUC_GAIN),
-        ("81점+ Recall 유지", f"{cb['recall'] - hb['recall']:+.4f}", cb["recall"] >= hb["recall"] - APPROVE_MAX_RECALL_DROP),
-        ("71점+ Recall 유지", f"{cs['recall'] - hs['recall']:+.4f}", cs["recall"] >= hs["recall"] - APPROVE_MAX_RECALL_DROP),
-        (f"81점+ Precision 하락 <= {APPROVE_MAX_PRECISION_DROP}", f"{hb['precision'] - cb['precision']:+.4f}",
+        (f"{block}점+ Recall 유지", f"{cb['recall'] - hb['recall']:+.4f}", cb["recall"] >= hb["recall"] - APPROVE_MAX_RECALL_DROP),
+        (f"{auth}점+ Recall 유지", f"{cs['recall'] - hs['recall']:+.4f}", cs["recall"] >= hs["recall"] - APPROVE_MAX_RECALL_DROP),
+        (f"{block}점+ Precision 하락 <= {APPROVE_MAX_PRECISION_DROP}", f"{hb['precision'] - cb['precision']:+.4f}",
          hb["precision"] - cb["precision"] <= APPROVE_MAX_PRECISION_DROP),
-        (f"81점+ 비율 변화 <= {APPROVE_MAX_BLOCK_RATE_CHANGE:.0%}", f"{rate_change:.1%}", rate_change <= APPROVE_MAX_BLOCK_RATE_CHANGE),
+        (f"{block}점+ 비율 변화 <= {APPROVE_MAX_BLOCK_RATE_CHANGE:.0%}", f"{rate_change:.1%}", rate_change <= APPROVE_MAX_BLOCK_RATE_CHANGE),
     ]
     return [{"name": n, "actual": a, "passed": bool(ok)} for n, a, ok in rows]
 
@@ -134,4 +158,5 @@ def select_candidate(candidates: dict, champion: dict) -> dict:
         summary = f"1위 {ranking[0]} 미달, 다음 순위 {selected} 승인 통과 → 적용 검토 대상"
     return {"decision": "propose" if selected else "keep_champion", "selected": selected,
             "ranking": ranking, "candidates": results, "summary": summary,
-            "champion_pr_auc": float(champion["pr_auc"]), "policy_version": POLICY_VERSION}
+            "champion_pr_auc": float(champion["pr_auc"]),
+            "policy_version": champion.get("policy_version", POLICY_VERSION)}
