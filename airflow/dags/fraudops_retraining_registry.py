@@ -18,6 +18,19 @@ from fraudops_retraining_team import use_ml_source
 from fraudops_retraining_contract import validate_model_features, validate_operating_candidate
 
 
+def write_bundle_manifest(package):
+    """Record the SHA-256 of every bundle file, as ml/training/package.py does for the initial model.
+
+    FraudPredictor.load compares these hashes before unpickling feature_builder.pkl, so a damaged
+    or swapped retraining bundle stops with ScoreError instead of being served.
+    """
+    from serving.predictor import MANIFEST, file_sha256
+
+    hashes = {path.name: file_sha256(path) for path in sorted(package.iterdir()) if path.name != MANIFEST}
+    (package / MANIFEST).write_text(json.dumps(hashes, indent=1), encoding='utf-8')
+    return hashes
+
+
 def register_challenger(snapshot, candidate, artifacts_root):
     import mlflow
     import mlflow.lightgbm
@@ -103,6 +116,7 @@ def register_challenger(snapshot, candidate, artifacts_root):
             (package / 'meta.json').write_text(json.dumps({**base_meta, 'model_version': str(version.version)},
                                                          indent=2), encoding='utf-8')
             (package / 'samples.json').write_text(json.dumps(samples, indent=2), encoding='utf-8')
+            write_bundle_manifest(package)
             staged = FraudPredictor.load(version.version, artifacts_root=staging)
             validate_model_features(staged.model, staged.fb, algorithm)
             staged.self_check()

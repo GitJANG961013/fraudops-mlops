@@ -53,6 +53,8 @@ def check_algorithm(root, algorithm):
                     maturity_days=120, source_hash='synthetic-registry-compatibility', file_format='parquet')
     # Small fixture minimums are used only to prepare this isolated registry test.
     # Operating should_retrain thresholds and configs remain unchanged.
+    # The fixture has 20 evaluation frauds; operating keeps FRAUDOPS_MIN_EVALUATION_FRAUD=200.
+    os.environ['FRAUDOPS_MIN_EVALUATION_FRAUD'] = '10'
     summary, data = prepare_inputs(snapshot, 123, 20, 10)
     training, evaluation, names, _ = data
     # Inverted labels intentionally produce a weak fixture baseline for approve().
@@ -96,6 +98,10 @@ def check_algorithm(root, algorithm):
     first_call = register_challenger(snapshot, output, artifacts)
     second_call = register_challenger(snapshot, output, artifacts)
     assert first_call == second_call and first_call['self_check']['n_samples'] == 5
+    from serving.predictor import MANIFEST
+    manifest = json.loads((artifacts / '2' / MANIFEST).read_text(encoding='utf-8'))
+    assert sorted(manifest) == ['feature_builder.pkl', 'feature_list.json', 'input_schema.json',
+                                'meta.json', 'samples.json']
     assert str(client.get_model_version_by_alias(REGISTERED_MODEL_NAME, 'champion').version) == '1'
     assert str(client.get_model_version_by_alias(REGISTERED_MODEL_NAME, 'challenger').version) == '2'
     assert len(client.search_model_versions(f"name = '{REGISTERED_MODEL_NAME}'")) == 2
@@ -119,6 +125,7 @@ def check_algorithm(root, algorithm):
     assert not next_result['comparison']['approved']  # Identical candidate has no AP gain.
     return {'algorithm': algorithm, 'reference_rows': reference['scored_rows'],
             'self_check': first_call['self_check'], 'same_version_on_retry': True,
+            'bundle_manifest_files': sorted(manifest),
             'champion_unchanged': '1', 'challenger': '2',
             'next_reference_kind': next_reference['kind'],
             'feature_contract_before_registration': before_contract,

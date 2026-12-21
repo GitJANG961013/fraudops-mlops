@@ -42,3 +42,29 @@
 | 공통 SMTP 연결 | 기본 설정에서 메일 함수 조회 / SMTP 설정 누락 | `backend.smtp_mail.send_mail` / 예외 없이 `alert_failed` | 일치 |
 
 [시험 코드](../../tests/test_fraudops_retraining_failures.py) · [평가 최소 건수 시험](../../tests/test_fraudops_retraining_candidate.py)
+
+## 추가 반영 · 초기 학습 예외처리(04c5a5f, 1586f00) 대응
+
+서정길님이 초기 학습 묶음에 파일 해시(`manifest.json`)를 넣고 예측 오류를 `ScoreError`로 통일한 뒤, 재학습 쪽에서 맞춘 내용이다. `ml/` 코드는 바꾸지 않고 `serving.predictor`의 `MANIFEST`, `file_sha256`을 그대로 쓴다.
+
+| 항목 | 처리 | 코드 |
+| --- | --- | --- |
+| 서빙 묶음 해시 | 재학습이 등록하는 묶음에도 `manifest.json`(파일 5개의 SHA-256)을 기록한다. 초기 학습 묶음과 같은 형식이라 `FraudPredictor.load`가 pickle을 열기 전에 손상·교체를 확인한다. 이미 만들어진 묶음은 바꾸지 않으며 기존처럼 경고만 남는다. | [Registry 등록](../../airflow/dags/fraudops_retraining_registry.py) |
+| `ScoreError` 재시도 | 입력 계약·샘플 점수·묶음 해시 불일치인 `ScoreError`는 클래스 이름으로 `input_validation`에 분류해 재시도하지 않는다. `ValueError` 상속 여부와 관계없이 같은 결과가 나온다. `MemoryError`(`unexpected`)와 `OSError`(`connection`)는 기존대로 1회 재시도한다. | [실패 처리](../../airflow/dags/fraudops_retraining_failures.py) |
+| 합성 Registry 재현 스크립트 | 위 표 10번(평가 사기 최소 200건)을 넣으면서 합성 데이터(평가 사기 20건)가 학습 전에 생략돼 스크립트가 중단되던 문제를 고쳤다. 스크립트 안에서만 기준을 10건으로 낮추고 운영 기본값 200은 그대로다. 이 스크립트는 pytest 자동 수집 대상이 아니어서 앞선 시험에서 놓쳤다. | [합성 Registry 재현](../../tests/retraining_registry_smoke.py) |
+
+### 시험 결과
+
+2026-12-21 13:37 KST, 로컬 Linux · Python 3.13 · MLflow 3.6.0 · LightGBM 4.6.0 · XGBoost 3.4.1, 기준 main `1586f00`.
+
+| 시험 | 입력 | 기대 결과 | 실제 결과 |
+| --- | --- | --- | --- |
+| 전체 테스트 (수정 전) | `pytest tests/` | — | 96 통과, 1 실패 (PyTorch 미설치, 앞과 동일) |
+| 전체 테스트 (수정 후) | `pytest tests/` | 기존 통과 유지, 신규 통과 | 99 통과, 1 실패 (신규 3개 통과) |
+| 묶음 해시 기록 | 묶음 파일 5개 | `manifest.json`에 5개 항목, 로드 경고 없음 | 일치 |
+| 묶음 파일 교체 | 해시 기록 뒤 `feature_builder.pkl` 내용 변경 | `ScoreError`, `input_validation`, 재시도 없음 | 일치 |
+| 일시 오류 | `MemoryError` / `OSError` | 둘 다 재시도 | 일치 |
+| 합성 Registry 왕복 (수정 전) | `tests/retraining_registry_smoke.py` | — | 평가 사기 부족으로 학습 생략, `TypeError`로 중단 |
+| 합성 Registry 왕복 (수정 후) | LightGBM, XGBoost 각각 | challenger v2 등록, champion v1 유지, 샘플 5건 대조, v2 묶음에 해시 5개 | 일치. 샘플 최대 차이 0 / 1.1e-16. 해시 경고는 시험용으로 손수 만든 v1 묶음에서만 발생 |
+
+[해시·재시도 시험 코드](../../tests/test_fraudops_retraining_registry.py)

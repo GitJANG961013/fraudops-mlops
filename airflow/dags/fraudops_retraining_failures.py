@@ -40,6 +40,8 @@ def classify_error(error):
         return DB_UNAVAILABLE
     if module.startswith('mlflow'):
         return REGISTRY_UNAVAILABLE
+    if 'ScoreError' in names:  # ml/serving/predictor.py: input contract, sample score or bundle hash check failed
+        return INPUT_VALIDATION
     if isinstance(error, TimeoutError) or 'AirflowTaskTimeout' in names:
         return TIMEOUT
     if isinstance(error, (FileNotFoundError, NotADirectoryError)):
