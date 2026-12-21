@@ -5,8 +5,8 @@ from typing import NamedTuple
 from uuid import uuid4
 
 from sqlalchemy import (
-    JSON, BigInteger, Column, DateTime, ForeignKey, Integer, LargeBinary, MetaData, Numeric, String,
-    Table, UniqueConstraint, create_engine, func, insert, select, update,
+    JSON, BigInteger, CheckConstraint, Column, DateTime, ForeignKey, Integer, LargeBinary, MetaData, Numeric, String,
+    Table, UniqueConstraint, create_engine, event, func, insert, select, update,
 )
 from sqlalchemy.engine import URL
 from sqlalchemy.engine.row import RowMapping
@@ -14,6 +14,31 @@ from sqlalchemy.dialects.mysql import BIGINT
 from sqlalchemy.exc import IntegrityError
 
 schema = MetaData()
+score_policies = Table(
+    "score_policies", schema,
+    Column("id", Integer, primary_key=True),
+    Column("signal", Integer, nullable=False, quote=True),
+    Column("auth", Integer, nullable=False),
+    Column("block", Integer, nullable=False),
+    Column("changed_by", String(64), nullable=False),
+    Column("reason", String(500), nullable=False),
+    Column("created_at", DateTime, nullable=False),
+    Column("request_key", String(32), unique=True),
+    Column("previous_id", ForeignKey("score_policies.id"), unique=True),
+)
+score_policies.append_constraint(CheckConstraint(
+    (score_policies.c.signal >= 1) & (score_policies.c.signal < score_policies.c.auth)
+    & (score_policies.c.auth < score_policies.c.block) & (score_policies.c.block <= 100),
+    name="ck_score_policies_thresholds",
+))
+
+
+@event.listens_for(score_policies, "after_create")
+def seed_score_policy(table, db, **_):
+    db.execute(insert(table).values(id=1, signal=51, auth=71, block=81, changed_by="system",
+                                    reason="Initial checkout policy", created_at=datetime.now(UTC).replace(tzinfo=None)))
+
+
 transactions = Table(
     "transactions", schema,
     Column("transaction_id", Integer, primary_key=True),

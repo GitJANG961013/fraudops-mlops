@@ -21,6 +21,7 @@ from backend.email_otp import EmailOTP
 from backend import model_rollout
 from backend.passkeys import Passkeys
 from backend.retraining import AirflowRetraining, KEY_PATTERN, RetrainingRequest
+from backend.score_policy import PolicyChange, change_policy, policy_history, policy_version, require_current_policy
 from backend.scoring import DemoScorer, MLflowScorer
 from backend.storage import (
     AlertMissing, Store, TransactionConflict, TransactionMissing, alert_reads, challenges,
@@ -29,8 +30,6 @@ from backend.storage import (
 )
 
 LOGGER = logging.getLogger(__name__)
-BLOCK_THRESHOLD = Decimal("0.81")
-POLICY_VERSION = "draft-v1-block-81"
 KST = timezone(timedelta(hours=9), name="KST")
 FeatureValue = StrictInt | StrictFloat | StrictStr | None
 
@@ -70,14 +69,15 @@ class EmailOTPResponse(BaseModel):
     code: Annotated[StrictStr, Field(pattern=r"^[0-9]{6}$")]
 
 
-def choose_action(score):
+def choose_action(score, policy):
     if score.value is None:
         return "HELD", score.reason
-    if score.value >= BLOCK_THRESHOLD:
+    points = score.value * 100
+    if points >= policy.block:
         return "BLOCKED", "HIGH_RISK"
-    if score.value >= Decimal("0.71"):
+    if points >= policy.auth:
         return "AUTH_REQUIRED", "PASS_REQUIRED"
-    if score.value >= Decimal("0.51"):
+    if points >= policy.signal:
         return "PROCEED", "RISK_SIGNAL"
     return "PROCEED", "LOW_RISK"
 
@@ -182,6 +182,11 @@ def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None)
     def payment_account(authorization: Annotated[str | None, Header()] = None):
         return None if checkout_auth is None else checkout_auth.account(authorization)
 
+    def policy_admin(request: Request):
+        if admin_sessions is None:
+            raise HTTPException(401, "Admin session required")
+        return admin_sessions.require_session(request)
+
     def email_account(authorization: Annotated[str | None, Header()] = None):
         if email_otp is None:
             raise HTTPException(404, "Email authentication is disabled")
@@ -216,6 +221,7 @@ def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None)
     @app.get("/health/ready")
     def ready():
         with store.engine.connect() as db:
+            require_current_policy(db)
             db.execute(select(challenges.c.challenge_id).limit(1))
             db.execute(select(alert_reads.c.alert_id).limit(1))
             db.execute(select(fraud_labels.c.transaction_id, fraud_labels.c.is_fraud, fraud_labels.c.labeled_at).limit(1))
@@ -240,16 +246,19 @@ def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None)
         payload = (payment.amount, payment.currency, payment.features)
         transaction_id = store.find(key, payload)
         if transaction_id is None:
+            with store.engine.connect() as db:
+                policy = require_current_policy(db)
+            version = policy_version(policy)
             score = scorer.score(payment.amount, payment.features, currency=payment.currency)
             if score.value is not None:
                 score = replace(score, value=score.value.quantize(Decimal("0.000000001"), rounding=ROUND_DOWN))
-            status, reason = choose_action(score)
+            status, reason = choose_action(score, policy)
             if status == "AUTH_REQUIRED" and account_id is not None:
                 reason = "EMAIL_OTP_REQUIRED" if email_otp is not None else "PASSKEY_REQUIRED"
-            transaction_id = store.create(key, payload, score, status, reason, POLICY_VERSION, account_id)
+            transaction_id = store.create(key, payload, score, status, reason, version, account_id)
             if status == "HELD":
                 LOGGER.warning("prediction_held request_id=%s transaction_id=%s reason=%s version=%s policy=%s",
-                               request.state.request_id, transaction_id, reason, score.version, POLICY_VERSION)
+                               request.state.request_id, transaction_id, reason, score.version, version)
         return checkout_response(transaction_id, store.get(transaction_id, account_id))
 
     @app.get("/transactions/{transaction_id}", dependencies=[pg])
@@ -310,6 +319,18 @@ def create_app(*, store=None, scorer=None, admin_sessions=None, retraining=None)
     @app.post("/transactions/{transaction_id}/passkey/retry", dependencies=[pg])
     def retry_payment_passkey(transaction_id: int, account_id: Annotated[str, Depends(passkey_account)]):
         return serialize(transaction_id, store.retry(transaction_id, account_id))
+
+    @app.get("/admin/policy", dependencies=[Depends(policy_admin)])
+    def admin_score_policy():
+        return policy_history(store.engine)
+
+    @app.post("/admin/policy")
+    def admin_change_policy(
+        payload: PolicyChange,
+        idempotency_key: Annotated[str, Header(pattern=KEY_PATTERN)],
+        actor: Annotated[dict[str, str], Depends(policy_admin)],
+    ):
+        return change_policy(store, idempotency_key, actor["username"], payload)
 
     @app.post("/admin/retraining/requests", status_code=202, dependencies=[admin])
     def request_retraining(payload: RetrainingRequest, idempotency_key: Annotated[str, Header(pattern=KEY_PATTERN)]):
