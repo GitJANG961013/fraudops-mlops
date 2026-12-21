@@ -12,6 +12,7 @@ from filelock import FileLock
 import pandas as pd
 
 from fraudops_retraining_admin import write_status
+from fraudops_retraining_failures import failure_fields
 from fraudops_retraining_candidate import run_candidate, sha256, snapshot_paths, training_shortages
 from fraudops_retraining_team import use_ml_source
 
@@ -220,12 +221,33 @@ def train_or_reuse(snapshot, output_root, as_of, candidate_model, reference_vers
             result = json.loads(result_path.read_text(encoding='utf-8'))
         else:
             result = run_candidate(snapshot, destination, as_of, candidate_model=candidate_model)
-        if (result['input_sha256'] != inputs or result['status'] != 'candidate_ready'
+        if (result['input_sha256'] != inputs
+                or result['status'] not in ('candidate_ready', 'skipped_insufficient_evaluation_labels')
                 or result['candidate_model'] != candidate_model or result['as_of_day'] != as_of
                 or any(result['counts'][k] != counts[k] for k in
                        ('new_confirmed', 'new_fraud', 'train_rows', 'train_fraud'))):
             raise ValueError('Comparison artifact differs from the prepared snapshot or eligibility counts')
     return result, result_path, key, reused
+
+
+def resolve_reference_version(configured, stored_contract=None):
+    """Choose the serving model that candidates are compared with.
+
+    A number pins that version. 'champion' reads the Registry alias once per request and keeps the
+    answer in request.json, so retries of the same request compare against the same version even if
+    the alias moves (feedback 12-21: the reference stayed v1 after a promotion).
+    """
+    if configured is None or (configured.isascii() and configured.isdecimal()):
+        return configured
+    if configured != 'champion':
+        raise ValueError("FRAUDOPS_REFERENCE_VERSION must be a model number or 'champion'")
+    if stored_contract is not None:
+        return stored_contract['reference_version']
+    import mlflow
+    from config import REGISTERED_MODEL_NAME
+
+    mlflow.set_tracking_uri(os.environ['MLFLOW_TRACKING_URI'])
+    return str(mlflow.MlflowClient().get_model_version_by_alias(REGISTERED_MODEL_NAME, 'champion').version)
 
 
 def run_service_request(payload, output_root, *, run_id, candidate_model='lightgbm', settings=None,
@@ -247,8 +269,9 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
     directory.mkdir(parents=True,exist_ok=True)
     status_path=directory/'status.json'
     schema_path=os.getenv('FRAUDOPS_INPUT_SCHEMA')
+    stored=json.loads((directory/'request.json').read_text()) if (directory/'request.json').exists() else None
     contract={'request':request,'settings':settings,'candidate_model':candidate_model,
-              'reference_version':os.getenv('FRAUDOPS_REFERENCE_VERSION'),
+              'reference_version':resolve_reference_version(os.getenv('FRAUDOPS_REFERENCE_VERSION'),stored),
               'input_schema_sha256':sha256(Path(schema_path)) if schema_path else None}
     with FileLock(str(directory/'request.lock'),timeout=0):
         contract_path=directory/'request.json'
@@ -299,11 +322,12 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
                     # Interrupted exports are regenerated before training; no candidate exists yet.
                     for name in ('reference.json','reference_scores.csv'):
                         (snapshot/name).unlink(missing_ok=True)
-                    score_registered_reference(snapshot,as_of,os.environ['FRAUDOPS_REFERENCE_VERSION'],
+                    score_registered_reference(snapshot,as_of,contract['reference_version'],
                         Path(os.environ['FRAUDOPS_MODEL_ARTIFACTS']),model_uri=os.getenv('FRAUDOPS_REFERENCE_MODEL_URI'))
                 result, result_path, comparison_key, reused = train_or_reuse(
                     snapshot, output_root, as_of, candidate_model, contract['reference_version'], counts)
-                status.update(state='completed',reason=result['status'],comparison=result.get('comparison'),
+                status.update(state='skipped' if result['status'].startswith('skipped_') else 'completed',
+                              reason=result['status'],comparison=result.get('comparison'),
                               result_path=str(result_path), comparison_key=comparison_key,
                               reused_comparison=reused, comparison_context={
                                   'evaluation_start': utc(settings['calibration_end']).isoformat(),
@@ -314,7 +338,7 @@ def run_service_request(payload, output_root, *, run_id, candidate_model='lightg
             write_status(status_path,status)
             return status
         except Exception as error:
-            status.update(state='failed',error_type=type(error).__name__)
+            status.update(state='failed', **failure_fields(error, status.get('phase', phase)))
             write_status(status_path,status)
             raise
 

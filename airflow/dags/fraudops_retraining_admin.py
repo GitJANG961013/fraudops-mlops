@@ -8,6 +8,7 @@ from filelock import FileLock
 import pandas as pd
 
 from fraudops_retraining_candidate import load_labels, run_candidate, sha256, snapshot_paths
+from fraudops_retraining_failures import failure_fields
 
 
 def normalize_request(payload):
@@ -110,13 +111,13 @@ def run_admin_request(snapshot, output_root, payload, as_of_day, *, run_id, cand
             else:
                 candidate = directory / 'candidate'
                 result = run_candidate(snapshot, candidate, as_of_day, candidate_model=candidate_model)
-                skipped = result['status'] == 'skipped_insufficient_labels'
+                skipped = result['status'].startswith('skipped_')
                 status.update(state='skipped' if skipped else 'completed', reason=result['status'],
                               result_path=str(candidate / 'result.json'), counts=result['counts'],
                               comparison=result.get('comparison'))
             write_status(status_path, status)
             return status
         except Exception as error:
-            status.update(state='failed', error_type=type(error).__name__)
+            status.update(state='failed', **failure_fields(error, 'admin_request'))
             write_status(status_path, status)
             raise

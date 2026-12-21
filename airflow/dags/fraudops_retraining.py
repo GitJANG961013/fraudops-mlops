@@ -9,8 +9,27 @@ from pathlib import Path
 
 from airflow.sdk import dag, get_current_context, task
 from fraudops_retraining_candidate import prepare_inputs, run_candidate, sha256, snapshot_paths
+from fraudops_retraining_failures import notify_final_failure, run_with_retry_policy
 
 LOGGER = logging.getLogger(__name__)
+
+
+def minutes(name, default):
+    """Read a positive time limit in minutes from the environment."""
+    value = int(os.getenv(name, default))
+    if value < 1:
+        raise ValueError(f'{name} must be a positive number of minutes')
+    return timedelta(minutes=value)
+
+
+# Time limits (feedback 12-21 item 8). One stuck run must not hold the queue (max_active_runs=1).
+# Training took about 8 minutes on the full 58,731-row evaluation snapshot (two-candidate run, 12-16).
+QUERY_TIMEOUT = minutes('FRAUDOPS_QUERY_TIMEOUT_MINUTES', 10)
+CHECK_TIMEOUT = minutes('FRAUDOPS_CHECK_TIMEOUT_MINUTES', 15)
+TRAIN_TIMEOUT = minutes('FRAUDOPS_TRAIN_TIMEOUT_MINUTES', 60)
+RESULT_TIMEOUT = minutes('FRAUDOPS_RESULT_TIMEOUT_MINUTES', 5)
+RUN_TIMEOUT = minutes('FRAUDOPS_RUN_TIMEOUT_MINUTES', 120)
+RETRY = {'retries': 1, 'retry_delay': timedelta(minutes=1)}
 
 
 def validate_conf(conf):
@@ -114,11 +133,17 @@ def execute_snapshot_request(dag_run, expected_inputs=None):
     schedule=None,
     catchup=False,
     max_active_runs=1,
+    dagrun_timeout=RUN_TIMEOUT,
+    # Called for a task only after its last retry fails; the alert never changes the failed state.
+    default_args={'on_failure_callback': notify_final_failure},
     tags=['fraudops', 'retraining'],
 )
 def fraudops_retraining():
-    @task(retries=1, retry_delay=timedelta(minutes=1))
+    @task(**RETRY, execution_timeout=QUERY_TIMEOUT)
     def fetch_transactions():
+        return run_with_retry_policy('fetch_transactions', _fetch_transactions)
+
+    def _fetch_transactions():
         dag_run = get_current_context()['dag_run']
         conf = dag_run.conf or {}
         validate_conf(conf)
@@ -128,8 +153,11 @@ def fraudops_retraining():
         LOGGER.info('dag_run_id=%s phase=fetch snapshot=%s', dag_run.run_id, snapshot)
         return {'snapshot_path': str(snapshot)}
 
-    @task(retries=1, retry_delay=timedelta(minutes=1))
+    @task(**RETRY, execution_timeout=CHECK_TIMEOUT)
     def check_data():
+        return run_with_retry_policy('check_data', _check_data)
+
+    def _check_data():
         dag_run = get_current_context()['dag_run']
         conf = dag_run.conf or {}
         if 'service_request' in conf:
@@ -146,14 +174,17 @@ def fraudops_retraining():
         LOGGER.info('dag_run_id=%s selected_task=%s', get_current_context()['dag_run'].run_id, target)
         return target
 
-    @task(retries=1, retry_delay=timedelta(minutes=1))
+    @task(**RETRY, execution_timeout=TRAIN_TIMEOUT)
     def train_candidate(check):
+        return run_with_retry_policy('train_candidate', _train_candidate, check)
+
+    def _train_candidate(check):
         dag_run = get_current_context()['dag_run']
         if 'service_request' in (dag_run.conf or {}):
             return service_phase(dag_run, 'execute')
         return execute_snapshot_request(dag_run, check.get('input_sha256'))
 
-    @task
+    @task(execution_timeout=CHECK_TIMEOUT)
     def skip_training(check):
         dag_run = get_current_context()['dag_run']
         if 'service_request' in (dag_run.conf or {}):
@@ -161,7 +192,7 @@ def fraudops_retraining():
         # The existing runner writes the same skip result without fitting a model.
         return execute_snapshot_request(dag_run, check.get('input_sha256'))
 
-    @task(trigger_rule='none_failed_min_one_success')
+    @task(trigger_rule='none_failed_min_one_success', execution_timeout=RESULT_TIMEOUT)
     def finalize_result():
         context = get_current_context()
         results = context['ti'].xcom_pull(task_ids=['train_candidate', 'skip_training'])

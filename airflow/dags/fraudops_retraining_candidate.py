@@ -128,6 +128,14 @@ def prepare_inputs(snapshot, as_of_day, min_new_labels, min_train_fraud):
         summary['audit'][split] = {**frame.attrs['audit'], 'feature_null_counts':
                                   {name: int(count) for name, count in frame[names].isna().sum().items() if count}}
     summary['counts']['validation_rows'] = len(validation)
+    summary['counts']['validation_fraud'] = int(validation.isFraud.eq(1).sum())
+    # Feedback 12-21 item 10: a handful of evaluation frauds cannot show that recall is maintained.
+    # 200 frauds keep the standard error of a ~40% recall near 3.5%p; the fixed backtest has 2,209.
+    min_evaluation_fraud = int(os.getenv('FRAUDOPS_MIN_EVALUATION_FRAUD', '200'))
+    summary['min_evaluation_fraud'] = min_evaluation_fraud
+    if summary['counts']['validation_fraud'] < min_evaluation_fraud:
+        summary['missing'] = {'evaluation_fraud': min_evaluation_fraud - summary['counts']['validation_fraud']}
+        return {**summary, 'status': 'skipped_insufficient_evaluation_labels'}, None
     return {**summary, 'status': 'ready'}, (train, validation, names, calibration)
 
 
