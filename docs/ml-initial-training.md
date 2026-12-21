@@ -13,13 +13,13 @@ pip install -r requirements.txt
 set RAW_DIR=<원본 CSV 폴더>
 python run_all.py
 ```
-`run_all.py` 는 원본 읽기 → Bronze → Silver → Gold → 5개 모델 비교 → MLflow 등록(`fraud-model` v1, @champion) → 서빙 묶음(`artifacts/models/1/`)까지 한 번에 실행한다. CPU 4코어 기준 약 6분, 메모리 8GB 이상.
+`run_all.py` 는 원본 읽기 → Bronze → Silver → Gold → 5개 모델 비교 → MLflow 등록(`fraud-model` v1, @champion) → 서빙 묶음(`artifacts/models/1/`)까지 한 번에 실행한다. CPU 4코어 기준 약 6분, 메모리 8GB 이상. 이미 `champion`이 있으면 바꾸지 않으며, 바꾸려면 `python run_all.py --set-champion`으로 실행한다.
 
 | 확인 항목 | 기대값 |
 |---|---|
 | Gold train | 356,216건 (day 1~101), 사기 12,039건, 피처 470개 |
 | Gold valid / sim / final | 88,957 / 86,636 / 58,731건 |
-| LightGBM valid PR-AUC | 0.6663 (ROC-AUC 0.9288) |
+| LightGBM valid PR-AUC | 0.6663 (ROC-AUC 0.9288). 등록된 v1 기준이며, 다른 PC에서 새로 학습하면 조금 다를 수 있다 (2026-12-21 재실행 0.6656) |
 | 샘플 점수 | 저장소 루트에서 `python ml/serving/example_predict.py --version 1` 세 건 차이 0 |
 
 ## 2. 데이터 위치 (저장소 밖)

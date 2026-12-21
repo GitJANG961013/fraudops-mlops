@@ -42,7 +42,9 @@ def build(tx: pd.DataFrame, ident: pd.DataFrame) -> pd.DataFrame:
     ident = unify_identity_columns(ident.drop(columns=["_ingested_at", "_source_file"], errors="ignore"))
     df = tx.merge(ident, on="TransactionID", how="left", indicator=True)
     df["has_identity"] = (df.pop("_merge") == "both").astype("int8")
-    assert not df["TransactionID"].duplicated().any(), "TransactionID 중복"
+    duplicated = int(df["TransactionID"].duplicated().sum())
+    if duplicated:  # assert 는 python -O 에서 사라지므로 쓰지 않는다
+        raise ValueError(f"TransactionID 중복 {duplicated}건")
     df = clean(df)
 
     # 학습 데이터는 라벨이 이미 확정. 운영 데이터는 pending 으로 들어온다.

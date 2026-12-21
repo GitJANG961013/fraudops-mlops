@@ -68,7 +68,7 @@ mlflow ui --backend-store-uri sqlite:///mlflow/mlflow.db
 | LightGBM valid PR-AUC | 0.6663 (ROC-AUC 0.9288) |
 | 샘플 점수 | 저장소 루트에서 `python ml/serving/example_predict.py --version 1` 세 건 모두 차이 0 (허용 오차 1e-5) |
 
-CPU 스레드 차이로 점수가 1e-5 수준 다를 수 있다. 결과 위치: `data/{bronze,silver,gold}/`, `artifacts/` (그림·지표·`models/1/` 서빙 묶음), `mlflow/` (추적 DB).
+위 LightGBM 값과 샘플 점수는 등록된 v1 파일 기준이다. 다른 PC에서 새로 학습하면 데이터가 같아도 점수가 조금 다르다. 2026-12-21 Windows(12스레드) 재실행에서는 PR-AUC 0.6656, 샘플 점수 차이 최대 4.1e-4였고, 같은 PC에서 다시 학습하면 같은 점수가 나왔다(차이 2.4e-14). 결과 위치: `data/{bronze,silver,gold}/`, `artifacts/` (그림·지표·`models/1/` 서빙 묶음), `mlflow/` (추적 DB).
 
 ## 환경 변수
 | 환경 변수 | 기본값 | 설명 |
@@ -111,7 +111,7 @@ from training.evaluate import should_retrain, policy_metrics, approve
 
 ## 02 서빙 연동 (장기욱님)
 - 산출물: `FRAUDOPS_MODEL_ARTIFACTS/<모델 버전>/` (= `ml/artifacts/models/<버전>/`, MLflow run 의 `serving/` 에도 동일)
-  - `feature_builder.pkl`, `feature_list.json`, `input_schema.json`(Silver 입력 칸·타입), `meta.json`, `samples.json`(기동 검증용 5건 + 기대 점수)
+  - `feature_builder.pkl`, `feature_list.json`, `input_schema.json`(Silver 입력 칸·타입), `meta.json`, `samples.json`(기동 검증용 5건 + 기대 점수), `manifest.json`(파일별 SHA-256)
 - 모델: `models:/fraud-model/<버전>` (승인 버전은 `@champion` 별칭으로 조회)
 ```python
 from ml.serving.predictor import FraudPredictor, ScoreError   # 저장소 루트에서

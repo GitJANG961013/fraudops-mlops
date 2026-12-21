@@ -11,7 +11,9 @@
 입력 형식: 학습팀 Silver 형식 (input_schema.json 의 칸 이름). Kaggle 원본 이름(id-01, M1="T")도 받아 같은 규칙으로 정제한다.
 필수: TransactionDT, TransactionAmt, card1. TransactionID 는 선택(피처 아님). 없는 칸은 결측으로 처리한다.
 """
+import hashlib
 import json
+import logging
 import os
 import pickle
 import sys
@@ -26,6 +28,8 @@ if str(ML_ROOT) not in sys.path:  # feature_builder.pkl 이 preprocessing 모듈
 
 from preprocessing.silver import clean  # noqa: E402
 
+LOGGER = logging.getLogger(__name__)
+MANIFEST = "manifest.json"  # 묶음 파일별 SHA-256 (training/package.py 가 만든다)
 REQUIRED = ["TransactionDT", "TransactionAmt", "card1"]
 DROP_IF_PRESENT = ["isFraud", "label_status", "_ingested_at", "_source_file"]
 
@@ -37,6 +41,29 @@ class ScoreError(ValueError):
 def bundle_dir(model_version: str, root: str | None = None) -> Path:
     base = Path(root or os.getenv("FRAUDOPS_MODEL_ARTIFACTS", ML_ROOT / "artifacts" / "models"))
     return base / str(model_version)
+
+
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def verify_bundle(d: Path) -> None:
+    """pickle 을 열기 전에 묶음 파일이 만들 때와 같은지 확인한다. 해시 목록이 없는 이전 묶음은 경고만 남긴다."""
+    if not (d / MANIFEST).is_file():
+        LOGGER.warning("서빙 묶음 %s 에 %s 이 없어 파일 해시를 확인하지 못함", d.name, MANIFEST)
+        return
+    expected = read_json(d / MANIFEST)
+    if "feature_builder.pkl" not in expected:
+        raise ScoreError(f"{MANIFEST} 에 feature_builder.pkl 해시가 없음")
+    bad = [n for n, digest in expected.items() if not (d / n).is_file() or file_sha256(d / n) != digest]
+    if bad:
+        raise ScoreError(f"서빙 묶음 파일이 없거나 손상됨: {bad}")
+
+
+def read_json(path: Path):
+    with path.open(encoding="utf-8") as f:
+        return json.load(f)
 
 
 def to_frame(records: list[dict], schema: dict) -> pd.DataFrame:
@@ -73,12 +100,14 @@ class FraudPredictor:
     @classmethod
     def load(cls, model_version: str, artifacts_root: str | None = None, model_uri: str | None = None):
         d = bundle_dir(model_version, artifacts_root)
-        meta = json.load(open(d / "meta.json", encoding="utf-8"))
+        verify_bundle(d)
+        meta = read_json(d / "meta.json")
         if str(meta.get("model_version")) != str(model_version):
             raise ScoreError(f"산출물 버전 불일치: 폴더 {model_version} / meta {meta.get('model_version')}")
-        fb = pickle.load(open(d / "feature_builder.pkl", "rb"))
-        schema = json.load(open(d / "input_schema.json", encoding="utf-8"))
-        samples = json.load(open(d / "samples.json", encoding="utf-8")) if (d / "samples.json").exists() else []
+        with (d / "feature_builder.pkl").open("rb") as f:
+            fb = pickle.load(f)
+        schema = read_json(d / "input_schema.json")
+        samples = read_json(d / "samples.json") if (d / "samples.json").exists() else []
         import mlflow
         uri = model_uri or f"models:/{meta['model_name']}/{model_version}"
         if meta["algorithm"] == "xgboost":  # sklearn 형식(XGBClassifier)으로 등록됨. 패키지가 없으면 원인을 바로 알리도록
@@ -90,8 +119,13 @@ class FraudPredictor:
         return cls(model, fb, schema, meta, samples)
 
     def score(self, records: list[dict]) -> np.ndarray:
-        X = self.fb.transform(to_frame(records, self.schema))
-        p = self.model.predict_proba(X)[:, 1]
+        try:
+            X = self.fb.transform(to_frame(records, self.schema))
+            p = self.model.predict_proba(X)[:, 1]
+        except ScoreError:
+            raise
+        except Exception as e:  # 호출하는 쪽이 ScoreError 하나만 처리하면 되도록 통일
+            raise ScoreError(f"입력 변환 또는 예측 실패 ({type(e).__name__})") from e
         if not np.all(np.isfinite(p)) or p.min() < 0 or p.max() > 1:
             raise ScoreError("점수가 0~1 범위를 벗어났거나 NaN")
         return p

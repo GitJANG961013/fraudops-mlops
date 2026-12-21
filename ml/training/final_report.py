@@ -1,4 +1,4 @@
-"""최종 테스트 구간(162~182일)은 마지막 보고에만 사용. champion 성능을 한 번 기록한다."""
+"""최종 테스트 구간(162~182일)은 마지막 보고에만 사용. 이번에 학습한 버전의 성능을 한 번 기록한다."""
 import json
 
 import mlflow
@@ -11,9 +11,9 @@ from training.train import load
 
 def main():
     mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
-    meta = json.load(open(ARTIFACT_DIR / "meta.json"))
-    native = mlflow.lightgbm.load_model(f"models:/{REGISTERED_MODEL_NAME}@champion") if meta["algorithm"] == "lightgbm" \
-        else mlflow.sklearn.load_model(f"models:/{REGISTERED_MODEL_NAME}@champion")
+    meta = json.load(open(ARTIFACT_DIR / "meta.json", encoding="utf-8"))
+    uri = f"models:/{REGISTERED_MODEL_NAME}/{meta['model_version']}"  # champion 은 다른 버전일 수 있다
+    native = mlflow.lightgbm.load_model(uri) if meta["algorithm"] == "lightgbm" else mlflow.sklearn.load_model(uri)
     out, pol = {}, {}
     for split in ["valid", "sim", "final"]:
         X, y = load(split)

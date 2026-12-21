@@ -1,6 +1,6 @@
 """지표 시각화 + 대시보드용 metrics.json.
 
-결과: artifacts/figures/*.png, artifacts/metrics.json → MLflow champion run 에도 기록.
+결과: artifacts/figures/*.png, artifacts/metrics.json → 이번에 학습한 버전의 MLflow run 에도 기록.
 관리자 화면(React)은 metrics.json 을 그대로 읽으면 된다.
 """
 import json
@@ -30,7 +30,8 @@ LABEL = {"logistic_regression": "Logistic Regression", "decision_tree": "Decisio
 def main():
     fig_dir = ARTIFACT_DIR / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    meta = json.load(open(ARTIFACT_DIR / "meta.json"))
+    with open(ARTIFACT_DIR / "meta.json", encoding="utf-8") as f:
+        meta = json.load(f)
     comp = pd.read_csv(ARTIFACT_DIR / "model_comparison.csv", index_col=0)
     preds = pd.read_parquet(ARTIFACT_DIR / "valid_predictions.parquet")
     best, thr = meta["algorithm"], meta["compare_threshold"]  # 후보 비교용 임계값 (Recall 0.70)
@@ -78,9 +79,11 @@ def main():
     plt.title(f"위험 점수 분포 · {LABEL[best]}"); plt.legend()
     plt.tight_layout(); plt.savefig(fig_dir / "04_score_distribution.png", dpi=150); plt.close()
 
-    # 5) 피처 중요도 + 6) 구간별 성능 (champion 모델)
+    # 5) 피처 중요도 + 6) 구간별 성능 (이번에 학습한 버전. champion 과 다를 수 있다)
     mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
-    uri = f"models:/{REGISTERED_MODEL_NAME}@champion"
+    client = mlflow.MlflowClient()
+    trained = client.get_model_version(REGISTERED_MODEL_NAME, str(meta["model_version"]))
+    uri = f"models:/{REGISTERED_MODEL_NAME}/{trained.version}"
     model = mlflow.lightgbm.load_model(uri) if best == "lightgbm" else mlflow.sklearn.load_model(uri)
     feats = json.load(open(ARTIFACT_DIR / "feature_list.json"))
     imp = None
@@ -110,7 +113,7 @@ def main():
     # 대시보드용 JSON
     cm_d = {"tn": int(cm[0, 0]), "fp": int(cm[0, 1]), "fn": int(cm[1, 0]), "tp": int(cm[1, 1])}
     out = {
-        "model_name": REGISTERED_MODEL_NAME, "model_version": meta.get("model_version"), "alias": "champion",
+        "model_name": REGISTERED_MODEL_NAME, "model_version": meta.get("model_version"), "alias": "champion" if "champion" in trained.aliases else None,
         "algorithm": best, "compare_threshold": thr,
         "policy_version": meta["policy_version"], "policy_bands": meta["policy_bands"],
         "policy_by_split": policy_by_split,  # 서버 정책 구간(51/71/81) 기준 운영 성능 → 대시보드 기본 표시
@@ -120,11 +123,10 @@ def main():
         "top_features": (imp / imp.sum()).sort_values(ascending=False).head(20).round(4).to_dict() if imp is not None else {},
         "splits": SPLITS,
     }
-    json.dump(out, open(ARTIFACT_DIR / "metrics.json", "w"), ensure_ascii=False, indent=2)
+    with open(ARTIFACT_DIR / "metrics.json", "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2)
 
-    client = mlflow.MlflowClient()
-    run_id = client.get_model_version_by_alias(REGISTERED_MODEL_NAME, "champion").run_id
-    with mlflow.start_run(run_id=run_id):
+    with mlflow.start_run(run_id=trained.run_id):
         mlflow.log_artifacts(str(fig_dir), artifact_path="figures")
         mlflow.log_artifact(str(ARTIFACT_DIR / "metrics.json"))
         mlflow.log_metrics({f"{s}_{k}": v for s, d in by_split.items() for k, v in d.items() if k != "threshold"})
