@@ -22,6 +22,7 @@
 5. [참조 문서](#5-참조-문서)
    - [5-1 문서 모음](#5-1-문서-모음)
    - [5-2 공용 파일](#5-2-공용-파일)
+   - [5-3 예외처리](#5-3-예외처리)
 
 ## 1. 프로젝트 소개
 
@@ -327,3 +328,12 @@ flowchart LR
 | 재학습 요청과 비교 수치 확인 | [재학습 DAG](airflow/dags/fraudops_retraining.py) · [비교 수치 JSON](docs/evaluation/kyeongho-policy-amount-results.json) | 학습·생략·결과 확정 태스크와 기존 평가 데이터에서 재집계한 미탐 금액·혼동행렬 |
 | 화면과 API 응답 대조 | [관리자 API 연결 코드](frontend/src/api.ts) · [프론트 기능별 연동 상태](frontend/docs/evaluation/frontend-requirements-status.md) | 공통 요청 처리와 거래·대시보드 응답 타입, 화면별 기존 검증 범위 |
 | 이중화 시험 확인 | [배포 매니페스트](infrastructure/kubernetes/local-stack.yaml) · [파드 장애 전환 검증](infrastructure/kubernetes/evidence/backend-failover.md) | 파드 2개와 공유 세션 구성, 장애 시 결제·인증 응답과 복구 결과 |
+
+### 5-3 예외처리
+
+| 담당 | 주요 상황과 처리 | 근거 문서 |
+| --- | --- | --- |
+| 서정길 · 최초 학습 | 원본 파일이 없거나 거래 ID가 중복되면 학습 파이프라인이 중단됩니다. 신원 정보가 없는 거래는 유지하고, 학습 데이터에 없던 범주에는 지정된 값을 사용합니다. 서빙 묶음은 버전과 샘플 점수를 확인합니다. | [최초 학습 예외처리](docs/exception-handling/initial-training.md) |
+| 신경호 · 재학습 | 확정 라벨이 부족하거나 선택 거래가 모두 부적격이면 사유를 남기고 학습을 생략합니다. 조회·검증·학습 태스크는 실패 시 한 번 재시도하며, 원인 조치 후 같은 요청으로 재실행할 수 있습니다. | [재학습 예외처리](docs/exception-handling/retraining.md) |
+| 백선영 · 프론트엔드 | 세션 만료 시 로그인으로 이동하고, 거래 조회나 재학습 요청 실패는 화면에 표시합니다. 이메일 인증번호가 틀리면 남은 입력 횟수를, 발송 오류 시에는 재발송 안내를 보여줍니다. | [프론트엔드 예외처리](docs/exception-handling/frontend.md) |
+| 장기욱 · 백엔드 | 결제 중복 요청은 기존 거래를 반환하고 다른 내용으로 같은 키를 쓰면 충돌로 응답합니다. 점수를 산출할 수 없으면 거래를 보류하고, DB 오류는 요청 ID와 함께 반환합니다. 인증 실패와 파드 장애 전환도 별도로 검증했습니다. | [백엔드 예외처리](docs/exception-handling/backend.md) |
