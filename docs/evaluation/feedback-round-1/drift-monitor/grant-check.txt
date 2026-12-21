@@ -1,0 +1,25 @@
+# Airflow 계정 조회 권한 점검 (로컬 MySQL 8.0.46, 팀 운영은 8.4) · grant_check.py
+# 계정 fraudops_airflow@localhost. 처음에는 transactions·fraud_labels·score_policies 표 SELECT만 있음(12-18 팀 시험 DB 상태 재현)
+
+## 1. predictions 권한 없음
+Grants for fraudops_airflow@localhost
+GRANT USAGE ON *.* TO `fraudops_airflow`@`localhost`
+GRANT SELECT ON `fraudops`.`fraud_labels` TO `fraudops_airflow`@`localhost`
+GRANT SELECT ON `fraudops`.`score_policies` TO `fraudops_airflow`@`localhost`
+GRANT SELECT ON `fraudops`.`transactions` TO `fraudops_airflow`@`localhost`
+checked_at 2026-12-21T08:48:18+00:00
+drift query refused OperationalError 1142 SELECT command denied to user 'fraudops_airflow'@'localhost' for table 'predictions'
+prediction_status refused OperationalError 1142
+
+## 2. docs/drift-monitoring-handoff.md의 GRANT 문을 그대로 실행한 뒤
+GRANT SELECT (prediction_id, transaction_id, risk_score, model_version, predicted_at) ON fraudops.predictions TO 'fraudops_airflow'@'localhost';
+Grants for fraudops_airflow@localhost
+GRANT USAGE ON *.* TO `fraudops_airflow`@`localhost`
+GRANT SELECT ON `fraudops`.`fraud_labels` TO `fraudops_airflow`@`localhost`
+GRANT SELECT (`model_version`, `predicted_at`, `prediction_id`, `risk_score`, `transaction_id`) ON `fraudops`.`predictions` TO `fraudops_airflow`@`localhost`
+GRANT SELECT ON `fraudops`.`score_policies` TO `fraudops_airflow`@`localhost`
+GRANT SELECT ON `fraudops`.`transactions` TO `fraudops_airflow`@`localhost`
+checked_at 2026-12-21T08:48:18+00:00
+drift query ok, rows 2520
+score policy {'policy_version': 'v1-51-71-81', 'signal': 51, 'auth': 71, 'block': 81, 'source': 'database', 'policy_id': 1}
+prediction_status refused OperationalError 1143

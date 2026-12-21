@@ -1,0 +1,28 @@
+{
+  "seed": 20261221,
+  "transactions": 2520,
+  "predictions": 2521,
+  "labels": 1200,
+  "expected": {
+    "A_integration_test": {
+      "model_version": "1",
+      "baseline_rows": 16,
+      "current_rows": 100,
+      "transaction_amount_psi": 0.36773406125158564,
+      "risk_score_psi": 0.6135796113814453,
+      "no_change_psi": 0.6525
+    },
+    "B_monitoring": {
+      "model_version": "1",
+      "baseline_rows": 1200,
+      "current_rows": 1200,
+      "transaction_amount_psi": 0.17680140260494323,
+      "risk_score_psi": 0.014743198858798628,
+      "no_change_psi": 0.015000000000000001,
+      "confirmed_rows": 1200,
+      "confirmed_fraud": 241,
+      "recall_at_71": 0.3360995850622407,
+      "recall_at_81": 0.17427385892116182
+    }
+  }
+}
