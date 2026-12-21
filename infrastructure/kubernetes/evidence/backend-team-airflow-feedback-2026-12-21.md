@@ -14,7 +14,9 @@
 | LightGBM 후보 | 0.690342 | 0.613318 | 1,278 | 96 | 109 |
 | XGBoost 후보 | 0.689491 | 0.613510 | 1,354 | 81 | 105 |
 
-LightGBM은 선택 AP 1위이며 승인 조건 5개를 모두 통과해 적용 검토 대상으로 제안됐습니다. XGBoost는 71점·81점 재현율 유지 조건이 미달했습니다. `register_challenger` 없이 비교만 실행했습니다. 실행 후 모델 API에서 `champion` v1, `challenger` v2, 서빙 v1을 확인했습니다. `/admin/models` 또는 `/admin/errors`에서 같은 Run ID, 평가 건수, 후보별 지표와 추천 후보를 대조합니다. [기존 v2 승격·v1 복구 검증](backend-team-model-rollout-2026-12-21.md)
+LightGBM은 선택 AP 1위이며 승인 조건 5개를 모두 통과해 적용 검토 대상으로 제안됐습니다. XGBoost는 71점·81점 재현율 유지 조건이 미달했습니다. `register_challenger` 없이 비교만 실행했습니다. 실행 후 모델 API에서 `champion` v1, `challenger` v2, 서빙 v1을 확인했습니다. 관리자 화면에서도 같은 Run ID, 평가 건수, 후보별 지표와 추천 후보를 API 응답과 대조했습니다. [후보 비교 화면](../../../frontend/docs/evaluation/feedback-round-1/captures/retraining-comparison.png) · [기존 v2 승격·v1 복구 검증](backend-team-model-rollout-2026-12-21.md)
+
+12월 16일 후보 평가 Run과 이 Run의 비교 스크립트를 다시 실행했습니다. 25개 항목이 허용 오차 내에서 일치했고, 23개는 정확히 일치했습니다. LightGBM AP의 최대 차이는 `2.83×10⁻⁶`입니다. [12월 16일 평가 Run에서 v2 등록까지의 근거](../../../docs/evaluation/feedback-round-1/retraining-comparison/README.md)
 
 ## 5번 · 드리프트 감시
 
@@ -33,4 +35,16 @@ LightGBM은 선택 AP 1위이며 승인 조건 5개를 모두 통과해 적용 �
 
 커밋 `9255239`의 표준 `airflow-runtime.Dockerfile`을 사용해 `fraudops-airflow-kube:runtime-drift-20261221`을 빌드했습니다. 이미지의 드리프트 모듈 두 파일과 재학습 DAG를 확인한 뒤 팀 테스트 Airflow를 재배포했습니다. `fraudops_drift_monitor`와 `fraudops_retraining`이 DAG 목록에 표시됐고, Airflow 계정의 `predictions` 컬럼 조회가 성공했습니다.
 
-같은 입력으로 수동 실행한 `manual__runtime-9255239-20261221T092629Z`는 18:26:36 KST에 성공했습니다. `GET /admin/monitoring/drift`의 `report_run_id`와 Airflow Run ID가 일치했고, 금액 PSI `0.871158`, 점수 PSI `3.366078`, 판정 보류, 라벨 대기가 재현됐습니다. 이 실행이 최신 성공 결과이므로 재배포 후 화면 대조에는 이 Run ID를 사용합니다. [표준 이미지 Run의 API 응답과 XCom](backend-team-drift-runtime-2026-12-21.json)
+같은 입력으로 수동 실행한 `manual__runtime-9255239-20261221T092629Z`는 18:26:36 KST에 성공했습니다. `GET /admin/monitoring/drift`의 `report_run_id`와 Airflow Run ID가 일치했고, 금액 PSI `0.871158`, 점수 PSI `3.366078`, 판정 보류, 라벨 대기가 재현됐습니다. 선영님이 올린 드리프트 화면에서 같은 Run ID, 금액 `0.8712`, 점수 `3.3661`을, 운영 대시보드에서 같은 Run ID와 분포 판정 보류를 확인했습니다. [API 응답과 XCom](backend-team-drift-runtime-2026-12-21.json) · [드리프트 화면](../../../frontend/docs/evaluation/feedback-round-1/captures/drift-screen-api-response.png) · [운영 대시보드](../../../frontend/docs/evaluation/feedback-round-1/captures/dashboard-drift-run-id.png)
+
+### 7일 비교와 결제 단계 PSI 검증
+
+기존 Run의 화면 증빙을 확인한 뒤 `8150732`를 포함한 `7b9f6d7`의 표준 Airflow 이미지로 팀 환경을 재배포했습니다. `fraudops_drift_monitor`를 기준 12월 11~19일, 비교 12월 19~26일 UTC, 모델 v1, `integration_test`로 수동 실행했습니다. 정기 실행은 꺼진 상태입니다.
+
+`manual__runtime-8150732-20261221T094916Z`가 18:49:23 KST에 성공했습니다. `GET /admin/monitoring/drift`가 HTTP 200을 반환했고 `report_run_id`, 기간, 표본 수, 세 지표와 라벨 상태가 Airflow XCom과 일치했습니다. 기간별 표본은 16건과 107건, 확정 라벨은 0건입니다. [7일 비교 API 응답과 XCom](backend-team-drift-seven-day-2026-12-21.json)
+
+| 지표 | API PSI | 화면 대조값 | 기준값 | 상태 |
+| --- | ---: | ---: | ---: | --- |
+| 거래 금액 | 0.871158 | 0.8712 | 0.1 | 판정 보류 |
+| 위험 점수 | 3.366078 | 3.3661 | 0.1 | 판정 보류 |
+| 결제 단계 `decision_band` | 0.558951 | 0.5590 | 0.1 | 판정 보류 |
