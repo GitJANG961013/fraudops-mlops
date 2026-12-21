@@ -5,6 +5,7 @@ backend/**
 !airflow/
 !airflow/dags/
 !airflow/dags/fraudops_retraining*.py
+!airflow/dags/fraudops_drift*.py
 !ml/
 !ml/config.py
 !ml/training/
