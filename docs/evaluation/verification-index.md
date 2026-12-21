@@ -37,7 +37,8 @@
 ## 재학습과 운영 감시
 
 - **Airflow 재시도와 복구** — 격리 환경에서 DB 조회 실패를 주입했습니다. 자동 재시도 뒤에도 실패했고, 원인을 조치한 뒤 같은 요청을 별도 Run으로 재실행하자 최종 결과가 생성됐습니다. [Airflow 통합 테스트와 Run ID](kyeongho-airflow-final-validation.md#실행-결과)
-- **드리프트** — 고정 백테스트에서 라벨 확정 전 금액·점수의 분포 변화와 확정 후 주간 재현율을 따로 집계했습니다. 관리자 API의 운영 리포트 계약과 입력 조건은 인수인계 문서에 있습니다. [고정 백테스트 기록](kyeongho-challenger-monitoring/README.md) · [운영 드리프트 감시 인수인계](../drift-monitoring-handoff.md)
+- **최종 실패 알림** — 같은 Run에서 콜백이 두 번 호출될 때 발송 함수가 한 번 호출되는지와 SMTP 오류가 DAG 실패 상태에 영향을 주지 않는지를 자동 테스트로 검증했습니다. 실제 메일 수신은 별도 시험 항목입니다. [12월 21일 알림 테스트 기록](kyeongho-exception-handling-1221.md#시험-결과)
+- **드리프트** — 고정 백테스트에서 라벨 확정 전 금액·점수의 분포 변화와 확정 후 주간 재현율을 따로 집계했습니다. 화면의 주간 수치는 거래를 주 단위로 집계한 결과입니다. 운영 감시 DAG의 배포와 자동 실행 일정은 대기 중입니다. [고정 백테스트 기록](kyeongho-challenger-monitoring/README.md) · [운영 드리프트 감시 인수인계](../drift-monitoring-handoff.md)
 
 ## 추가 검증 항목
 

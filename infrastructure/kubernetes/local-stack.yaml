@@ -283,7 +283,7 @@ spec:
             - {name: FRAUDOPS_DB_HOST, value: host.docker.internal}
             - {name: FRAUDOPS_DB_NAME, value: fraudops}
             - {name: FRAUDOPS_ML_SOURCE, value: /team/ml}
-            - {name: FRAUDOPS_REFERENCE_VERSION, value: '1'}
+            - {name: FRAUDOPS_REFERENCE_VERSION, value: champion}
             - {name: FRAUDOPS_MODEL_ARTIFACTS, value: /opt/airflow/fraudops/models}
             - {name: FRAUDOPS_INPUT_SCHEMA, value: /opt/airflow/fraudops/models/1/input_schema.json}
             - {name: FRAUDOPS_RETRAIN_OUTPUT, value: /opt/airflow/fraudops/runs}

@@ -39,7 +39,9 @@ Kubernetes Airflow 런타임 이미지에서 `from backend.smtp_mail import send
 
 배포 스크립트는 기존 로컬 SMTP 파일의 발신 주소와 인증 설정을 Airflow 전용 Secret에 연결합니다. Airflow는 파드 내부 릴레이와 SMTP 전용 CA 파일을 사용합니다. 실패 알림을 받을 주소가 확정되면 같은 로컬 파일에 `FRAUDOPS_ALERT_EMAIL_TO`를 추가합니다. 기존 파드가 있으면 Secret 갱신 후 Airflow Deployment를 재시작할 때 새 환경 변수가 반영됩니다.
 
-재학습 최종 실패 콜백에 이 함수를 연결한 다음, 승인된 테스트 수신 주소에서 메일 1통이 도착하는지 확인합니다. 수신 증빙에는 DAG ID와 Run ID를 남기고 SMTP 인증 정보나 거래 데이터는 포함하지 않습니다.
+재학습 최종 실패 콜백은 공통 함수를 호출합니다. 테스트 수신 주소를 설정한 뒤 지정한 실패 Run에서 메일 한 통이 도착하는지 확인합니다. 수신 증빙에는 DAG ID와 Run ID를 남기고 SMTP 인증 정보나 거래 데이터는 포함하지 않습니다.
+
+Airflow 실행 컨테이너의 `FRAUDOPS_REFERENCE_VERSION=champion`은 새 서비스 재학습 요청을 시작할 때 MLflow의 현재 champion 숫자 버전을 조회합니다. 같은 요청은 재시도해도 처음 해석한 버전을 사용합니다. Airflow 초기화 컨테이너의 숫자 버전과 초기 입력 스키마는 그대로 사용합니다. 승격할 모델의 서빙 묶음은 Airflow의 `FRAUDOPS_MODEL_ARTIFACTS/<숫자 버전>/`에서도 접근할 수 있어야 합니다.
 
 ## 시작
 
