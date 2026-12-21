@@ -196,3 +196,4 @@ body:has(.o-ticker) .theme-selector{bottom:48px!important}
 .alert-high .alert-kind{color:var(--o-blk,#e5484d);border-color:color-mix(in srgb,var(--o-blk,#e5484d) 45%,transparent)}
 .alert-otp .alert-kind{color:var(--o-auth,#d6a052);border-color:color-mix(in srgb,var(--o-auth,#d6a052) 45%,transparent)}
 .alert-row.alert-otp .alert-symbol,.alert-preview .alert-otp .alert-symbol{color:var(--o-auth,#d6a052)!important;background:color-mix(in srgb,var(--o-auth,#d6a052) 14%,transparent)!important}
+.o-warn-text{color:var(--o-blk,#d9485f)}

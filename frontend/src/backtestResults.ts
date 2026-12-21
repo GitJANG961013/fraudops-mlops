@@ -65,3 +65,26 @@ export const evaluation = {
 
 export const days = ([a, b]: [number, number]) => `${a}~${b}`
 export const seedText = (seeds = evaluation.seeds) => seeds.join('·')
+
+/**
+ * 감시 고정 백테스트 (신경호 487d1e4) / Fixed monitoring backtest
+ * - 출처: docs/evaluation/kyeongho-challenger-monitoring/drift-backtest.json · README.md
+ * - 기준 구간 102~130일차 88,957건. 같은 v1 점수·거래 금액의 7일 단위 PSI.
+ * - 재현율은 162~182일차만 (IEEE-CIS 역사 라벨). 운영 DB 결과가 아니다. 경보 임계값 미설정.
+ * Source: drift-backtest.json (historical fixed backtest only, not live DB).
+ */
+export type DriftWindow = { days: [number, number]; rows: number; amountPsi: number | null; scorePsi: number | null;
+  fraud?: number; recall71?: number; recall81?: number };
+export const driftBacktest = {
+  baselineDays: [102, 130] as [number, number], baselineRows: 88957, alertThreshold: null as number | null, minimumRows: 1000,
+  windows: [
+    { days: [131, 137], rows: 18589, amountPsi: 0.00280, scorePsi: 0.00313 },
+    { days: [138, 144], rows: 18417, amountPsi: 0.00076, scorePsi: 0.00553 },
+    { days: [145, 151], rows: 19035, amountPsi: 0.00114, scorePsi: 0.00222 },
+    { days: [152, 158], rows: 22018, amountPsi: 0.00247, scorePsi: 0.00552 },
+    { days: [159, 161], rows: 8577, amountPsi: null, scorePsi: null },
+    { days: [162, 168], rows: 21038, amountPsi: 0.00738, scorePsi: 0.00275, fraud: 729, recall71: 36.8, recall81: 34.4 },
+    { days: [169, 175], rows: 19941, amountPsi: 0.00646, scorePsi: 0.01179, fraud: 733, recall71: 41.2, recall81: 39.2 },
+    { days: [176, 182], rows: 17752, amountPsi: 0.00215, scorePsi: 0.00392, fraud: 747, recall71: 40.8, recall81: 37.1 },
+  ] as DriftWindow[],
+};

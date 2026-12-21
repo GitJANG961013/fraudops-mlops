@@ -12,7 +12,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ModelEvidence } from './ModelEvidence';
 import { ModelCharts } from './ModelCharts';
 import { ConfusionCard } from './ModelErrors';
-import { evaluation, days, type Evidence } from './backtestResults';
+import { evaluation, days, driftBacktest, type Evidence } from './backtestResults';
+import { LiveComparison, type CurrentModel, type RetrainingRun } from './LiveModelMetrics';
 import { ArrowRight, RefreshCw } from 'lucide-react';
 import type { Alert, Page, Transaction } from './api';
 
@@ -107,7 +108,8 @@ export function PipelineStrip({status,demo}:{status:SystemStatus;demo:boolean}) 
 }
 
 /** 모델 관리 (M04 시안을 앱으로) / Model management */
-export function ModelView({ username }: { username: string }) {
+type ModelViewProps = { username: string; api: Api; demo: boolean; model?: CurrentModel; run?: RetrainingRun; message: string };
+export function ModelView(p: ModelViewProps) {
   const [params] = useSearchParams();
   const evidence = params.get('view') === 'evidence';
   return <>
@@ -116,11 +118,11 @@ export function ModelView({ username }: { username: string }) {
       <Link to="/admin/models" aria-current={!evidence ? 'page' : undefined}>운영 현황</Link>
       <Link to="?view=evidence" aria-current={evidence ? 'page' : undefined}>선정 근거</Link>
     </div>
-    {evidence ? <ModelEvidence /> : <ModelOverview username={username} />}
+    {evidence ? <>{p.run && <LiveComparison run={p.run} view="evidence" />}<ModelEvidence /></> : <ModelOverview {...p} />}
   </>;
 }
 
-function ModelOverview({ username }: { username: string }) {
+function ModelOverview({ username, api, demo, model, run, message }: ModelViewProps) {
   const [open, setOpen] = useState<false | 'approve' | 'rollback'>(false), [reason, setReason] = useState(''), [checked, setChecked] = useState(false);
   const history: [string, string, string, string, string][] = [
     ['2026-12-15 10:20', '전환', 'v1 → v2 (LightGBM 후보)', 'fraudops', '드리프트로 재현율 하락, 후보 AP 개선'],
@@ -149,13 +151,14 @@ function ModelOverview({ username }: { username: string }) {
   return <>
     <DesignNote id="models" />
     <div className="o-grid2">
-      <section className="o-card"><div className="o-hd"><h2>현재 운영 모델</h2><Tag kind="example" /></div>
+      {!demo ? <CurrentModelCard model={model} /> : <section className="o-card"><div className="o-hd"><h2>현재 운영 모델</h2><Tag kind="example" /></div>
         <dl className="o-dl"><dt>이름</dt><dd>fraud-model</dd><dt>버전</dt><dd>v1 · @champion</dd><dt>알고리즘</dt><dd>LightGBM · 피처 470개</dd><dt>학습일</dt><dd>2026-12-11</dd><dt>검증 AP</dt><dd>0.666 (102~130일차(거래일))</dd><dt>전환 담당자</dt><dd><span className="o-who-chip"><i>F</i>fraudops (관리자)</span></dd><dt>전환 사유</dt><dd>첫 배포</dd></dl>
-        <Source>docs/evaluation/seo-data-model.md 머리 표</Source></section>
+        <Source>docs/evaluation/seo-data-model.md 머리 표</Source></section>}
       <section className="o-card"><div className="o-hd"><h2>점수 정책</h2><Tag kind="live" title="백엔드 choose_action 기준" /></div>
         <ul className="o-bands">{bands.map(([r, t, c]) => <li key={r} className={c}><b>{r}</b>{t}</li>)}</ul>
         <p className="o-muted">정책 draft-v1-block-81 (백엔드 초안 · 재합의되면 반영)</p></section>
     </div>
+    {run ? <LiveComparison run={run} /> : !demo && <p className="o-note">{message} · 아래는 고정 백테스트 자료입니다.</p>}
     <ModelCharts tag={<Tag kind="example" />} />
     <ConfusionCard />
     <section className="o-card"><div className="o-hd"><h2>후보 모델 비교 · 같은 거래 {TEST}일차(거래일) {evaluation.test.total.toLocaleString('en-US')}건</h2><Tag kind="example" /></div>
@@ -177,6 +180,21 @@ function ModelOverview({ username }: { username: string }) {
   </>;
 }
 
+/** 운영 모델 카드: Registry champion과 실제 서빙 버전을 따로 표시 / Current model: registry champion vs serving version */
+function CurrentModelCard({ model }: { model?: CurrentModel }) {
+  const serving = model?.serving;
+  const mismatch = !!(model?.registry_version && serving && serving.version !== model.registry_version);
+  return <section className="o-card"><div className="o-hd"><h2>현재 운영 모델</h2><Tag kind={serving || model?.registry_version ? 'live' : 'backend'} title="관리자 모델 조회 API" /></div>
+    <dl className="o-dl"><dt>Registry 모델</dt><dd>{model?.model_name ?? '미확인'}</dd>
+      <dt>Registry champion</dt><dd>{model?.registry_version ? `v${model.registry_version}` : '미확인'}</dd>
+      <dt>실제 서빙 버전</dt><dd>{serving ? `v${serving.version}` : '미확인'}{mismatch && <b className="o-warn-text"> · champion과 다름</b>}</dd>
+      <dt>응답 인스턴스</dt><dd>{serving?.instance ?? '미확인'}</dd>
+      <dt>알고리즘 · 피처</dt><dd>{serving ? `${serving.algorithm ?? '미확인'} · ${serving.feature_count}개` : '미확인'}</dd>
+      <dt>학습일</dt><dd>{serving?.trained_at ? serving.trained_at.slice(0, 10) : '미확인'}</dd>
+      <dt>검증 AP</dt><dd>{serving?.validation_ap == null ? '미확인' : `${serving.validation_ap.toFixed(3)}${serving.validation_period ? ` (${serving.validation_period}일차(거래일))` : ''}`}</dd></dl>
+    <Source>관리자 모델 조회 API · 서빙 정보는 이 요청에 응답한 인스턴스 기준</Source></section>;
+}
+
 /** 드리프트 (재현율 하락) / Drift view */
 export function DriftView() {
   const periods = [
@@ -195,8 +213,18 @@ export function DriftView() {
     <section className="o-card"><div className="o-hd"><h2>데이터 구간 (시간순)</h2><Tag kind="example" /></div>
       <div className="o-table"><table><thead><tr><th>구간</th><th>일차</th><th>건수</th><th>사기율</th><th>용도</th></tr></thead><tbody>{split.map(r => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody></table></div>
       <Source>docs/evaluation/seo-data-model.md §1-2</Source></section>
-    <section className="o-card"><div className="o-hd"><h2>실시간 드리프트 감시 (Evidently)</h2><Tag kind="backend" title="드리프트 결과 API가 아직 없음" /></div>
-      <div className="o-empty">감시 DAG 결과 API가 생기면 오늘 들어온 거래의 분포 변화가 여기에 나옵니다.</div></section>
+    <section className="o-card"><div className="o-hd"><h2>주간 분포 변화 · 라벨 전 지표 (v1 고정 백테스트)</h2><Tag kind="example" title="고정 백테스트 · 운영 DB 아님" /></div>
+      <p className="o-muted">기준 {driftBacktest.baselineDays[0]}~{driftBacktest.baselineDays[1]}일차(거래일) {driftBacktest.baselineRows.toLocaleString('en-US')}건과 7일 단위로 비교 · 같은 v1 점수라 모델 교체 영향 없이 기간 변화만 봅니다 · 경보 임계값 {driftBacktest.alertThreshold ?? '미설정'}</p>
+      <div className="o-table"><table><thead><tr><th>기간</th><th>거래 수</th><th>거래 금액 PSI</th><th>v1 점수 PSI</th></tr></thead>
+        <tbody>{driftBacktest.windows.map(w => <tr key={w.days[0]}><td>{w.days[0]}~{w.days[1]}일차</td><td>{w.rows.toLocaleString('en-US')}</td><td>{w.amountPsi == null ? '제외 (3일 구간)' : w.amountPsi.toFixed(4)}</td><td>{w.scorePsi == null ? '제외 (3일 구간)' : w.scorePsi.toFixed(4)}</td></tr>)}</tbody></table></div>
+      <p className="o-note">모든 주의 PSI가 0.012 이하로, 이 기간 입력·점수 분포는 거의 그대로입니다. 그런데도 아래 재현율은 검증 구간보다 낮습니다. 분포만 보면 놓치는 성능 저하가 있어서, 라벨이 확정된 뒤의 재현율을 따로 봅니다.</p>
+      <Source>docs/evaluation/kyeongho-challenger-monitoring/drift-backtest.json (신경호, 487d1e4)</Source></section>
+    <section className="o-card"><div className="o-hd"><h2>주간 재현율 · 라벨 확정 후 지표 (v1 고정 백테스트)</h2><Tag kind="example" title="IEEE-CIS 역사 라벨 · 운영 DB 아님" /></div>
+      <div className="o-table"><table><thead><tr><th>기간</th><th>거래 수</th><th>실제 사기</th><th>71점 이상 재현율</th><th>81점 이상 재현율</th></tr></thead>
+        <tbody>{driftBacktest.windows.filter(w => w.recall81 != null).map(w => <tr key={w.days[0]}><td>{w.days[0]}~{w.days[1]}일차</td><td>{w.rows.toLocaleString('en-US')}</td><td>{w.fraud?.toLocaleString('en-US')}</td><td>{w.recall71}%</td><td>{w.recall81}%</td></tr>)}</tbody></table></div>
+      <Source>같은 파일 · 162~182일차 저장된 v1 점수와 역사 라벨 연결</Source></section>
+    <section className="o-card"><div className="o-hd"><h2>운영 감시 결과</h2><Tag kind="backend" title="감시 결과 조회 API가 아직 없음" /></div>
+      <div className="o-empty">예시 · 감시 결과 연동 전. 연동되면 입력·점수 분포 변화와 확정 라벨 기반 재현율을 따로 보여 주고, 라벨이 부족한 기간은 "라벨 대기"로 표시합니다. 지금 팀 테스트 DB는 확정 라벨 0건이라 재현율은 라벨 대기입니다.</div></section>
   </>;
 }
 
