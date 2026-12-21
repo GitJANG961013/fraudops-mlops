@@ -21,7 +21,7 @@ flowchart LR
 | 1 | 모의 점수로 결제 판정과 관리자 화면 보기 | Python, Node.js | 확인함 |
 | 2 | LightGBM 모델을 직접 학습하고 실제 점수로 판정 | IEEE-CIS 원본 데이터 | 확인함 |
 | 3 | 거래와 판정을 MySQL에 저장 | MySQL 8.4 | 확인함 (새 임시 DB) |
-| 4 | 백엔드 2대로 이중화 배포 | Docker Desktop, MLflow·SMTP 서버 | 미검증 (코드와 문서 기준) |
+| 4 | 백엔드 2대로 이중화 배포 | Docker Desktop, MLflow·SMTP 서버 | 팀 환경과 대조함, 새 PC에서 처음부터 설치는 미검증 |
 | 5 | 확정 거래로 재학습하고 후보 모델 비교 | 4단계 완료, 확정 라벨 | 미검증 (코드와 문서 기준) |
 
 결제 한 건은 아래 순서로 처리됩니다.
@@ -283,7 +283,7 @@ JOIN fraudops.decisions d USING (prediction_id);
 
 ## 4단계: Kubernetes 배포
 
-**쉬운 설명:** 계산대를 두 대 놓는 단계입니다. 한 대가 멈춰도 다른 한 대가 결제를 이어받습니다. **이 단계는 코드와 문서를 기준으로 정리했으며, 이 매뉴얼을 쓰면서 실행하지는 않았습니다.**
+**쉬운 설명:** 계산대를 두 대 놓는 단계입니다. 한 대가 멈춰도 다른 한 대가 결제를 이어받습니다. **이 단계는 장기욱님이 배포 스크립트와 현재 실행 중인 팀 테스트 환경에 대조했습니다. 새 PC에서 처음부터 설치하는 검증은 아직 하지 않았습니다.**
 
 ```mermaid
 flowchart LR
@@ -297,16 +297,18 @@ flowchart LR
     W["Airflow<br/>localhost:8082"] --> H
 ```
 
-**먼저 준비할 서버.** 아래 두 서버를 만드는 방법은 저장소에 없습니다. 팀에서 쓰는 서버 정보를 받거나 따로 준비해야 합니다.
+**먼저 준비할 서버.** 팀 환경은 이미 운영 중인 테스트 서버를 씁니다. 서버 자체를 새로 설치하는 방법은 이 매뉴얼에서 다루지 않습니다.
 
-| 서버 | 조건 |
-| --- | --- |
-| MLflow | `fraud-model` 1번 버전과 `serving/` 파일이 등록돼 있고, 배포 환경에서 접속 가능 |
-| SMTP (메일) | 내 PC의 8465 포트에서 TLS로 응답 |
+| 서버 | 팀 환경에서 쓰는 것 | 배포 전에 준비할 것 |
+| --- | --- | --- |
+| MLflow | 기존 테스트 MLflow Registry | `fraud-model` 숫자 버전 `1`과 `serving/` 파일, FastAPI와 Airflow가 접속할 계정, CA 인증서 |
+| SMTP (메일) | Windows PC에서 실행하는 Mailpit 테스트 메일 서버 | PC의 8465 포트에서 TLS로 응답하는지 확인, 서버 인증서 |
 
-**1. DB 작업.** 3단계의 SQL을 `015`까지 모두 적용합니다. 기존 환경을 올리는 경우에도 **새 백엔드보다 `015`가 먼저**입니다. 적용하지 않으면 새 백엔드가 준비 상태가 되지 않습니다. Kubernetes에서 접속할 때 MySQL이 앱 계정을 어떤 호스트로 인식하는지도 확인하고, 필요하면 그 호스트로 계정과 권한을 추가합니다. Airflow용 조회 계정도 따로 만들고 `transactions`, `fraud_labels`, `score_policies`의 `SELECT` 권한을 줍니다.
+파드는 자기 안의 `localhost:8465` 중계기로 메일을 보내고, 중계기가 PC의 메일 서버로 전달합니다.
 
-**2. 설정 파일 만들기.** 저장소의 `.venv` 폴더 안에 둡니다. 비밀번호가 들어가므로 Git에 올리지 않습니다.
+**1. DB 작업.** 3단계의 SQL을 `015`까지 모두 적용합니다. 기존 환경을 올리는 경우에도 **새 백엔드보다 `015`가 먼저**입니다. 적용하지 않으면 새 백엔드가 준비 상태가 되지 않습니다. 파드는 `host.docker.internal` 주소로 내 PC의 MySQL에 접속합니다. 팀 환경에서는 MySQL이 앱 계정을 `계정이름@localhost`로 인식했습니다. 다른 PC에서는 달라질 수 있으니, 파드에서 접속한 상태로 `SELECT CURRENT_USER();`를 실행해 나온 계정과 호스트에 권한을 줍니다. Airflow용 조회 계정도 따로 만들고 `transactions`, `fraud_labels`, `score_policies`의 `SELECT` 권한을 줍니다.
+
+**2. 설정 파일 만들기.** 저장소의 `.venv` 폴더 안에 둡니다. 비밀번호가 들어가므로 Git에 올리지 않습니다. 설정 파일이 다른 작업 폴더에 있으면 `$env:FRAUDOPS_LOCAL_WORKSPACE`에 그 폴더의 절대 경로를 지정합니다. 이때는 3번의 `database/` 폴더도 그 작업 폴더 아래에서 찾습니다.
 
 | 파일 (`.venv\` 아래) | 들어갈 항목 |
 | --- | --- |
@@ -334,6 +336,17 @@ docker build --file infrastructure/docker/airflow-runtime.Dockerfile --tag fraud
 
 ```powershell
 .\.venv\Scripts\python.exe infrastructure\kubernetes\deploy-local.py --load-kind-images
+```
+
+관리자 화면에서 재학습을 요청하고 결과를 조회하려면 Airflow 연결 설정 파일을 만들어 옵션으로 추가합니다. 이 파일도 Git에 올리지 않습니다.
+
+| 항목 | 값 |
+| --- | --- |
+| `FRAUDOPS_AIRFLOW_URL` | `http://fraudops-airflow:8080` (클러스터 내부 주소) |
+| `FRAUDOPS_AIRFLOW_USERNAME`, `FRAUDOPS_AIRFLOW_PASSWORD` | 재학습 실행과 결과 조회 권한이 있는 Airflow 계정 |
+
+```powershell
+.\.venv\Scripts\python.exe infrastructure\kubernetes\deploy-local.py --load-kind-images --airflow-api-env 설정파일_경로
 ```
 
 **6. 확인.**
@@ -435,7 +448,9 @@ flowchart TD
 
 **직접 실행해 확인한 범위 (2026-12-21, Windows 11, Python 3.13):** 새로 받은 소스에서 패키지 설치, 화면 빌드, 1단계 결제 네 가지와 관리자 로그인, 2단계 모델 연결, 3단계 SQL 적용과 결제 저장. 3단계는 기존 DB를 건드리지 않고 임시 MySQL 8.4에서 시험했습니다. 화면은 API 응답과 페이지 연결까지 확인했고, 버튼을 직접 눌러 보지는 않았습니다.
 
-**미검증:** 4단계와 5단계 전체, 이메일 인증번호 발송, 패스키 인증.
+**팀 환경에서 확인된 범위 (장기욱님 확인):** 4단계의 배포 명령과 설정 파일 목록, MLflow의 운영 모델 v1과 후보 모델 v2 조회, 파드에서 메일 서버까지의 TLS 연결과 정상 응답, 공용 테스트 DB의 `015` 적용과 Airflow 계정의 기준 점수 조회.
+
+**미검증:** 새 PC에서 4단계를 처음부터 설치하는 과정, 5단계를 이 매뉴얼대로 따라 하는 과정, 패스키 인증.
 
 ### 참고 문서
 
