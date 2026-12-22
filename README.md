@@ -226,6 +226,8 @@ flowchart LR
 2. **관리자 로그인 → 운영 대시보드 → 고위험 알림 → 거래 상세**로 이동합니다. 노란색 인증 실패 배지에서 거래 상세를 열고, 알림을 읽음 처리합니다.
 3. **새 패턴 검토 → 재학습 실행 이력 → 모델 관리**로 이동합니다. 검토 사유와 확정 상태를 조회한 뒤, 완료된 후보 비교 결과를 엽니다. 비교 결과가 없으면 고정 백테스트 자료가 표시됩니다.
 
+**실제 모델 판정과 이메일 추가 인증** — 팀 테스트에서 LightGBM v1이 거래 `#130`에 **78.2081605점**을 반환해 이메일 추가 인증을 요청했습니다. 테스트 메일함의 인증번호를 확인한 뒤 같은 거래 ID가 `AUTH_REQUIRED`에서 `PROCEED`로 전환됐습니다. [재현 입력·API 응답·응답 시간](infrastructure/kubernetes/evidence/backend-real-model-otp-2026-12-22.md)
+
 [시연 단계별 근거](docs/evaluation/verification-index.md#결제-api와-관리자-콘솔) · [Airflow 재학습·복구 근거](docs/evaluation/verification-index.md#재학습과-운영-감시)
 
 #### 화면 구성

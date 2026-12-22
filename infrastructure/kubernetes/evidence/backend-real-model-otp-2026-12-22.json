@@ -1,0 +1,65 @@
+{
+  "environment": "docker-desktop/fraudops-local",
+  "executed_at_utc": "2026-12-22T00:37:14+00:00",
+  "health_model": {
+    "model_version": "1",
+    "n_samples": 5,
+    "max_abs_diff": 0.0
+  },
+  "steps": {
+    "payment": {
+      "path": "/transactions",
+      "http_status": 200,
+      "elapsed_ms": 349.96,
+      "response": {
+        "transaction_id": 130,
+        "risk_score": 78.2081605,
+        "status": "AUTH_REQUIRED",
+        "reason": "EMAIL_OTP_REQUIRED",
+        "model_version": "1",
+        "policy_version": "draft-v1-block-81",
+        "authentication": {
+          "method": "EMAIL_OTP",
+          "status": "PENDING",
+          "attempt": 1
+        }
+      }
+    },
+    "sent": {
+      "path": "/transactions/130/email/send",
+      "http_status": 200,
+      "elapsed_ms": 172.89,
+      "response": {
+        "transaction_id": 130,
+        "risk_score": 78.2081605,
+        "status": "AUTH_REQUIRED",
+        "reason": "EMAIL_OTP_REQUIRED",
+        "model_version": "1",
+        "policy_version": "draft-v1-block-81",
+        "authentication": {
+          "method": "EMAIL_OTP",
+          "status": "PENDING",
+          "attempt": 1
+        }
+      }
+    },
+    "verified": {
+      "path": "/transactions/130/email/verify",
+      "http_status": 200,
+      "elapsed_ms": 55.91,
+      "response": {
+        "transaction_id": 130,
+        "risk_score": 78.2081605,
+        "status": "PROCEED",
+        "reason": "EMAIL_OTP_VERIFIED",
+        "model_version": "1",
+        "policy_version": "draft-v1-block-81",
+        "authentication": {
+          "method": "EMAIL_OTP",
+          "status": "VERIFIED",
+          "attempt": 1
+        }
+      }
+    }
+  }
+}
