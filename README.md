@@ -248,6 +248,8 @@ flowchart LR
 
 관리자 화면은 `GET /admin/monitoring/drift`에서 최신 성공 결과를 조회합니다. 팀 테스트 Airflow에서 `fraudops_drift_monitor`를 수동 실행했고 `manual__runtime-9255239-20261221T092629Z`의 API 응답과 Airflow 결과가 일치했습니다. 거래 금액 PSI는 **0.871158**, 위험 점수 PSI는 **3.366078**입니다. 기준·비교 구간은 각각 16건과 107건으로 두 지표 모두 판정 보류였고, 확정 라벨이 없어 재현율은 라벨 대기였습니다. 자동 실행 일정은 구성 대기 중입니다. [팀 테스트 Run의 API 응답과 Airflow 결과](infrastructure/kubernetes/evidence/backend-team-drift-runtime-2026-12-21.json) · [고정 백테스트](docs/evaluation/kyeongho-challenger-monitoring/README.md#5번-고정-백테스트-집계)
 
+7일 비교를 적용한 Run `manual__runtime-8150732-20261221T094916Z`에서는 화면의 거래 금액 PSI **0.8712**, 위험 점수 PSI **3.3661**, 결제 단계 PSI **0.5590**이 같은 Run의 API 응답과 일치했습니다. 세 지표 모두 표본 부족으로 판정 보류였습니다. [프론트 화면 대조 기록](frontend/docs/evaluation/feedback-round-1/README.md#확인-완료) · [7일 Run API 응답과 Airflow 결과](infrastructure/kubernetes/evidence/backend-team-drift-seven-day-2026-12-21.json)
+
 #### 재학습 요청 화면
 
 관리자 메뉴의 **재학습 검토**(`/admin/review`)에서 왼쪽 목록으로 거래의 검토 사유와 사후 확정 상태를 확인합니다. 오른쪽 **재학습 요청** 패널은 확정 거래를 선택하고 요청 사유를 입력해 Airflow 실행을 요청하기 위한 화면입니다.
