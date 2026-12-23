@@ -1,6 +1,6 @@
 /**
  * 결제 판정 흐름 확인 화면: 금액 입력 → 결제 요청 → 추가 인증 → 최종 결과 / Payment decision flow check
- * - 입력 / Input: 금액(USD). 모의 점수 서버에서는 금액이 곧 점수(75 → 75점)
+ * - 입력 / Input: 금액(USD). 모의 점수 서버에서는 금액이 곧 점수(75 → 75점), 실제 모델은 입력 전체로 점수 계산
  * - 출력 / Output: 같은 거래 ID의 판정 전후 상태
  * - 추가 인증 방식은 서버 응답(authentication.method)을 따름 / Auth method follows the server response
  *   · EMAIL_OTP: 인증번호 보내기 → 6자리 입력·남은 시간 → 만료 시 한 번 재발송 → 결과 (docs/email-checkout.md)
@@ -144,7 +144,7 @@ export function PaymentCheck() {
   });
 
   const tag = !current ? 'TEST' : !auth ? 'TEST · 인증 없음' : isEmail ? 'TEST · EMAIL_OTP' : 'TEST · PASS_MOCK';
-  return <section className="panel detail"><div className="panel-title"><div><h2>결제 판정 흐름 확인</h2><p>모의 점수 서버: 금액이 곧 위험 점수 (75 → 75점)</p></div><span className="subtle-tag">{tag}</span></div>
+  return <section className="panel detail"><div className="panel-title"><div><h2>결제 판정 흐름 확인</h2><p>결제 요청 → 위험 점수 판정 → 진행 · 추가 인증 · 차단</p></div><span className="subtle-tag">{tag}</span></div>
     <div className="actions"><label>금액 (USD) <input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} /></label>{['30', '60', '75', '81'].map(v => <button key={v} className="secondary" onClick={() => setAmount(v)}>{v}</button>)}<button className="primary" disabled={busy || amount === ''} onClick={submit}><Send size={14} />결제 요청</button></div>
     {error && <p className="error">{error}</p>}
     {notice && <div className="notice">{notice}</div>}
