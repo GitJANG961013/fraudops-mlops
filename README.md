@@ -212,7 +212,8 @@ flowchart LR
     <td align="center" valign="top"><strong>모델 관리 · 백테스트 예시</strong><br><a href="frontend/docs/guides/readme-demo/models.png"><img src="frontend/docs/guides/readme-demo/previews/models.jpg" width="400" alt="기준 모델과 재학습 후보를 비교하는 모델 관리 화면"></a></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><strong>이전 운영 버전으로 복구</strong><br><a href="frontend/docs/guides/readme-demo/rollback.jpg"><img src="frontend/docs/guides/readme-demo/previews/rollback.jpg" width="400" alt="직전 운영 버전으로 복구하는 확인 화면과 전환·복구 예시 이력"></a></td>
+    <td align="center" valign="top"><strong>이전 운영 버전으로 복구</strong><br><a href="frontend/docs/guides/readme-demo/rollback.jpg"><img src="frontend/docs/guides/readme-demo/previews/rollback.jpg" width="400" alt="직전 운영 버전으로 복구하는 확인 화면과 전환·복구 예시 이력"></a></td>
+    <td align="center" valign="top"><strong>드리프트 감시 · 7일 비교</strong><br><a href="frontend/docs/guides/readme-demo/drift-7day.png"><img src="frontend/docs/guides/readme-demo/previews/drift-7day.jpg" width="400" alt="Run ID manual__runtime-8150732-20261221T094916Z, 비교 기간 12월 19일부터 26일까지 7일, 거래 금액 0.8712·위험 점수 3.3661·결제 단계 0.5590이 모두 판정 보류로 표시된 드리프트 화면"></a></td>
   </tr>
 </table>
 
