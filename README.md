@@ -215,6 +215,14 @@ flowchart LR
     <td align="center" valign="top"><strong>이전 운영 버전으로 복구</strong><br><a href="frontend/docs/guides/readme-demo/rollback.jpg"><img src="frontend/docs/guides/readme-demo/previews/rollback.jpg" width="400" alt="직전 운영 버전으로 복구하는 확인 화면과 전환·복구 예시 이력"></a></td>
     <td align="center" valign="top"><strong>드리프트 감시 · 7일 비교</strong><br><a href="frontend/docs/guides/readme-demo/drift-7day.png"><img src="frontend/docs/guides/readme-demo/previews/drift-7day.jpg" width="400" alt="Run ID manual__runtime-8150732-20261221T094916Z, 비교 기간 12월 19일부터 26일까지 7일, 거래 금액 0.8712·위험 점수 3.3661·결제 단계 0.5590이 모두 판정 보류로 표시된 드리프트 화면"></a><br><sub>기준(16건)·비교(7일·107건) 구간에 같은 모델 거래가 각각 1,000건 이상이 되지 않아 PSI가 높아도 <strong>판정 보류</strong> (<a href="docs/evaluation/feedback-round-1/drift-monitor/README.md">판정 기준</a> · <a href="infrastructure/kubernetes/evidence/backend-team-drift-seven-day-2026-12-21.json">7일 Run 결과</a>)</sub></td>
   </tr>
+  <tr>
+    <td align="center" valign="top"><strong>① 실제 모델 판정 · 추가 본인 확인 요청</strong><br><a href="frontend/docs/guides/readme-demo/real-model-otp-1-request.png"><img src="frontend/docs/guides/readme-demo/previews/real-model-otp-1-request.jpg" width="400" alt="실제 LightGBM v1 판정으로 거래 131이 78점을 받아 추가 본인 확인 필요가 표시된 결제 화면"></a><br><sub>실제 LightGBM v1 판정 · 거래 #131 78점 → 추가 본인 확인 필요 (71~80점)</sub></td>
+    <td align="center" valign="top"><strong>② 테스트 메일함 · 인증번호 메일</strong><br><a href="frontend/docs/guides/readme-demo/real-model-otp-2-mail.png"><img src="frontend/docs/guides/readme-demo/previews/real-model-otp-2-mail.jpg" width="400" alt="테스트 메일함 Mailpit에 수신된 거래 131 결제 인증번호 메일 화면"></a><br><sub>테스트 메일함 · 거래 131 인증번호 메일 (16:00)</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><strong>③ 인증 후 같은 거래 #131 진행</strong><br><a href="frontend/docs/guides/readme-demo/real-model-otp-3-proceed.png"><img src="frontend/docs/guides/readme-demo/previews/real-model-otp-3-proceed.jpg" width="400" alt="이메일 인증 성공 후 같은 거래 131로 정상 진행된 결제 화면"></a><br><sub>인증 성공 후 같은 거래 #131로 정상 진행</sub></td>
+    <td align="center" valign="top"><strong>④ 관리자 거래 상세 · #131</strong><br><a href="frontend/docs/guides/readme-demo/real-model-otp-4-admin-131.png"><img src="frontend/docs/guides/readme-demo/previews/real-model-otp-4-admin-131.jpg" width="400" alt="관리자 거래 상세에서 거래 131의 위험 점수 78, 모델 버전 1, 이메일 인증 VERIFIED가 표시된 화면"></a><br><sub>관리자 화면: 위험 점수 78 · 모델 버전 1 · 인증 VERIFIED<br><a href="infrastructure/kubernetes/evidence/backend-real-model-otp-request-2026-12-22.json">재현 입력(0 USD)</a> · <a href="infrastructure/kubernetes/evidence/backend-real-model-otp-2026-12-22.md">실제 모델 기록</a></sub></td>
+  </tr>
 </table>
 
 고위험 알림 목록에서는 **81점 이상 즉시 차단**을 빨간색으로, **이메일 인증 실패로 인한 차단**을 노란색으로 구분합니다. 이메일 인증 실패 알림에는 `인증번호 5회 틀림`이나 `인증 시간 만료`처럼 구체적인 사유가 표시됩니다. [인증번호 5회 오입력 알림 확대 화면](frontend/docs/guides/readme-demo/email-otp-failed-alert.png)
