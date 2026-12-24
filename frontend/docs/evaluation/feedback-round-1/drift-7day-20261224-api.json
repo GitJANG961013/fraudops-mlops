@@ -1,0 +1,37 @@
+{
+  "status": "available",
+  "latest_run": {
+    "dag_run_id": "manual__seven-day-drift-20261224",
+    "state": "success"
+  },
+  "report_run_id": "manual__seven-day-drift-20261224",
+  "report": {
+    "schema_version": 1,
+    "model_version": "1",
+    "baseline": {
+      "start": "2026-12-10T00:00:00Z",
+      "end": "2026-12-17T00:00:00Z",
+      "rows": 5
+    },
+    "current": {
+      "start": "2026-12-17T00:00:00Z",
+      "end": "2026-12-24T00:00:00Z",
+      "rows": 121
+    },
+    "distribution": [
+      {"field": "transaction_amount", "method": "psi", "value": 0.59021, "threshold": 0.1, "state": "insufficient_data"},
+      {"field": "risk_score", "method": "psi", "value": 2.015903, "threshold": 0.1, "state": "insufficient_data"},
+      {"field": "decision_band", "method": "psi", "value": 0.752401, "threshold": 0.1, "state": "insufficient_data"}
+    ],
+    "recall_trend": [
+      {
+        "window": {"start": "2026-12-17T00:00:00Z", "end": "2026-12-24T00:00:00Z", "rows": 121},
+        "confirmed_rows": 0,
+        "confirmed_fraud": 0,
+        "recall_at_71": null,
+        "recall_at_81": null,
+        "state": "label_pending"
+      }
+    ]
+  }
+}

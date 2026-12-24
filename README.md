@@ -213,7 +213,7 @@ flowchart LR
   </tr>
   <tr>
     <td align="center" valign="top"><strong>이전 운영 버전으로 복구</strong><br><a href="frontend/docs/guides/readme-demo/rollback.jpg"><img src="frontend/docs/guides/readme-demo/previews/rollback.jpg" width="400" alt="직전 운영 버전으로 복구하는 확인 화면과 전환·복구 예시 이력"></a></td>
-    <td align="center" valign="top"><strong>드리프트 감시 · 7일 비교</strong><br><a href="frontend/docs/guides/readme-demo/drift-7day.png"><img src="frontend/docs/guides/readme-demo/previews/drift-7day.jpg" width="400" alt="Run ID manual__runtime-8150732-20261221T094916Z, 비교 기간 12월 19일부터 26일까지 7일, 거래 금액 0.8712·위험 점수 3.3661·결제 단계 0.5590이 모두 판정 보류로 표시된 드리프트 화면"></a><br><sub>기준(16건)·비교(7일·107건) 구간에 같은 모델 거래가 각각 1,000건 이상이 되지 않아 PSI가 높아도 <strong>판정 보류</strong> (<a href="docs/evaluation/feedback-round-1/drift-monitor/README.md">판정 기준</a> · <a href="infrastructure/kubernetes/evidence/backend-team-drift-seven-day-2026-12-21.json">7일 Run 결과</a>)</sub></td>
+    <td align="center" valign="top"><strong>드리프트 감시 · 7일 비교</strong><br><a href="frontend/docs/guides/readme-demo/drift-7day.png"><img src="frontend/docs/guides/readme-demo/previews/drift-7day.jpg" width="400" alt="Run ID manual__seven-day-drift-20261224, 비교 기간 12월 17일부터 24일까지 7일, 거래 금액 0.5902·위험 점수 2.0159·결제 단계 0.7524가 모두 판정 보류로 표시된 드리프트 화면"></a><br><sub>기준(7일·5건)·비교(7일·121건) 구간에 같은 모델 거래가 각각 1,000건 이상이 되지 않아 PSI가 높아도 <strong>판정 보류</strong> (<a href="docs/evaluation/feedback-round-1/drift-monitor/README.md">판정 기준</a> · <a href="frontend/docs/evaluation/feedback-round-1/drift-7day-20261224-api.json">7일 Run 결과</a>)</sub></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><strong>실제 모델 추가 인증 흐름 · 거래 #131</strong> — 실제 LightGBM v1에 0 USD 재현 입력을 보내 78점을 받아 이메일 추가 인증 후 같은 거래로 진행 (①→④ 순서)</td>
